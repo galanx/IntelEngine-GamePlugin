@@ -590,9 +590,11 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
         EndIf
     ElseIf kindLower == "bring_item"
         request = REQ_ITEM
-        item = IntelEngine.ResolveItemByName(subject)
-        If item == None
-            Core().SendTransientEvent(akNPC, player, "There is no such thing as " + subject + " to ask " + player.GetDisplayName() + " for.")
+        ; What they asked for stays in their own words: it is the beginning of a story now, not an errand for one item
+        ; of the game. Looked up, the word took the nearest name the load order had: asked for "food", people wanted
+        ; "Dog Food" of every player with a mod that adds it ("i got everyone asking me to find them dog food ... why
+        ; dog food every time?", a report, 2026-11-29).
+        If IntelEngine.IsNoneWord(subject)
             Return
         EndIf
     ElseIf kindLower == "escort_me"
@@ -621,7 +623,7 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
     ElseIf request == REQ_WORD
         wanted = "to go and speak with " + other.GetDisplayName() + " for them"
     ElseIf request == REQ_ITEM
-        wanted = "to bring them " + item.GetName()
+        wanted = "to bring them " + subject
     EndIf
     String reason = why
     If IntelEngine.IsNoneWord(reason)
