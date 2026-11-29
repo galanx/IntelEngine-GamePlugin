@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.0.3 — unreleased
+## 4.0.3 — 2026-11-29
 
 No more errands. Changed: the DLL, three scripts (IntelEngine, IntelEngine_Threads, IntelEngine_Arcs), the story writer's prompt, the wording of the "ask for help" action, the README, and three sentences fewer in the ten language packs. Install over 4.0.2; saves and settings carry over, and a request already open in a save runs to its end as before.
 
