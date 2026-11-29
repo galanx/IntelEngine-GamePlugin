@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.0.2 — unreleased
+
+One fix, for a story that could not be finished. Only the DLL changed; everything else is 4.0.1's.
+
+- **What a thief took can be found.** In the "thief" story (the one a town falls back to when its own tale could not be written) the stolen thing lies among the thief's things, and it is put there when you walk into the thief's home. Nothing led there: once the witness had named the thief, the journal's marker sat on the thief, wherever in town they were, and a player who followed it found nothing ("can't find Hulda's jewelry", reported 2026-11-29: the thief was at his drink in the inn, and the player never went to the shop he sleeps in). The marker now leads to the door of the thief's home, and moves onto the hiding place once you are inside.
+- **Hidden where a hand reaches it.** The hiding place used to be the first container that belonged to the thief or to their household. In a shop that is nearly every container in the room: in one shop furnished by three mods 35 of them tied, some of them sacks laid up high for show. It is now a container beside floor a person can walk on, unlocked before locked, the thief's very own before the household's, and of those the nearest to the thief's bed; without one, beside the bed. The same holds for what a written tale hides in someone's home.
+- A home with no place at all for it is searched once and named in IntelEngine.log, instead of on every look; and the search no longer runs in the moment you pass through a door, when the game has no room to give it.
+
+**What was tested.** Every offline check passes. Played on the small test setup (Skyrim SE 1.5.97), two thief stories: in the first the journal's marker went to the door of the thief's home after the witness had spoken, the circlet was in the end table by his bed on walking in and the marker on that end table, and the story ran to its end (thief let go, circlet handed back, paid); in the second the ring was in the sack nearest the thief's bed, among some fifteen containers of the house. The search took 0.08 and 0.15 ms of one frame, once. Not played: the shop of the report on its own load order, a written tale's hiding place, a home with no walkable floor on record.
+
+**Unchanged:** a thief's home may be locked (a novice lock in the second test). Getting in is yours to manage.
+
 ## 4.0.1 — 2026-11-25
 
 One fix, for a crash. The DLL and two scripts changed (IntelEngine, IntelEngine_Arcs: a test hook); everything else is 4.0.0's. Install over 4.0.0 or any of the alphas; saves and settings carry over.
