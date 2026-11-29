@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.0.4 — unreleased
+
+One fix, for the hiding place of 4.0.2, which failed in the very shop it was written for. Only the DLL changed.
+
+- **What a story hides in a home lies where a hand takes it.** The rule of 4.0.2 asked for walkable ground close by, and took a sack lying two metres over a shop floor beside the stairs: near the floor is not within reach ("the circlet of hulda is impossible to get to as I cant reach it"). Now a container counts only when it stands on level floor people walk on: not over it on a shelf, a table or a ledge, and not on stairs. A container of the household counts only near the thief's own bed. With none, the thing lies on the thief's bed.
+- **What an earlier version put out of reach is hidden anew.** The next time you walk into that home it is taken out of where it was and put by the rule above, and the journal's marker follows. Nothing to do on your side, no new game.
+- **Taking it back is no theft.** The thing is marked as yours when it is put away; the mark is now checked once it is inside, and set if it did not come through. In the container's list it shows without the red hand, beside the owner's things that have one.
+- Right behind a door the home's floor may not be in the game yet: it is waited for, three looks at the most, before anything is put anywhere. IntelEngine.log says how many pieces of floor were read and where the thing lies.
+
+**What was tested.** Every offline check passes. On the small test setup (Skyrim SE 1.5.97): a thief story's necklace went into the end table by the thief's bed (140 pieces of floor read, 0.18 ms of one frame, once) and was logged as the player's own; with that end table sunk under the floor, walking in again took the necklace out ("out of reach: taken out, to be hidden anew") and put it into the other end table; the container's list showed the necklace without the stolen mark next to an item that had it. On the version rig, Skyrim 1.6.640, 1.6.1170 and 1.7.104 each placed it the same way with no error and no crash.
+
+**Not played:** the shop of the report on its own load order (the sack by the stairs); the thing lying on a bed with this build; a home with no floor on record.
+
 ## 4.0.3 — 2026-11-29
 
 No more errands. Changed: the DLL, three scripts (IntelEngine, IntelEngine_Threads, IntelEngine_Arcs), the story writer's prompt, the wording of the "ask for help" action, the README, and three sentences fewer in the ten language packs. Install over 4.0.2; saves and settings carry over, and a request already open in a save runs to its end as before.
