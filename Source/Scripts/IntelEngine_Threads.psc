@@ -511,6 +511,13 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
     If akNPC == None || !Enabled()
         Return
     EndIf
+    ; "Story type: someone has work for you" off: nobody's trouble goes into the journal, however it was asked. That
+    ; switch stopped the town's stories and the director's quests, and what someone asked in talk still came (a
+    ; report, 2026-11-28: "i turned it off and it still appeard").
+    If !Core().StoryEngine.TypeQuestEnabled
+        Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " asked for help; 'someone has work for you' is off, nothing is noted")
+        Return
+    EndIf
     Actor player = Game.GetPlayer()
     ; Already on a venture with the player (IntelEngine_Quests): what they would ask is already happening. Told "will
     ; come along", Jenassa asked to be escorted to the same fort, and that errand's follow outlived the venture
@@ -564,6 +571,43 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
         ; Only the hard limits are left here (six open, one per person): the NPC learns it, so the talk stays true.
         Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " cannot ask now: " + refusal)
         Core().SendTransientEvent(akNPC, player, player.GetDisplayName() + " has too many other people's errands on their hands to take this one on now.")
+        Return
+    EndIf
+    ; The player says yes first, and only then does it go into the journal. It used to be noted the moment the one
+    ; asking made a request of it (a report, 2026-11-27: "after every single conversation, a new quest pops up ... a
+    ; confirmation pop-up should definitely have been added", and of one already noted: "i cant even remove it").
+    ; The window comes once they have had their say, as a story's offer does. "Not now" notes nothing, and they
+    ; know they were turned down. One asking at a time for each person: the action may come twice while it waits.
+    Float askedAt = Utility.GetCurrentRealTime()
+    Float asking = StorageUtil.GetFloatValue(akNPC, "Intel_AskingForHelp", -1000.0)
+    If askedAt >= asking && askedAt - asking < 90.0
+        Return
+    EndIf
+    StorageUtil.SetFloatValue(akNPC, "Intel_AskingForHelp", askedAt)
+    Utility.Wait(1.0)
+    IntelEngine_Quests quests = Quest.GetQuest("IntelEngine_QuestKeeper") as IntelEngine_Quests
+    If quests != None
+        quests.WaitForTheirSay(akNPC, 20.0)
+    EndIf
+    String answer = ""
+    If !akNPC.IsDead() && !akNPC.IsInCombat() && !player.IsInCombat() && IntelEngine.StorylineRefusal(KIND_REQUEST, request, akNPC) == "" && \
+       !IntelEngine.QuestInvolves(akNPC)
+        If request == REQ_FIND
+            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks you to find " + other.GetDisplayName() + ".", "I'll do it", "Not now")
+        ElseIf request == REQ_WORD
+            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks you to go and speak with " + other.GetDisplayName() + ".", "I'll do it", "Not now")
+        ElseIf request == REQ_ITEM
+            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks you to bring " + item.GetName() + ".", "I'll do it", "Not now")
+        Else
+            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks to be taken to " + place + ".", "I'll do it", "Not now")
+        EndIf
+    EndIf
+    StorageUtil.UnsetFloatValue(akNPC, "Intel_AskingForHelp")
+    If answer != "I'll do it"
+        Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " asked (" + helpKind + ", " + subject + "); not taken on (" + answer + ")")
+        If answer != ""
+            Core().SendTransientEvent(akNPC, player, player.GetDisplayName() + " did not take on what " + akNPC.GetDisplayName() + " asked; it is not " + player.GetDisplayName() + "'s errand.")
+        EndIf
         Return
     EndIf
     Float days = 3.0

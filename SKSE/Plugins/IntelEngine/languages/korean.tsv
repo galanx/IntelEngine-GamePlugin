@@ -207,6 +207,10 @@ label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1}이(
 label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1}이(가) 도둑맞은 {2}을(를) {3}에서 되찾아 달라고 부탁합니다. 보상: {4}골드.
 label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1}이(가) 도둑맞은 {2}을(를) {3}에서 되찾아 달라고 부탁합니다. 보상: {4}골드.
 label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1}이(가) {3}에 있는 {2}을(를) 처리해 달라고 부탁합니다. 보상: {4}골드.
+label	{1} asks you to find {2}.	{1}이(가) {2}을(를) 찾아 달라고 부탁합니다.
+label	{1} asks you to bring {2}.	{1}이(가) {2}을(를) 가져다 달라고 부탁합니다.
+label	{1} asks you to go and speak with {2}.	{1}이(가) {2}에게 가서 이야기해 달라고 부탁합니다.
+label	{1} asks to be taken to {2}.	{1}이(가) {2}까지 데려다 달라고 부탁합니다.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1}, {2} 두 사람이 곧 {3}을(를) 소탕하려 하며, 함께 들어가자고 청합니다. 승낙하면 당신을 따라 들어가 찾은 것을 나누고, 거절하면 둘이서만 들어갑니다.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1}이(가) 곧 {2}을(를) 소탕하려 하며, 함께 들어가자고 청합니다. 승낙하면 {3}이(가) 당신을 따라 들어가 찾은 것을 나누고, 거절하면 {4}이(가) 혼자 들어갑니다.
 label	{1} and {2} are on their way to clear out {3} and ask you to come along. Say yes and they follow you there and share what you find; say no and they go alone.	{1}, {2} 두 사람이 {3}을(를) 소탕하러 가는 길이며, 함께 가자고 청합니다. 승낙하면 당신을 따라가 찾은 것을 나누고, 거절하면 둘이서만 갑니다.

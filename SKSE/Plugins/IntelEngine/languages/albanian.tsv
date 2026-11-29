@@ -209,6 +209,10 @@ label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1} të
 label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1} të lut me ia kthye sendin e vjedhun ({2}) prej {3}. Shpërblimi: {4} flori.
 label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1} të lut me ia kthye sendin e vjedhun ({2}) prej {3}. Shpërblimi: {4} flori.
 label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1} të lut me e qitë qafe {2} te {3}. Shpërblimi: {4} flori.
+label	{1} asks you to find {2}.	{1} të lut me e gjetë {2}.
+label	{1} asks you to bring {2}.	{1} të lut me ia pru këtë: {2}.
+label	{1} asks you to go and speak with {2}.	{1} të lut me shkue e me folë me {2}.
+label	{1} asks to be taken to {2}.	{1} të lut me e çue. Ku: {2}.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1} e {2} janë gati me e pastrue {3} e të lusin me hy me ta. Thuaj po e të ndjekin mbrenda e ndajnë çka të gjeni; thuaj jo e hyjnë pa ty.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1} asht gati me e pastrue {2} e të lut me hy edhe ti. Thuaj po e {3} të ndjek mbrenda e ndan çka të gjeni; thuaj jo e {4} hyn pa ty.
 label	{1} and {2} are on their way to clear out {3} and ask you to come along. Say yes and they follow you there and share what you find; say no and they go alone.	{1} e {2} janë rrugës me e pastrue {3} e të lusin me ardhë me ta. Thuaj po e të ndjekin deri atje e ndajnë çka të gjeni; thuaj jo e shkojnë pa ty.
