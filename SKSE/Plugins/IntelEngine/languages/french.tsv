@@ -209,6 +209,10 @@ label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1} vou
 label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1} vous demande de récupérer un bien volé ({2}) à {3}. Récompense : {4} pièces d'or.
 label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1} vous demande de récupérer un bien volé ({2}) à {3}. Récompense : {4} pièces d'or.
 label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1} vous demande de régler son compte à {2}, à {3}. Récompense : {4} pièces d'or.
+label	{1} asks you to find {2}.	{1} vous demande de trouver {2}.
+label	{1} asks you to bring {2}.	{1} vous demande d'apporter ceci : {2}.
+label	{1} asks you to go and speak with {2}.	{1} vous demande d'aller parler avec {2}.
+label	{1} asks to be taken to {2}.	{1} vous demande une escorte. Destination : {2}.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1} et {2} s'apprêtent à nettoyer {3} et vous demandent d'entrer avec eux. Dites oui : ils vous suivent à l'intérieur et partagent le butin ; dites non : ils entrent sans vous.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1} s'apprête à nettoyer {2} et vous demande d'entrer aussi. Dites oui : {3} vous suit à l'intérieur et partage le butin ; dites non : {4} entre sans vous.
 label	{1} and {2} are on their way to clear out {3} and ask you to come along. Say yes and they follow you there and share what you find; say no and they go alone.	{1} et {2} sont en route pour nettoyer {3} et vous demandent de venir. Dites oui : ils vous suivent jusque-là et partagent le butin ; dites non : ils y vont sans vous.

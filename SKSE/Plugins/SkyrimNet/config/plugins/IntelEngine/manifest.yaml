@@ -1,6 +1,6 @@
 plugin:
   name: IntelEngine
-  version: "4.0.1"
+  version: "4.0.2"
   description: "NPC task & story automation engine"
   icon: "\U0001F9E0"
 
@@ -180,7 +180,7 @@ schema:
     - name: "Story type: someone has work for you"
       path: "stories.type_quest"
       type: "bool"
-      description: "People who need your help. Off: nobody brings you their trouble, and no story of the town begins."
+      description: "People who need your help: what someone asks of you in talk, a quest, a story of the town. Off: none of it begins and nothing new goes into your journal; what is open already goes on."
       defaultValue: true
       category: "Stories"
 
@@ -406,45 +406,6 @@ schema:
       category: "Stories: how far NPCs travel"
 
     # ── Stories: quests ──
-    - name: "Quest kind: clear out enemies"
-      path: "stories.quest_combat"
-      type: "bool"
-      description: "A bounty on what lives at a place. Off: no bounty, and no master of a place to kill inside a town's story."
-      defaultValue: true
-      category: "Stories: quests"
-
-    - name: "Quest kind: rescue someone"
-      path: "stories.quest_rescue"
-      type: "bool"
-      description: "Someone of the town held at a place out in the world. Off: nobody is held in a story."
-      defaultValue: true
-      category: "Stories: quests"
-
-    - name: "Quest kind: find an item"
-      path: "stories.quest_find_item"
-      type: "bool"
-      description: "A keepsake lost at a place. Off: no keepsake hunt."
-      defaultValue: true
-      category: "Stories: quests"
-
-    - name: "Quest kind: fight a faction's enemies"
-      path: "stories.quest_faction_combat"
-      type: "bool"
-      defaultValue: true
-      category: "Stories: quests"
-
-    - name: "Quest kind: rescue for a faction"
-      path: "stories.quest_faction_rescue"
-      type: "bool"
-      defaultValue: true
-      category: "Stories: quests"
-
-    - name: "Quest kind: join a faction's battle"
-      path: "stories.quest_faction_battle"
-      type: "bool"
-      defaultValue: true
-      category: "Stories: quests"
-
     - name: "Quest expires after (days)"
       path: "stories.quest_timeout_days"
       type: "float"

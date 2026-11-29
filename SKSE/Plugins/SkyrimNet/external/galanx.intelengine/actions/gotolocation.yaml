@@ -24,9 +24,11 @@ description: >
   A) SEMANTIC KEYWORDS — use ONLY these exact words in English (never translate these keywords):
   - "home" or "my home" — your own residence
   - "<Name>'s home" or "<Name>'s house" — another NPC's residence (e.g., "Camilla's house", "Alvor's home")
-  - "upstairs" or "downstairs" — vertical movement within current building
   - "outside" or "inside" — enter or exit current building
-  - "the kitchen" or "the bedroom" or "the cellar" — rooms within current building
+  - "the kitchen" or "the bedroom" or "the cellar" — rooms within current building.
+    Told to go to bed, to your room or to rest: use "the bedroom" (the nearest bed is found, on whatever floor).
+  - "upstairs" or "downstairs" — ONLY when that very word was just said to you ("go upstairs").
+    Never choose it yourself to mean a bed, a room or a table: many buildings have one floor only.
   Nothing else from this category is valid. Do NOT improvise semantic keywords.
 
   B) NAMED SKYRIM LOCATIONS — any real location that exists in the game world.
