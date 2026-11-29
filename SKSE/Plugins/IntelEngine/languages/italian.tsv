@@ -210,9 +210,6 @@ label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1} ti 
 label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1} ti chiede di recuperare da {3} un oggetto rubato: {2}. Ricompensa: {4} monete d'oro.
 label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1} ti chiede di recuperare da {3} un oggetto rubato: {2}. Ricompensa: {4} monete d'oro.
 label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1} ti chiede di occuparti di {2} a {3}. Ricompensa: {4} monete d'oro.
-label	{1} asks you to find {2}.	{1} ti chiede di trovare {2}.
-label	{1} asks you to bring {2}.	{1} ti chiede di portare questo: {2}.
-label	{1} asks you to go and speak with {2}.	{1} ti chiede di andare a parlare con {2}.
 label	{1} asks to be taken to {2}.	{1} ti chiede una scorta. Destinazione: {2}.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1} e {2} stanno per ripulire {3} e ti chiedono di entrare con loro. Se dici di sì ti seguono dentro e dividono il bottino; se dici di no entrano senza di te.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1} sta per ripulire {2} e ti chiede di entrare. Se dici di sì, {3} ti segue dentro e divide il bottino; se dici di no, {4} entra senza di te.

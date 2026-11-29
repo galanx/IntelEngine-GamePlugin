@@ -605,6 +605,36 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
     Else
         Return
     EndIf
+    ; What they ask is where a story begins, or it stays talk (4.0.3). Until then each asking opened an errand of its
+    ; own in the journal ("bring Hulda Ale"): one step, the same every time. (The user, 2026-11-29: "flat quests should
+    ; be composed into larger ones to be more immersive. nobody wants repetitiveness"; "a quest is a quest".) It goes to
+    ; the writer of the town's stories with the one who asked as its asker and what they asked, with their reason, as
+    ; its beginning: by the same rules of pace and quiet as every story, offered the same way (their own words, the
+    ; player's spoken answer first, the window only when nothing was decided). When no story can begin now, or none
+    ; comes of it, nothing is noted anywhere: no errand in its place.
+    ; Being taken somewhere is the one asking that stays what it was: they walk with the player to the place, which is
+    ; time on the road together and nothing a story's step gives yet.
+    ; (Which askings those are is the DLL's rule, Arcs::SeedsStory: it answers -1 for the one that stays.)
+    String wanted = ""
+    If request == REQ_FIND
+        wanted = "to find " + other.GetDisplayName() + " for them"
+    ElseIf request == REQ_WORD
+        wanted = "to go and speak with " + other.GetDisplayName() + " for them"
+    ElseIf request == REQ_ITEM
+        wanted = "to bring them " + item.GetName()
+    EndIf
+    String reason = why
+    If IntelEngine.IsNoneWord(reason)
+        reason = ""
+    EndIf
+    Int seeded = IntelEngine.ArcRequestAsked(akNPC, request, wanted, reason, other)
+    If seeded > 0
+        Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " asked (" + helpKind + ", " + subject + "): a story is being written from it; its offer follows")
+        Return
+    ElseIf seeded == 0
+        Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " asked (" + helpKind + ", " + subject + "): no story can begin now; it stays talk, nothing is noted")
+        Return
+    EndIf
     String refusal = IntelEngine.StorylineRefusal(KIND_REQUEST, request, akNPC)
     If refusal != ""
         ; Only the hard limits are left here (six open, one per person): the NPC learns it, so the talk stays true.
@@ -630,16 +660,7 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
     If quests != None
         quests.WaitForTheirSay(akNPC, 20.0)
     EndIf
-    String asked = ""
-    If request == REQ_FIND
-        asked = "find " + other.GetDisplayName()
-    ElseIf request == REQ_WORD
-        asked = "go and speak with " + other.GetDisplayName()
-    ElseIf request == REQ_ITEM
-        asked = "bring " + item.GetName()
-    Else
-        asked = "take " + akNPC.GetDisplayName() + " to " + place
-    EndIf
+    String asked = "take " + akNPC.GetDisplayName() + " to " + place
     Int spoken = SpokenAnswerTo(akNPC, quests, askedAt, asked)
     String answer = ""
     If !akNPC.IsDead() && !akNPC.IsInCombat() && !player.IsInCombat() && IntelEngine.StorylineRefusal(KIND_REQUEST, request, akNPC) == "" && \
@@ -648,12 +669,6 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
             answer = "I'll do it"
         ElseIf spoken == 2
             answer = "Not now"
-        ElseIf request == REQ_FIND
-            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks you to find " + other.GetDisplayName() + ".", "I'll do it", "Not now")
-        ElseIf request == REQ_WORD
-            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks you to go and speak with " + other.GetDisplayName() + ".", "I'll do it", "Not now")
-        ElseIf request == REQ_ITEM
-            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks you to bring " + item.GetName() + ".", "I'll do it", "Not now")
         Else
             answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks to be taken to " + place + ".", "I'll do it", "Not now")
         EndIf
@@ -666,10 +681,7 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
         EndIf
         Return
     EndIf
-    Float days = 3.0
-    If request == REQ_ESCORT
-        days = 1.0
-    EndIf
+    Float days = 1.0
     ; What they asked shows in their bio from now on (get_intelengine_storylines), so no memory is written here.
     Int id = OpenRequest(request, akNPC, other, destination, item, days, 2)
     If id > 0 && !IntelEngine.IsNoneWord(why)

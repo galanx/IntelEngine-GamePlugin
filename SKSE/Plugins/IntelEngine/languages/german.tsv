@@ -209,9 +209,6 @@ label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1} bit
 label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1} bittet Euch, gestohlenen Besitz ({2}) aus {3} zurückzuholen. Belohnung: {4} Gold.
 label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1} bittet Euch, gestohlenen Besitz ({2}) aus {3} zurückzuholen. Belohnung: {4} Gold.
 label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1} bittet Euch, {2} bei {3} unschädlich zu machen. Belohnung: {4} Gold.
-label	{1} asks you to find {2}.	{1} bittet Euch, {2} zu finden.
-label	{1} asks you to bring {2}.	{1} bittet Euch, Folgendes zu bringen: {2}.
-label	{1} asks you to go and speak with {2}.	{1} bittet Euch, hinzugehen und mit {2} zu sprechen.
 label	{1} asks to be taken to {2}.	{1} bittet Euch um Geleit. Ziel: {2}.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1} und {2} wollen gleich {3} säubern und bitten Euch, mit hineinzukommen. Sagt Ihr Ja, folgen sie Euch hinein und teilen die Beute; sagt Ihr Nein, gehen sie allein hinein.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1} will gleich {2} säubern und bittet Euch, mit hineinzukommen. Sagt Ihr Ja, folgt {3} Euch hinein und teilt die Beute; sagt Ihr Nein, geht {4} allein hinein.

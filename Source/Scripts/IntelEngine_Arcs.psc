@@ -374,6 +374,16 @@ Int Function DebugArc(Actor asker, Int pattern = 0)
     Return id
 EndFunction
 
+Bool Function DebugAccept(Int id)
+    {Test hook: the offer of a planned story counts as taken on, as a yes in talk or "I'll do it" in the window would
+    make it. For a test setup that has neither a model to read the answer nor a window to click (the version rig).}
+    If id <= 0 || IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || !IntelEngine.ArcAccept(id)
+        Return false
+    EndIf
+    Open(id)
+    Return true
+EndFunction
+
 Function TheMurder(Int id)
     {A murder's victim dies before the asker reaches the player: at home, out of anyone's sight, by the killer's hand
     (the game's death reactions follow: mourning, the town's talk).}

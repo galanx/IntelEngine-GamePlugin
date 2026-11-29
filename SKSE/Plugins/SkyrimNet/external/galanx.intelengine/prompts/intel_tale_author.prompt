@@ -10,7 +10,8 @@
    bar_captive (nobody is held this time), must_mystery / bar_examine (a hunt: asked for, or not on offer),
    must_haunt / bar_haunt (something that walks by night: asked for, or not on offer), rumored (it begins as talk in
    town), thread (a second flavour to weave in), build (what this story must have in it, a sentence, or empty), seed_idea
-   (the beginning this story is handed, or empty); on a second attempt also fix (why the first answer was refused) and
+   (the beginning this story is handed, or empty), asked / asked_why (what the asker asked of the player in talk a
+   moment ago and the reason they gave: the story begins there); on a second attempt also fix (why the first answer was refused) and
    previous (that answer). The JSON keys are the contract with Tales.h. #}
 [ system ]
 You are the dungeon master of a living Skyrim. You write one story of a town that the player can live through: real
@@ -21,8 +22,14 @@ with ONLY one JSON object, nothing before or after it.
 [ user ]
 # The town: {{ town }}{% if hold %} ({{ hold }}){% endif %}
 
-{{ player_name }} is a {{ player_race }} {{ player_sex }}, level {{ player_level }}. {{ asker_name }} ({{ asker }}) is about to come to {{ player_name }} and ask for help. Write that story.
-{% if exists("asker_knows") %}{% if asker_knows == "stranger" %}
+{{ player_name }} is a {{ player_race }} {{ player_sex }}, level {{ player_level }}. {% if exists("asked") %}{{ asker_name }} ({{ asker }}) is talking with {{ player_name }} right now and has just asked for help. Write the story that grows from it.
+
+# What {{ asker_name }} has just asked
+A moment ago, in their own words, {{ asker_name }} asked {{ player_name }} {{ asked }}.{% if asked_why != "" %} The reason they gave: "{{ asked_why }}"{% endif %}
+That asking is where this story begins, and it is not the whole of it. Nobody wants an errand: write what lies behind the asking (why {{ asker_name }} needs it now, who else among the people below it touches, what {{ asker_name }} has not said or does not know), so that helping leads {{ player_name }} from a small favour into a story with people, a hidden truth, a turn and more than one way to end. Stay true to what was asked and to the reason given: the story is about that, never about some other trouble. A thing or a person {{ asker_name }} named that is not in the lists below can be spoken of and can be what the story is about, but no step may need it: steps use only the people, items and places listed.
+offer.words is {{ asker_name }} going on from what they just asked: they are already talking with {{ player_name }}, so no arriving and no greeting; they say the part they held back a moment ago, which makes it more than a favour. offer.ask is the request as it stands now.
+{% else %}{{ asker_name }} ({{ asker }}) is about to come to {{ player_name }} and ask for help. Write that story.
+{% endif %}{% if exists("asker_knows") %}{% if asker_knows == "stranger" %}
 {{ asker_name }} has never met {{ player_name }} and has heard nothing of them. They turn to {{ player_name }} only because {{ player_name }} happens to be right there and looks like someone who could help (a traveller, armed, no part of the town's quarrels): offer.words and offer.ask must show exactly that, a stranger taking a chance on a stranger. They did not seek {{ player_name }} out and know nothing about them.
 {% else if asker_knows == "heard" %}
 {{ asker_name }} has not spoken with {{ player_name }} before, but the town talks of what {{ player_name }} did here: that is why they turn to {{ player_name }}, and they say so.
