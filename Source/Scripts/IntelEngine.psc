@@ -777,6 +777,11 @@ Bool Function ArcQuietNow(Int id) Global Native
 ; or a no; ArcOfferSpoken says what came of it: -1 while it is read, 0 nothing decided (the window asks), 1 yes, 2 no.
 Function ArcReadOffer(Int id) Global Native
 Int Function ArcOfferSpoken(Int id) Global Native
+; The same for what someone asked of the player in talk (IntelEngine_Threads.AskPlayerForHelp): asked = what they
+; asked, in a few words for the reader ("bring Ale"). RequestAnswerSpoken: -1 while it is read, 0 nothing decided, 1
+; yes, 2 no.
+Function RequestReadAnswer(Actor who, String asked) Global Native
+Int Function RequestAnswerSpoken(Actor who) Global Native
 ; Test hook: the player is in the middle of a quest of the journal (one that moved on in the last quarter of an hour and
 ; that the journal shows). Asking writes a log line for each quest that moved on lately.
 Bool Function ArcQuestBusyNow() Global Native

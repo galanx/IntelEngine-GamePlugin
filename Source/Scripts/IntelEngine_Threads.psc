@@ -505,6 +505,45 @@ EndFunction
 
 ; ----------------------------------------------------------------------------------------------- SkyrimNet actions
 
+Int Function SpokenAnswerTo(Actor npc, IntelEngine_Quests quests, Float beganAt, String asked)
+    {What they asked is answered in talk first, as a story's offer is (IntelEngine_Arcs.SpokenAnswer): when the player
+    has said something since the asking began, or says something in the next few seconds, their reply to it is waited
+    for and the talk is read for a yes or a no. 1 yes, 2 no, 0 nothing said or nothing decided: then the window asks.}
+    Float waited = 0.0
+    Bool said = false
+    While waited < 6.5 && !said
+        Float since = IntelEngine.GetSecondsSincePlayerSpoke()
+        said = since >= 0.0 && since < (Utility.GetCurrentRealTime() - beganAt) - 0.25
+        If !said
+            Utility.Wait(0.5)
+            waited += 0.5
+        EndIf
+        If npc.IsDead() || npc.IsInCombat()
+            Return 0
+        EndIf
+    EndWhile
+    If !said
+        Return 0
+    EndIf
+    ; What they say to the answer belongs to the talk that is read.
+    Utility.Wait(1.5)
+    If quests != None
+        quests.WaitForTheirSay(npc, 20.0)
+    EndIf
+    IntelEngine.RequestReadAnswer(npc, asked)
+    Int answer = -1
+    waited = 0.0
+    While answer < 0 && waited < 26.0
+        Utility.Wait(0.5)
+        waited += 0.5
+        answer = IntelEngine.RequestAnswerSpoken(npc)
+    EndWhile
+    If answer < 0
+        answer = 0
+    EndIf
+    Return answer
+EndFunction
+
 Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String place, String why = "")
     {The AskPlayerForHelp action: the NPC asks the player for something real. The person, item or place must exist;
     otherwise nothing opens and the NPC learns why.}
@@ -573,7 +612,9 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
         Core().SendTransientEvent(akNPC, player, player.GetDisplayName() + " has too many other people's errands on their hands to take this one on now.")
         Return
     EndIf
-    ; The player says yes first, and only then does it go into the journal. It used to be noted the moment the one
+    ; The player says yes first, and only then does it go into the journal: in their own words, to the one who asked,
+    ; as with a story's offer (a quest is a quest); the window asks only when nothing was said or nothing was decided.
+    ; It used to be noted the moment the one
     ; asking made a request of it (a report, 2026-11-27: "after every single conversation, a new quest pops up ... a
     ; confirmation pop-up should definitely have been added", and of one already noted: "i cant even remove it").
     ; The window comes once they have had their say, as a story's offer does. "Not now" notes nothing, and they
@@ -589,10 +630,25 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
     If quests != None
         quests.WaitForTheirSay(akNPC, 20.0)
     EndIf
+    String asked = ""
+    If request == REQ_FIND
+        asked = "find " + other.GetDisplayName()
+    ElseIf request == REQ_WORD
+        asked = "go and speak with " + other.GetDisplayName()
+    ElseIf request == REQ_ITEM
+        asked = "bring " + item.GetName()
+    Else
+        asked = "take " + akNPC.GetDisplayName() + " to " + place
+    EndIf
+    Int spoken = SpokenAnswerTo(akNPC, quests, askedAt, asked)
     String answer = ""
     If !akNPC.IsDead() && !akNPC.IsInCombat() && !player.IsInCombat() && IntelEngine.StorylineRefusal(KIND_REQUEST, request, akNPC) == "" && \
        !IntelEngine.QuestInvolves(akNPC)
-        If request == REQ_FIND
+        If spoken == 1
+            answer = "I'll do it"
+        ElseIf spoken == 2
+            answer = "Not now"
+        ElseIf request == REQ_FIND
             answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks you to find " + other.GetDisplayName() + ".", "I'll do it", "Not now")
         ElseIf request == REQ_WORD
             answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks you to go and speak with " + other.GetDisplayName() + ".", "I'll do it", "Not now")
@@ -604,8 +660,8 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
     EndIf
     StorageUtil.UnsetFloatValue(akNPC, "Intel_AskingForHelp")
     If answer != "I'll do it"
-        Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " asked (" + helpKind + ", " + subject + "); not taken on (" + answer + ")")
-        If answer != ""
+        Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " asked (" + helpKind + ", " + subject + "); not taken on (" + answer + ", spoken " + spoken + ")")
+        If answer != "" && spoken == 0   ; said in talk, they heard it themselves
             Core().SendTransientEvent(akNPC, player, player.GetDisplayName() + " did not take on what " + akNPC.GetDisplayName() + " asked; it is not " + player.GetDisplayName() + "'s errand.")
         EndIf
         Return

@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.0.3 — unreleased
+
+- **What someone asks of you in talk is answered in talk.** In 4.0.2 a window always asked whether you take on a request made in conversation. Now your own words count first, as they always did for a story's offer: say yes or no to the one who asked, and that is the answer. The window comes only when you said nothing or nothing could be made of it. A quest is a quest, however it reached you.
+
+**Not played in game yet.** The offline checks pass.
+
 ## 4.0.2 — 2026-11-29
 
 Fixes from the first days of 4.0, from reports. Changed: the DLL, three scripts (IntelEngine_Threads, IntelEngine_StoryEngine, IntelEngine_MCM), the dashboard, the travel action's wording, SkyrimNet's settings page, the MCM's texts and four new sentences in the ten language packs. Install over 4.0.1; saves and settings carry over.
