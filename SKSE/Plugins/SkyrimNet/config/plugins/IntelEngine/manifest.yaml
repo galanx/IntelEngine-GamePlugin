@@ -180,7 +180,7 @@ schema:
     - name: "Story type: someone has work for you"
       path: "stories.type_quest"
       type: "bool"
-      description: "People who need your help. Off: nobody brings you their trouble, and no story of the town begins."
+      description: "People who need your help: what someone asks of you in talk, a quest, a story of the town. Off: none of it begins and nothing new goes into your journal; what is open already goes on."
       defaultValue: true
       category: "Stories"
 

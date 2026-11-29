@@ -179,6 +179,10 @@ label	{1} can no longer lead the way. The map marker shows where to go.	{1} can 
 label	{1} didn't make it.	{1} didn't make it.
 label	{1} has been freed!	{1} has been freed!
 label	{1} is knocking at your door.	{1} is knocking at your door.
+label	{1} asks to be taken to {2}.	{1} asks to be taken to {2}.
+label	{1} asks you to bring {2}.	{1} asks you to bring {2}.
+label	{1} asks you to find {2}.	{1} asks you to find {2}.
+label	{1} asks you to go and speak with {2}.	{1} asks you to go and speak with {2}.
 label	{1} gave you an answer for {2}.	{1} gave you an answer for {2}.
 label	{1} gave you more time.	{1} gave you more time.
 label	{1} is coming with you to see {2}.	{1} is coming with you to see {2}.
