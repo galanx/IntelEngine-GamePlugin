@@ -230,12 +230,52 @@ Float Property LastStoryTickTime = 0.0 Auto Hidden          ; Game-time (days) o
 Float Property LastIdlePollTickTime = 0.0 Auto Hidden      ; Game-time (days) of last idle-poll TickScheduler call
 
 ; === Quest Sub-Type MCM Toggles (all enabled by default) ===
-Bool Property QuestSubTypeCombatEnabled = true Auto Hidden
-Bool Property QuestSubTypeRescueEnabled = true Auto Hidden
-Bool Property QuestSubTypeFindItemEnabled = true Auto Hidden
-Bool Property QuestSubTypeFactionCombatEnabled = true Auto Hidden
-Bool Property QuestSubTypeFactionRescueEnabled = true Auto Hidden
-Bool Property QuestSubTypeFactionBattleEnabled = true Auto Hidden
+; The six "Quest kinds" switches are gone (4.0.2): each kind is one step a town's story may hold, and "Story type:
+; someone has work for you" (TypeQuestEnabled) alone decides whether anything new comes. The properties stay for
+; everything that reads them and always answer true; setting one does nothing, so a save or a settings file that
+; still holds "off" for a kind cannot keep it off with no switch left to turn it on again.
+Bool Property QuestSubTypeCombatEnabled Hidden
+    Bool Function Get()
+        Return true
+    EndFunction
+    Function Set(Bool value)
+    EndFunction
+EndProperty
+Bool Property QuestSubTypeRescueEnabled Hidden
+    Bool Function Get()
+        Return true
+    EndFunction
+    Function Set(Bool value)
+    EndFunction
+EndProperty
+Bool Property QuestSubTypeFindItemEnabled Hidden
+    Bool Function Get()
+        Return true
+    EndFunction
+    Function Set(Bool value)
+    EndFunction
+EndProperty
+Bool Property QuestSubTypeFactionCombatEnabled Hidden
+    Bool Function Get()
+        Return true
+    EndFunction
+    Function Set(Bool value)
+    EndFunction
+EndProperty
+Bool Property QuestSubTypeFactionRescueEnabled Hidden
+    Bool Function Get()
+        Return true
+    EndFunction
+    Function Set(Bool value)
+    EndFunction
+EndProperty
+Bool Property QuestSubTypeFactionBattleEnabled Hidden
+    Bool Function Get()
+        Return true
+    EndFunction
+    Function Set(Bool value)
+    EndFunction
+EndProperty
 Bool Property QuestAllowVictimDeath = false Auto Hidden
 String Property QuestAlliedFaction = "" Auto Hidden
 String Property QuestBattleEnemyFaction = "" Auto Hidden  ; faction_battle: validated enemy from DM

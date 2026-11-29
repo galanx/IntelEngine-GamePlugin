@@ -126,12 +126,6 @@ Int OID_TypeNPCInteraction
 Int OID_TypeNPCGossip
 
 ; Quest sub-type toggles
-Int OID_QuestCombat
-Int OID_QuestRescue
-Int OID_QuestFindItem
-Int OID_QuestFactionCombat
-Int OID_QuestFactionRescue
-Int OID_QuestFactionBattle
 Int OID_QuestAllowDeath
 
 ; Faction Politics
@@ -856,28 +850,10 @@ Function ShowSettingsPage()
 
     AddEmptyOption()
     AddHeaderOption("$IntelEngine_QuestKinds")
-    Bool tQuestCombat = true
-    Bool tQuestRescue = true
-    Bool tQuestFindItem = true
-    Bool tQuestFactionCombat = true
-    Bool tQuestFactionRescue = true
-    Bool tQuestFactionBattle = true
     Bool tQuestAllowDeath = false
     If Core != None && Core.StoryEngine != None
-        tQuestCombat = Core.StoryEngine.QuestSubTypeCombatEnabled
-        tQuestRescue = Core.StoryEngine.QuestSubTypeRescueEnabled
-        tQuestFindItem = Core.StoryEngine.QuestSubTypeFindItemEnabled
-        tQuestFactionCombat = Core.StoryEngine.QuestSubTypeFactionCombatEnabled
-        tQuestFactionRescue = Core.StoryEngine.QuestSubTypeFactionRescueEnabled
-        tQuestFactionBattle = Core.StoryEngine.QuestSubTypeFactionBattleEnabled
         tQuestAllowDeath = Core.StoryEngine.QuestAllowVictimDeath
     EndIf
-    OID_QuestCombat = AddToggleOption("$IntelEngine_QuestClearOut", tQuestCombat)
-    OID_QuestRescue = AddToggleOption("$IntelEngine_QuestRescue", tQuestRescue)
-    OID_QuestFindItem = AddToggleOption("$IntelEngine_QuestFindItem", tQuestFindItem)
-    OID_QuestFactionCombat = AddToggleOption("$IntelEngine_QuestFactionFight", tQuestFactionCombat)
-    OID_QuestFactionRescue = AddToggleOption("$IntelEngine_QuestFactionRescue", tQuestFactionRescue)
-    OID_QuestFactionBattle = AddToggleOption("$IntelEngine_QuestFactionBattle", tQuestFactionBattle)
     ; "Allow NPC death in rescue" is not offered: nothing reads the setting, and a rescue's victim is always
     ; kept alive (made essential) for its length.
     OID_QuestAllowDeath = -1
@@ -1417,24 +1393,6 @@ Event OnOptionSelect(Int optionId)
         ElseIf optionId == OID_AllowStuckTeleport
             Core.StoryEngine.AllowStuckTeleport = !Core.StoryEngine.AllowStuckTeleport
             SetToggleOptionValue(OID_AllowStuckTeleport, Core.StoryEngine.AllowStuckTeleport)
-        ElseIf optionId == OID_QuestCombat
-            Core.StoryEngine.QuestSubTypeCombatEnabled = !Core.StoryEngine.QuestSubTypeCombatEnabled
-            SetToggleOptionValue(OID_QuestCombat, Core.StoryEngine.QuestSubTypeCombatEnabled)
-        ElseIf optionId == OID_QuestRescue
-            Core.StoryEngine.QuestSubTypeRescueEnabled = !Core.StoryEngine.QuestSubTypeRescueEnabled
-            SetToggleOptionValue(OID_QuestRescue, Core.StoryEngine.QuestSubTypeRescueEnabled)
-        ElseIf optionId == OID_QuestFindItem
-            Core.StoryEngine.QuestSubTypeFindItemEnabled = !Core.StoryEngine.QuestSubTypeFindItemEnabled
-            SetToggleOptionValue(OID_QuestFindItem, Core.StoryEngine.QuestSubTypeFindItemEnabled)
-        ElseIf optionId == OID_QuestFactionCombat
-            Core.StoryEngine.QuestSubTypeFactionCombatEnabled = !Core.StoryEngine.QuestSubTypeFactionCombatEnabled
-            SetToggleOptionValue(OID_QuestFactionCombat, Core.StoryEngine.QuestSubTypeFactionCombatEnabled)
-        ElseIf optionId == OID_QuestFactionRescue
-            Core.StoryEngine.QuestSubTypeFactionRescueEnabled = !Core.StoryEngine.QuestSubTypeFactionRescueEnabled
-            SetToggleOptionValue(OID_QuestFactionRescue, Core.StoryEngine.QuestSubTypeFactionRescueEnabled)
-        ElseIf optionId == OID_QuestFactionBattle
-            Core.StoryEngine.QuestSubTypeFactionBattleEnabled = !Core.StoryEngine.QuestSubTypeFactionBattleEnabled
-            SetToggleOptionValue(OID_QuestFactionBattle, Core.StoryEngine.QuestSubTypeFactionBattleEnabled)
         ElseIf optionId == OID_QuestAllowDeath
             Core.StoryEngine.QuestAllowVictimDeath = !Core.StoryEngine.QuestAllowVictimDeath
             SetToggleOptionValue(OID_QuestAllowDeath, Core.StoryEngine.QuestAllowVictimDeath)
@@ -1747,18 +1705,6 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_NpcInterval_Info")
     ElseIf optionId == OID_NPCSocialCooldown
         SetInfoText("$IntelEngine_RestPerNpc_Info")
-    ElseIf optionId == OID_QuestCombat
-        SetInfoText("$IntelEngine_QuestClearOut_Info")
-    ElseIf optionId == OID_QuestRescue
-        SetInfoText("$IntelEngine_QuestRescue_Info")
-    ElseIf optionId == OID_QuestFindItem
-        SetInfoText("$IntelEngine_QuestFindItem_Info")
-    ElseIf optionId == OID_QuestFactionCombat
-        SetInfoText("$IntelEngine_QuestFactionFight_Info")
-    ElseIf optionId == OID_QuestFactionRescue
-        SetInfoText("$IntelEngine_QuestFactionRescue_Info")
-    ElseIf optionId == OID_QuestFactionBattle
-        SetInfoText("$IntelEngine_QuestFactionBattle_Info")
     ElseIf optionId == OID_PoliticsEnabled
         SetInfoText("$IntelEngine_FactionPolitics_Info")
     ElseIf optionId == OID_PoliticsTickInterval
