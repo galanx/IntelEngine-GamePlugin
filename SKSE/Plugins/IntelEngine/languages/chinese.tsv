@@ -209,9 +209,6 @@ label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1}請�
 label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1}請你從{3}取回被偷走的{2}。報酬：{4}金幣。
 label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1}請你從{3}取回被偷走的{2}。報酬：{4}金幣。
 label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1}請你去{3}解決{2}。報酬：{4}金幣。
-label	{1} asks you to find {2}.	{1}請你找到{2}。
-label	{1} asks you to bring {2}.	{1}請你帶來{2}。
-label	{1} asks you to go and speak with {2}.	{1}請你去找{2}談談。
 label	{1} asks to be taken to {2}.	{1}請你護送前往{2}。
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1}和{2}正要清剿{3}，請你一起進去。答應的話，他們會跟著你進去並平分所得；拒絕的話，他們就自己進去。
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1}正要清剿{2}，請你也一起進去。答應的話，{3}會跟著你進去並平分所得；拒絕的話，{4}就獨自進去。

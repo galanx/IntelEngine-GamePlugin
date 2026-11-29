@@ -777,6 +777,17 @@ Bool Function ArcQuietNow(Int id) Global Native
 ; or a no; ArcOfferSpoken says what came of it: -1 while it is read, 0 nothing decided (the window asks), 1 yes, 2 no.
 Function ArcReadOffer(Int id) Global Native
 Int Function ArcOfferSpoken(Int id) Global Native
+; The same for what someone asked of the player in talk (IntelEngine_Threads.AskPlayerForHelp): asked = what they
+; asked, in a few words for the reader ("bring Ale"). RequestAnswerSpoken: -1 while it is read, 0 nothing decided, 1
+; yes, 2 no.
+Function RequestReadAnswer(Actor who, String asked) Global Native
+Int Function RequestAnswerSpoken(Actor who) Global Native
+; What someone asked of the player in talk becomes the beginning of a story (4.0.3): written like every other story,
+; with them as its asker, by the same rules of pace and quiet. request is the REQ_ number of IntelEngine_Threads; asked
+; reads on from "asked the player" ("to bring them Ale"); why is the reason they gave; akAbout whoever they named, or
+; None. 1: a story is being written from it. 0: no story can begin now, and it stays talk (nothing is noted anywhere).
+; -1: this kind of asking keeps its own way (being taken somewhere).
+Int Function ArcRequestAsked(Actor akAsker, Int request, String asked, String why, Actor akAbout) Global Native
 ; Test hook: the player is in the middle of a quest of the journal (one that moved on in the last quarter of an hour and
 ; that the journal shows). Asking writes a log line for each quest that moved on lately.
 Bool Function ArcQuestBusyNow() Global Native
