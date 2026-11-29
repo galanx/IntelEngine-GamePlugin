@@ -210,9 +210,6 @@ label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1} п�
 label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1} просит вас вернуть украденную вещь ({2}). Место: {3}. Награда: {4} золотых.
 label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1} просит вас вернуть украденную вещь ({2}). Место: {3}. Награда: {4} золотых.
 label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1} просит вас разобраться с разбойником. Цель: {2}. Место: {3}. Награда: {4} золотых.
-label	{1} asks you to find {2}.	{1} просит вас кое-кого найти. Имя: {2}.
-label	{1} asks you to bring {2}.	{1} просит вас принести предмет: {2}.
-label	{1} asks you to go and speak with {2}.	{1} просит вас сходить и кое с кем поговорить. Имя: {2}.
 label	{1} asks to be taken to {2}.	{1} просит проводить. Место: {2}.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1} и {2} вот-вот начнут зачистку ({3}) и зовут вас с собой. Согласитесь — они пойдут за вами внутрь и разделят добычу; откажетесь — войдут без вас.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1} вот-вот начнёт зачистку ({2}) и зовёт вас с собой. Согласитесь — {3} пойдёт за вами внутрь и разделит добычу; откажетесь — {4} войдёт без вас.

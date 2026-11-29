@@ -1,6 +1,6 @@
 plugin:
   name: IntelEngine
-  version: "4.0.2"
+  version: "4.0.3"
   description: "NPC task & story automation engine"
   icon: "\U0001F9E0"
 

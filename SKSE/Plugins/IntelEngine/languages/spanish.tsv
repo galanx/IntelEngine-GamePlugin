@@ -210,9 +210,6 @@ label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1} te 
 label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1} te pide que recuperes de {3} algo que le robaron: {2}. Recompensa: {4} de oro.
 label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1} te pide que recuperes de {3} algo que le robaron: {2}. Recompensa: {4} de oro.
 label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1} te pide que te ocupes de {2} en {3}. Recompensa: {4} de oro.
-label	{1} asks you to find {2}.	{1} te pide que encuentres a {2}.
-label	{1} asks you to bring {2}.	{1} te pide que traigas esto: {2}.
-label	{1} asks you to go and speak with {2}.	{1} te pide que vayas a hablar con {2}.
 label	{1} asks to be taken to {2}.	{1} te pide escolta. Destino: {2}.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1} y {2} están a punto de limpiar {3} y te piden que entres con ellos. Si dices que sí, te siguen dentro y comparten lo que encontréis; si dices que no, entran sin ti.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1} está a punto de limpiar {2} y te pide que entres también. Si dices que sí, {3} te sigue dentro y comparte lo que encontréis; si dices que no, {4} entra sin ti.

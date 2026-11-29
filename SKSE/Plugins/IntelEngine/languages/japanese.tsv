@@ -209,9 +209,6 @@ label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1}は�
 label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1}は、盗まれた{2}を{3}から取り戻してほしいと頼んでいる。報酬：{4}ゴールド。
 label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1}は、盗まれた{2}を{3}から取り戻してほしいと頼んでいる。報酬：{4}ゴールド。
 label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1}は、{3}にいる{2}を始末してほしいと頼んでいる。報酬：{4}ゴールド。
-label	{1} asks you to find {2}.	{1}は、{2}を探してほしいと頼んでいる。
-label	{1} asks you to bring {2}.	{1}は、{2}を持ってきてほしいと頼んでいる。
-label	{1} asks you to go and speak with {2}.	{1}は、{2}のところへ行って話をしてほしいと頼んでいる。
 label	{1} asks to be taken to {2}.	{1}は、{2}まで連れて行ってほしいと頼んでいる。
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1}と{2}がこれから{3}を掃討しようとしていて、一緒に入ってほしいと頼んでいる。受ければ二人はあなたに続いて中へ入り、見つけた物を分け合う。断れば二人だけで入る。
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1}がこれから{2}を掃討しようとしていて、一緒に入ってほしいと頼んでいる。受ければ{3}はあなたに続いて中へ入り、見つけた物を分け合う。断れば{4}は一人で入る。

@@ -209,9 +209,6 @@ label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1} pro
 label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1} prosi o odzyskanie skradzionej rzeczy ({2}). Miejsce: {3}. Nagroda: {4} szt. złota.
 label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1} prosi o odzyskanie skradzionej rzeczy ({2}). Miejsce: {3}. Nagroda: {4} szt. złota.
 label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1} prosi o rozprawienie się z bandytą. Cel: {2}. Miejsce: {3}. Nagroda: {4} szt. złota.
-label	{1} asks you to find {2}.	{1} prosi o odnalezienie pewnej osoby. Kto: {2}.
-label	{1} asks you to bring {2}.	{1} prosi o przyniesienie przedmiotu: {2}.
-label	{1} asks you to go and speak with {2}.	{1} prosi o rozmowę z pewną osobą. Kto: {2}.
 label	{1} asks to be taken to {2}.	{1} prosi o eskortę. Cel: {2}.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1} i {2} zaraz ruszą oczyścić to miejsce ({3}) i zapraszają cię do środka. Zgoda: wejdą za tobą i podzielą się łupem. Odmowa: wejdą bez ciebie.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1} zaraz rusza oczyścić to miejsce ({2}) i zaprasza cię do środka. Zgoda: {3} wejdzie za tobą i podzieli się łupem. Odmowa: {4} wejdzie bez ciebie.

@@ -5,8 +5,8 @@ description: >
   you somewhere, or to speak with someone for you.
 
   Use ONLY when you yourself truly need it now and have just asked {{ player.name }} for it in this conversation,
-  in your own words. It goes into {{ player.name }}'s journal with a marker, so the person, the item or the place
-  must be real and named exactly as they are called.
+  in your own words. The person, the item or the place must be real and named exactly as they are called. Asking
+  promises nothing: {{ player.name }} answers in their own words, and nothing is written down for them by it.
 
   Do NOT use it for small talk, for something {{ player.name }} asked of you, or while something you asked of
   {{ player.name }} before is not done yet.
