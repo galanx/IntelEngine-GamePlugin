@@ -21,11 +21,21 @@ Int Property ORDER_FAMILIAR_GREET = 6 AutoReadOnly
 Int Property PRIORITY_GREETING = 45 AutoReadOnly
 Float Property GREETING_NOTICE_DISTANCE = 800.0 AutoReadOnly
 Float Property GREETING_REACH = 300.0 AutoReadOnly
+; This close they notice the player whichever way they face: they hear them come (LivingWorldLives.cpp).
+Float Property GREETING_HEAR_DISTANCE = 400.0 AutoReadOnly
 Float Property GREETING_WALK_LIMIT = 18.0 AutoReadOnly
 Float Property GREETING_STREET_LINGER_SECONDS = 20.0 AutoReadOnly
 Float Property GREETING_STREET_LINGER_LIMIT = 40.0 AutoReadOnly
 Float Property GREETING_LINGER_SECONDS = 30.0 AutoReadOnly
 Float Property GREETING_LINGER_LIMIT = 120.0 AutoReadOnly
+; Somebody who came to keep the player company at their table (Greetings.h) sits a minute even in silence, and for as
+; long as the two talk, ten minutes at the most.
+Float Property VISIT_LINGER_SECONDS = 60.0 AutoReadOnly
+Float Property VISIT_LINGER_LIMIT = 600.0 AutoReadOnly
+Float Property VISIT_REACH = 150.0 AutoReadOnly
+; They get up from a seat of their own first: longer than a passing greeter's walk. (Sinmir, eighteen seconds after he
+; was asked, was still on his way to the chair and said his piece standing: played 2026-12-03.)
+Float Property VISIT_WALK_LIMIT = 32.0 AutoReadOnly
 
 ; Natives of this script (LivingWorldLives.cpp): the item a keepsake order hands over, and the test hooks below.
 Form Function LivesOrderItem() Global Native
@@ -35,6 +45,14 @@ String Function LivesFamiliarGreetingLine(Actor npc, Float earshot) Global Nativ
 String Function LivesDebugApart(Actor npc, Float days) Global Native
 String Function LivesDebugComeBack(Actor npc, Int outcome) Global Native
 String Function LivesDebugKeepsake(Actor npc) Global Native
+; What the greeting order out now is: 0 a greeting, 1 somebody who knows the player joins them at their table, 2
+; somebody who does not (Greetings.h).
+Int Function LivesGreetingVisit() Global Native
+; Test hooks: as if the player had last been in this person's presence `days` ago (0: never before) and they were
+; `tie` to the player (0 known, 1 friend, 2 close, 3 companion, 4 child, 5 kin, 6 lover, 7 spouse, 8 affair; -1 as the
+; game has it); as if the player had sat by themselves for ten minutes.
+String Function LivesDebugSeen(Actor npc, Float days, Int tie) Global Native
+String Function LivesDebugTable() Global Native
 
 Float lastTick = 0.0
 Actor greetingWalker
@@ -45,6 +63,7 @@ ObjectReference guestSeat
 ObjectReference tablePlayerSeat
 Cell guestPlayerCell
 Float guestJoinedAt
+Bool guestVisit
 
 Function Begin()
     {On every load (Core.Maintenance) and at a new game.}
@@ -256,8 +275,9 @@ EndFunction
 
 Function GreetFamiliar(Actor npc)
     Actor player = Game.GetPlayer()
-    If !LivesCanContinueGreeting(npc) || npc.GetDistance(player) > GREETING_NOTICE_DISTANCE \
-        || Math.Abs(npc.GetHeadingAngle(player)) > 50.0 || !npc.HasLOS(player)
+    Float away = npc.GetDistance(player)
+    If !LivesCanContinueGreeting(npc) || away > GREETING_NOTICE_DISTANCE \
+        || (away > GREETING_HEAR_DISTANCE && (Math.Abs(npc.GetHeadingAngle(player)) > 50.0 || !npc.HasLOS(player)))
         IntelEngine.LivingWorldOrderDone(false)
         Return
     EndIf
@@ -268,14 +288,21 @@ Function GreetFamiliar(Actor npc)
         seat = None
     EndIf
 
+    ; Somebody who joins the player at their table gets up from their own seat for it and comes all the way over;
+    ; somebody greeting from a seat of their own stays on it and calls it over.
+    Int visit = LivesGreetingVisit()
+    Float reach = GREETING_REACH
+    If visit > 0
+        reach = VISIT_REACH
+    EndIf
     Int epoch = greetingEpoch
     Bool walkedOver = false
-    If npc.GetSitState() == 0 && (seat != None || npc.GetDistance(player) > GREETING_REACH)
+    If (npc.GetSitState() == 0 || visit > 0) && (seat != None || npc.GetDistance(player) > reach)
         ObjectReference goal = player
         If seat != None
             goal = seat
         EndIf
-        walkedOver = WalkForGreeting(npc, goal, playerSeat, seat != None, epoch)
+        walkedOver = WalkForGreeting(npc, goal, playerSeat, seat != None, epoch, reach)
     EndIf
     If epoch != greetingEpoch
         Return ; a load started a new greeting session
@@ -283,10 +310,14 @@ Function GreetFamiliar(Actor npc)
 
     If seat != None && player.GetFurnitureReference() == playerSeat && player.GetSitState() == 3 \
         && LivesCanContinueGreeting(npc) && !seat.IsFurnitureInUse() && npc.GetSitState() == 0 \
-        && npc.GetDistance(seat) <= 120.0
+        && (npc.GetDistance(seat) <= 120.0 || (visit > 0 && npc.GetDistance(seat) <= 220.0))
         If seat.Activate(npc)
             Int checks = 0
-            While checks < 12 && npc.GetSitState() != 3 && epoch == greetingEpoch && LivesCanContinueGreeting(npc)
+            Int most = 12
+            If visit > 0
+                most = 24 ; a few steps more to the chair, and they sit before they speak
+            EndIf
+            While checks < most && npc.GetSitState() != 3 && epoch == greetingEpoch && LivesCanContinueGreeting(npc)
                 Utility.Wait(0.25)
                 checks += 1
             EndWhile
@@ -306,13 +337,15 @@ Function GreetFamiliar(Actor npc)
     Bool dispatched = false
     If line != ""
         dispatched = SkyrimNetApi.DirectNarration(line, npc, player) == 0
+        Debug.Trace("IntelEngine: Lives: greeting: " + line)
     EndIf
     If dispatched
         If seat != None && npc.GetSitState() == 3 && npc.GetFurnitureReference() == seat
-            StartGreetingLinger(npc, seat, playerSeat)
-        ElseIf walkedOver && npc.GetSitState() == 0
-            ; Give a passing greeting time to reach the player before the NPC resumes their route.
-            StartGreetingLinger(npc, npc, None)
+            StartGreetingLinger(npc, seat, playerSeat, visit > 0)
+        ElseIf (walkedOver || visit > 0) && npc.GetSitState() == 0
+            ; Give a passing greeting time to reach the player before the NPC resumes their route. Somebody who came
+            ; to keep the player company stays by them when there was no chair to take.
+            StartGreetingLinger(npc, npc, None, visit > 0)
         EndIf
     EndIf
     IntelEngine.LivingWorldOrderDone(dispatched)
@@ -331,7 +364,7 @@ Bool Function CanAddGreetingPackage(Actor npc, IntelEngine_Core core, Bool finis
     Return (finishedWalk || active != core.TravelPackage_Walk) && active != core.SandboxNearPlayerPackage
 EndFunction
 
-Bool Function WalkForGreeting(Actor npc, ObjectReference goal, ObjectReference playerSeat, Bool forSeat, Int epoch)
+Bool Function WalkForGreeting(Actor npc, ObjectReference goal, ObjectReference playerSeat, Bool forSeat, Int epoch, Float within = 0.0)
     IntelEngine_Core core = Quest.GetQuest("IntelEngine") as IntelEngine_Core
     If !CanAddGreetingPackage(npc, core) || core.TravelPackage_Walk == None
         Return false
@@ -347,11 +380,18 @@ Bool Function WalkForGreeting(Actor npc, ObjectReference goal, ObjectReference p
     ActorUtil.AddPackageOverride(npc, core.TravelPackage_Walk, PRIORITY_GREETING, 1)
     npc.EvaluatePackage()
     Float reach = GREETING_REACH
+    If within > 0.0
+        reach = within
+    EndIf
     If forSeat
         reach = 110.0
     EndIf
     Actor player = Game.GetPlayer()
-    Float deadline = Utility.GetCurrentRealTime() + GREETING_WALK_LIMIT
+    Float limit = GREETING_WALK_LIMIT
+    If within > 0.0 && within < GREETING_REACH
+        limit = VISIT_WALK_LIMIT ; somebody who joins the player at their table
+    EndIf
+    Float deadline = Utility.GetCurrentRealTime() + limit
     While Utility.GetCurrentRealTime() < deadline && epoch == greetingEpoch && npc.GetDistance(goal) > reach \
         && (!forSeat || (player.GetFurnitureReference() == playerSeat && !goal.IsFurnitureInUse())) \
         && npc.GetLinkedRef(travel) == goal && core.GetNPCTaskType(npc) == "" && LivesCanContinueGreeting(npc)
@@ -365,7 +405,7 @@ Bool Function WalkForGreeting(Actor npc, ObjectReference goal, ObjectReference p
     Return arrived
 EndFunction
 
-Function StartGreetingLinger(Actor npc, ObjectReference seat, ObjectReference playerSeat)
+Function StartGreetingLinger(Actor npc, ObjectReference seat, ObjectReference playerSeat, Bool visit = false)
     Actor player = Game.GetPlayer()
     If greetingGuest != None || (playerSeat != None && (player.GetSitState() != 3 || player.GetFurnitureReference() != playerSeat))
         Return
@@ -380,6 +420,7 @@ Function StartGreetingLinger(Actor npc, ObjectReference seat, ObjectReference pl
     tablePlayerSeat = playerSeat
     guestPlayerCell = player.GetParentCell()
     guestJoinedAt = Utility.GetCurrentRealTime()
+    guestVisit = visit
     ; Anchor to the chair or the NPC to give them a short pause at the greeting spot.
     PO3_SKSEFunctions.SetLinkedRef(npc, seat, core.IntelEngine_TravelTarget)
     StorageUtil.SetFloatValue(npc, "Intel_GreetingAt", Utility.GetCurrentGameTime())
@@ -402,6 +443,10 @@ Function CheckGreetingLinger()
         idleLimit = GREETING_STREET_LINGER_SECONDS
         hardLimit = GREETING_STREET_LINGER_LIMIT
     EndIf
+    If guestVisit
+        idleLimit = VISIT_LINGER_SECONDS
+        hardLimit = VISIT_LINGER_LIMIT
+    EndIf
     If elapsed < 0.0 || elapsed >= hardLimit || npc.IsDead() || !npc.Is3DLoaded() \
         || guestSeat == None || !guestSeat.Is3DLoaded() || npc.IsInCombat() || player.IsInCombat() \
         || player.GetParentCell() != guestPlayerCell || npc.GetDistance(player) > 450.0 \
@@ -416,6 +461,7 @@ Function StopGreetingLinger()
     ObjectReference seat = guestSeat
     greetingGuest = None
     guestSeat = None
+    guestVisit = false
     tablePlayerSeat = None
     guestPlayerCell = None
     If npc != None && seat != None
@@ -500,6 +546,22 @@ Function DebugKeepsake(Actor npc)
         Return
     EndIf
     Debug.Trace("IntelEngine: Lives: test: " + npc.GetDisplayName() + ": " + LivesDebugKeepsake(npc))
+EndFunction
+
+Function DebugSeen(Actor npc, Float days = 6.0, Int tie = -1)
+    {Test hook (Greetings.h): as if the player had last been in this person's presence `days` ago (0: never before),
+    and as if they were `tie` to the player (0 known, 1 friend, 2 close, 3 companion, 4 child, 5 kin, 6 lover,
+    7 spouse, 8 affair; -1 as the game has it). The next look that finds them there notes the return, and their
+    greeting is about it.}
+    If npc == None
+        Return
+    EndIf
+    Debug.Trace("IntelEngine: Lives: test: " + npc.GetDisplayName() + ": " + LivesDebugSeen(npc, days, tie))
+EndFunction
+
+Function DebugTable()
+    {Test hook: as if the player had sat by themselves for ten minutes: somebody may join them at the next look.}
+    Debug.Trace("IntelEngine: Lives: test: " + LivesDebugTable())
 EndFunction
 
 Function DebugDescribe(Actor npc)
