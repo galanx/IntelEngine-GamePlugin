@@ -2642,6 +2642,11 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
     LastStretchSince = -1.0
     LastPollRealTime = -1.0
     LastStretchRetry = 0
+    WordAheadAt = -1.0
+    WordAheadNPC = None
+    StandingBy = None
+    StorageUtil.UnsetFloatValue(npc, "Intel_WordAheadAt")
+    StorageUtil.UnsetStringValue(npc, "Intel_WordAsked")
     ActiveNarration = narration
     IsActive = true
     Core.DebugMsg("[diag:story-active] " + npc.GetDisplayName() + " at=" + Utility.GetCurrentRealTime())
@@ -3091,6 +3096,30 @@ Function CheckStoryLingerCleanup()
                     npc.EvaluatePackage()
                     StorageUtil.UnsetIntValue(npc, "Intel_MeetingLingerApproaching")
                     Core.DebugMsg("Story [quest/rescue]: " + npc.GetDisplayName() + " reached player, sandboxing")
+                EndIf
+            EndIf
+
+            ; A line that was asked of a visitor and never came: asked for again, when nobody else is speaking.
+            ; SkyrimNet gives one speaker the floor at a time and drops a line that has not had it within fifteen
+            ; seconds, without a word to anyone ("intent expired after 15.0s", seen 2026-12-03: Idolaf walked up while
+            ; Adrianne was telling the guard something, stood in front of the player and never spoke). Three times at
+            ; most; a line that is being written or said is left alone.
+            String owedWords = StorageUtil.GetStringValue(npc, "Intel_WordAsked", "")
+            If owedWords != ""
+                Float owed = IntelEngine_Speech.LineOwedSeconds(npc)
+                If owed < 0.0
+                    StorageUtil.UnsetStringValue(npc, "Intel_WordAsked")   ; heard (or nothing can be known)
+                ElseIf owed > 22.0 && npc.Is3DLoaded() && npc.GetDistance(player) <= 600.0 && !IntelEngine.IsNPCSpeechPending(npc) && !IntelEngine_Speech.FloorBusy(npc) && !IntelEngine.ArcTalkWithAnother(npc)
+                    Int tries = StorageUtil.GetIntValue(npc, "Intel_WordAskedTries", 0) + 1
+                    If tries > 3
+                        StorageUtil.UnsetStringValue(npc, "Intel_WordAsked")
+                    Else
+                        StorageUtil.SetIntValue(npc, "Intel_WordAskedTries", tries)
+                        npc.SetLookAt(player)
+                        Core.SendTaskNarration(npc, owedWords, player)
+                        IntelEngine_Speech.NoteLineAsked(npc)
+                        Core.DebugMsg("Story: " + npc.GetDisplayName() + " has not said what they came to say (" + (owed as Int) + " s, the line was dropped): asked again (" + tries + ")")
+                    EndIf
                 EndIf
             EndIf
 
@@ -3634,9 +3663,13 @@ Function CheckStoryNPCArrival()
         return
     EndIf
 
-    ; Pause arrival during combat (don't greet while fighting)
+    ; Pause arrival during combat (don't greet while fighting), and do not walk into a fighting player either: at
+    ; their side the visitor stands by until it is over.
     If arrivalTarget == player && player.IsInCombat()
         NearPlayerSince = -1.0
+        If storyNPC.Is3DLoaded() && player.Is3DLoaded() && storyNPC.GetDistance(player) <= 450.0
+            StandBy(storyNPC)
+        EndIf
         return
     EndIf
 
@@ -3716,6 +3749,30 @@ Function CheckStoryNPCArrival()
         NearPlayerSince = 0.0
     Else
         NearPlayerSince += delta
+    EndIf
+    ; Standing by at the player's side: at every look they are asked whether the word is theirs now. The player
+    ; moved on meanwhile: they follow again.
+    If StandingBy == storyNPC
+        ; (A little farther than "near": the sandbox they stand by in lets them shift a step or two.)
+        Bool stillBy = nearPlayer || (arrivalTarget == player && storyNPC.Is3DLoaded() && dist > 0.0 && dist <= 500.0 && Math.Abs(storyNPC.GetPositionZ() - player.GetPositionZ()) <= 150.0)
+        If stillBy
+            OnStoryNPCArrived()
+            return
+        EndIf
+        StandByOver(storyNPC)
+        If !StillOwns(storyNPC, claimedGeneration, storyType)
+            return
+        EndIf
+    EndIf
+    ; A word ahead: their line is asked for while they are still walking up (SayAhead).
+    If arrivalTarget == player && WordAheadAt < 0.0 && SpeaksAhead(storyType) && dist > 0.0
+        Float ahead = IntelEngine_Speech.WordAheadDistance(storyNPC, player)
+        If ahead > 0.0 && dist <= ahead && !IntelEngine.ArcTalkWithAnother(storyNPC)
+            SayAhead(storyNPC, storyType, dist)
+            If !StillOwns(storyNPC, claimedGeneration, storyType)
+                return
+            EndIf
+        EndIf
     EndIf
     If nearPlayer && NearPlayerSince >= 15.0 && StillOwns(storyNPC, claimedGeneration, storyType)
         Core.DebugMsg("[diag:fix5][diag:arrival] " + storyNPC.GetDisplayName() + " near-player fallback path=350 " + IntelEngine.DescribeDistance(storyNPC, arrivalTarget))
@@ -3926,9 +3983,19 @@ Function OnStoryNPCArrived()
         ArrivalHandling = false
         return
     EndIf
-    If WaitsTheirTurn(claimedNPC, claimedGeneration, claimedType)
+    ; (Whoever was asked for their line on the way has the word already: they do not wait for a turn.)
+    Bool saidAhead = SaidAhead(claimedNPC)
+    If !saidAhead && WaitsTheirTurn(claimedNPC, claimedGeneration, claimedType)
+        ; (true: asked from inside the arrival, whose latch would otherwise read as "no longer theirs".)
+        If IsActive && StillOwns(claimedNPC, claimedGeneration, claimedType, true)
+            StandBy(claimedNPC)
+        EndIf
         ArrivalHandling = false
         return
+    EndIf
+    StandingBy = None
+    If !saidAhead
+        StorageUtil.UnsetFloatValue(claimedNPC, "Intel_WordAheadAt")
     EndIf
     If ActiveStoryType == "message" || ActiveStoryType == "quest"
         IsActive = false
@@ -3973,7 +4040,9 @@ Function OnStoryNPCArrived()
         If ActiveStoryType != "informant"
             StorageUtil.UnsetStringValue(ActiveStoryNPC, "Intel_ArrivalTopic")
         EndIf
-        Core.SendTaskNarration(ActiveStoryNPC, ActiveNarration, Game.GetPlayer())
+        If !saidAhead
+            AskLine(ActiveStoryNPC, ActiveNarration)
+        EndIf
         ; 4.0 quests: a giver who came to offer a quest the engine planned; the keeper makes the offer once their
         ; first line is said (IntelEngine_Quests.OnGiverArrived).
         Int questOffered = StorageUtil.GetIntValue(ActiveStoryNPC, "Intel_QuestOffer", 0)
@@ -4076,7 +4145,9 @@ Function OnMessageArrived()
     Else
         fullNarration = ActiveNarration
     EndIf
-    Core.SendTaskNarration(messenger, fullNarration, Game.GetPlayer())
+    If !SaidAhead(messenger)
+        AskLine(messenger, fullNarration)
+    EndIf
     String messageSource = senderName
     If messageSource == ""
         messageSource = messenger.GetDisplayName()
@@ -6913,6 +6984,9 @@ Function CleanupStoryDispatch()
     LastStretchSince = -1.0
     LastPollRealTime = -1.0
     LastStretchRetry = 0
+    WordAheadAt = -1.0
+    WordAheadNPC = None
+    StandingBy = None
     IntelEngine.ClearSystemPending("storyDM")
     ClearPending()
     ; Re-arm game-time scheduling so TickScheduler keeps firing, especially when
@@ -7163,6 +7237,107 @@ Event OnDoorKnock(String eventName, String strArg, Float numArg, Form sender)
     Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " is not let in (" + answer + "): what they bring keeps until the two next meet")
     DeferStory(npc, claimedGeneration, storyType)
 EndEvent
+
+Float WordAheadAt = -1.0   ; real seconds: when the active visitor's line was asked for while they were still walking up (< 0: not)
+Actor WordAheadNPC         ; ... and of whom
+Actor StandingBy           ; the active visitor stands by at the player's side (their travel package points at themselves)
+
+Bool Function SpeaksAhead(String storyType)
+    {The visits whose first line is one narration at the arrival: that line can be asked for on the way.}
+    Return storyType == "seek_player" || storyType == "informant" || storyType == "message"
+EndFunction
+
+String Function ArrivalWords(Actor npc, String storyType)
+    {What a visitor is told to say on reaching the player.}
+    If storyType == "message"
+        String senderName = StorageUtil.GetStringValue(npc, "Intel_MessageSender")
+        If senderName != "" && senderName != npc.GetDisplayName()
+            Return "delivered a message from " + senderName + ": " + StorageUtil.GetStringValue(npc, "Intel_MessageContent")
+        EndIf
+    EndIf
+    Return ActiveNarration
+EndFunction
+
+Function AskLine(Actor npc, String words)
+    {A visitor is told what to say to the player. What the line takes until it is heard is measured (it decides how
+    far out the next visitor is asked), and a line that never comes is asked for again (CheckStoryLingerCleanup).}
+    Core.SendTaskNarration(npc, words, Game.GetPlayer())
+    IntelEngine_Speech.NoteLineAsked(npc)
+    StorageUtil.SetStringValue(npc, "Intel_WordAsked", words)
+    StorageUtil.SetIntValue(npc, "Intel_WordAskedTries", 0)
+EndFunction
+
+Function SayAhead(Actor npc, String storyType, Float dist)
+    {Their line is asked for while they are still walking up, so that it is heard as they arrive. It used to be asked
+    for when they had arrived, and they stood in front of the player in silence for as long as a line takes: twelve
+    seconds, measured (the user, 2026-12-03: "spoke too late, like waiting for the arrival first ... make them
+    initiate speech before waiting for arrival so that when they arrive it is already there"). They keep walking:
+    the travel package outranks SkyrimNet's talk package.}
+    WordAheadAt = Utility.GetCurrentRealTime()
+    WordAheadNPC = npc
+    StorageUtil.SetFloatValue(npc, "Intel_WordAheadAt", WordAheadAt)
+    npc.SetLookAt(Game.GetPlayer())
+    If storyType != "message"
+        ; Bio section "Why I came to find <player>" (7200_intel_arrival_purpose); cleared by Core.ReleaseLinger.
+        StorageUtil.SetStringValue(npc, "Intel_ArrivalPurpose", ActiveNarration)
+        If storyType != "informant"
+            StorageUtil.UnsetStringValue(npc, "Intel_ArrivalTopic")
+        EndIf
+    EndIf
+    AskLine(npc, ArrivalWords(npc, storyType))
+    Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " is asked for their line " + (dist as Int) + " units out, so that it is heard as they arrive")
+EndFunction
+
+Bool Function SaidAhead(Actor npc)
+    {The line of this visitor was asked for on their way and is on its way or was said: it is not asked for again at
+    the arrival. Not after a load (nothing is owed any more), and not when it never came.}
+    If npc == None || WordAheadNPC != npc || WordAheadAt < 0.0
+        Return false
+    EndIf
+    Float age = Utility.GetCurrentRealTime() - WordAheadAt
+    If age < 0.0 || age > 90.0
+        Return false
+    EndIf
+    ; (SkyrimNet drops a line that has not had the floor within fifteen seconds; one that got it late is being
+    ; written for a few seconds more. Owed for longer than that, it is not coming.)
+    Float owed = IntelEngine_Speech.LineOwedSeconds(npc)
+    If (owed >= 0.0 && owed < 20.0) || IntelEngine.IsNPCSpeechPending(npc)
+        Return true
+    EndIf
+    Float spoke = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+    Return spoke >= 0.0 && spoke <= age + 0.5
+EndFunction
+
+Function StandBy(Actor npc)
+    {A visitor who has reached the player and may not speak yet (somebody else has the word, or the player is in a
+    fight) stands where they are, looking at the player. Their travel package kept them walking at the player all
+    the while: "got bugged running against the player" (the user, 2026-12-03).}
+    If npc == None || StandingBy == npc
+        Return
+    EndIf
+    StandingBy = npc
+    ; As at an arrival (FinishArrivalWithLinger): a sandbox around the spot they stand on, and the travel packages
+    ; off. Pointing the walk package at themselves did not hold them: Adrianne went on from 215 units to 44 and
+    ; stood in the player's face while a guard was speaking (played 2026-12-03).
+    PO3_SKSEFunctions.SetLinkedRef(npc, npc as ObjectReference, Core.IntelEngine_TravelTarget)
+    ActorUtil.AddPackageOverride(npc, Core.SandboxNearPlayerPackage, Core.PRIORITY_TRAVEL, 1)
+    ActorUtil.RemovePackageOverride(npc, Core.TravelPackage_Walk)
+    ActorUtil.RemovePackageOverride(npc, Core.TravelPackage_Jog)
+    npc.EvaluatePackage()
+    npc.SetLookAt(Game.GetPlayer())
+    Core.DebugMsg("Story: " + npc.GetDisplayName() + " stands by at the player's side")
+EndFunction
+
+Function StandByOver(Actor npc)
+    {The player moved on while they stood by: they follow again.}
+    If npc == None || StandingBy != npc
+        Return
+    EndIf
+    StandingBy = None
+    ActorUtil.RemovePackageOverride(npc, Core.SandboxNearPlayerPackage)
+    ReapplyTravelPackage(npc)
+    Core.DebugMsg("Story: " + npc.GetDisplayName() + " follows again (the player moved on)")
+EndFunction
 
 Actor TurnWaitNPC          ; the visitor standing by until somebody else's talk with the player is over
 Float TurnWaitSince = 0.0   ; real seconds: since when

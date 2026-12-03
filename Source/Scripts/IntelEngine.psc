@@ -1077,6 +1077,8 @@ Bool Function IsNPCSpeechPending(Actor akActor) Global Native
 
 ; Seconds since this NPC's last generated line stopped playing; -1 when none was heard since the game loaded.
 Float Function GetSecondsSinceNPCSpoke(Actor akActor) Global Native
+; (A visitor's line asked for on the way: IntelEngine_Speech.psc. This script holds as many global functions as the
+; game can link; new natives go into a script of their own.)
 
 ; Seconds since the player last said a line (typed, spoken, or picked in the game's own dialogue menu), as
 ; SkyrimNet reports it; -1 when none since the game loaded. SkyrimNet names no addressee for a typed or spoken

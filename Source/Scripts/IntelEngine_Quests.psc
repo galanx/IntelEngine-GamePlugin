@@ -969,6 +969,34 @@ Function WaitForTheirSay(Actor npc, Float most, Float quiet = 2.5)
     EndWhile
 EndFunction
 
+Function WaitForTheirSayFrom(Actor npc, Float askedAt, Float most, Float quiet = 2.5)
+    {After they were given something to say at askedAt (real seconds; it may be a while ago: a visitor is asked for
+    their line while still walking up): until that reply has begun and ended. WaitForTheirSay looks for a reply
+    that begins after the wait itself began, and would sit out its whole time when the line was already said.}
+    Float waited = 0.0
+    While waited < most && npc != None && npc.Is3DLoaded()
+        Float since = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+        Float age = Utility.GetCurrentRealTime() - askedAt
+        If Speaking(npc) || (since >= 0.0 && since <= age + 0.5)
+            WaitForQuiet(npc, 45.0, quiet)
+            Return
+        EndIf
+        Utility.Wait(0.5)
+        waited += 0.5
+    EndWhile
+EndFunction
+
+Float Function WordAheadOf(Actor npc)
+    {When this visitor's line was asked for on their way to the player (real seconds), -1 when it was asked for at
+    the arrival as usual.}
+    Float ahead = StorageUtil.GetFloatValue(npc, "Intel_WordAheadAt", -1.0)
+    Float now = Utility.GetCurrentRealTime()
+    If ahead < 0.0 || ahead > now || now - ahead > 90.0
+        Return -1.0
+    EndIf
+    Return ahead
+EndFunction
+
 Bool Function Speaking(Actor npc)
     {A line of theirs is being said or is on its way: SkyrimNet's own account (queued, being voiced, audible). Not the
     engine's lip-sync test: it missed lines SkyrimNet plays through its own sound player (the popup came in the middle
@@ -1108,9 +1136,14 @@ Event OnGiverArrived(Form giverForm, Int id)
     If giver == None || id <= 0 || IntelEngine.QuestField(id, "phase") != PHASE_PLANNED
         Return
     EndIf
-    ; Let them have their say first: the popup never cuts a line off.
-    Utility.Wait(2.0)
-    WaitForTheirSay(giver, 30.0)
+    ; Let them have their say first: the popup never cuts a line off. (Asked for on their way, it may be half said.)
+    Float ahead = WordAheadOf(giver)
+    If ahead >= 0.0
+        WaitForTheirSayFrom(giver, ahead, 30.0)
+    Else
+        Utility.Wait(2.0)
+        WaitForTheirSay(giver, 30.0)
+    EndIf
     If IntelEngine.QuestField(id, "phase") != PHASE_PLANNED || giver.IsDead() || giver.IsInCombat()
         Return
     EndIf

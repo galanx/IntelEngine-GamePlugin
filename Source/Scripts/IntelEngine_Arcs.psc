@@ -665,9 +665,16 @@ Event OnAskerArrived(Form askerForm, Int id)
         Return
     EndIf
     Float beganAt = Utility.GetCurrentRealTime()
-    ; Let them have their say first: the popup never cuts a line off.
-    Utility.Wait(2.0)
-    Quests().WaitForTheirSay(asker, 30.0)
+    ; Let them have their say first: the popup never cuts a line off. (Asked for on their way, it may be half said,
+    ; and the player may have answered it already.)
+    Float ahead = Quests().WordAheadOf(asker)
+    If ahead >= 0.0
+        beganAt = ahead
+        Quests().WaitForTheirSayFrom(asker, ahead, 30.0)
+    Else
+        Utility.Wait(2.0)
+        Quests().WaitForTheirSay(asker, 30.0)
+    EndIf
     If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead()
         Return
     EndIf
