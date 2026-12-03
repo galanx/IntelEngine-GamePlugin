@@ -1091,6 +1091,9 @@ Function CheckWaiting(Int slot, Actor npc)
         EndIf
     EndIf
 
+    If StorageUtil.GetIntValue(npc, "Intel_IsScheduledMeeting") == 1
+        playerNearby = CanKeepMeeting(npc, player)
+    EndIf
     If playerNearby
         ; Stop approaching if we were
         If StorageUtil.GetIntValue(npc, "Intel_MeetingApproaching") == 1
@@ -1194,15 +1197,50 @@ Function CheckWaiting(Int slot, Actor npc)
     EndIf
 EndFunction
 
+Bool Function InMeetingArea(ObjectReference who, ObjectReference anchor)
+    Cell placeCell = anchor.GetParentCell()
+    Cell whoCell = who.GetParentCell()
+    If placeCell == None || whoCell == None
+        Return false
+    EndIf
+    If placeCell.IsInterior() || whoCell.IsInterior()
+        Return whoCell == placeCell
+    EndIf
+    Return who.GetWorldSpace() == anchor.GetWorldSpace() && who.GetDistance(anchor) <= MEETING_PLAYER_PROXIMITY
+EndFunction
+
+Bool Function CanKeepMeeting(Actor npc, Actor player)
+    If !npc.Is3DLoaded() || !player.Is3DLoaded() || npc.IsDead() || npc.GetDistance(player) >= 1000.0
+        Return false
+    EndIf
+    ObjectReference anchor = StorageUtil.GetFormValue(npc, "Intel_DestMarker") as ObjectReference
+    If anchor == None
+        Return false
+    EndIf
+    ; The stored destination is normally updated to the inside reference on arrival. A host already
+    ; inside can still have the outside entrance stored, so use the linked interior in that case.
+    If npc.IsInInterior() && anchor.GetParentCell() != npc.GetParentCell()
+        ObjectReference inside = IntelEngine.GetDoorDestinationRef(anchor)
+        If inside != None && inside.GetParentCell() == npc.GetParentCell()
+            anchor = inside
+        EndIf
+    EndIf
+    Return InMeetingArea(npc, anchor) && InMeetingArea(player, anchor)
+EndFunction
+
 Function OnPlayerArrived(Int slot, Actor npc)
     Actor player = Game.GetPlayer()
+    Bool scheduled = StorageUtil.GetIntValue(npc, "Intel_IsScheduledMeeting") == 1
+    If scheduled && (Core.SlotStates[slot] != 2 || !CanKeepMeeting(npc, player) || StorageUtil.GetIntValue(npc, "Intel_MeetingLingering") == 1)
+        Return
+    EndIf
     String npcName = npc.GetDisplayName()
     String playerName = player.GetDisplayName()
     String destination = Core.SlotTargetNames[slot]
 
     Core.DebugMsg(npcName + ": Player arrived")
 
-    If StorageUtil.GetIntValue(npc, "Intel_IsScheduledMeeting") == 1
+    If scheduled
         ; === Scheduled meeting: lateness awareness + linger ===
         Float meetingGameTime = StorageUtil.GetFloatValue(npc, "Intel_MeetingTime")
         Float currentGameTime = Utility.GetCurrentGameTime()

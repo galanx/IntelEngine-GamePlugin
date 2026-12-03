@@ -17,20 +17,43 @@ Int Property ORDER_HOME = 2 AutoReadOnly
 Int Property ORDER_RELEASE = 3 AutoReadOnly
 Int Property ORDER_GREET = 4 AutoReadOnly
 Int Property ORDER_KEEPSAKE = 5 AutoReadOnly
+Int Property ORDER_FAMILIAR_GREET = 6 AutoReadOnly
+Int Property PRIORITY_GREETING = 45 AutoReadOnly
+Float Property GREETING_NOTICE_DISTANCE = 800.0 AutoReadOnly
+Float Property GREETING_REACH = 300.0 AutoReadOnly
+Float Property GREETING_WALK_LIMIT = 18.0 AutoReadOnly
+Float Property GREETING_STREET_LINGER_SECONDS = 20.0 AutoReadOnly
+Float Property GREETING_STREET_LINGER_LIMIT = 40.0 AutoReadOnly
+Float Property GREETING_LINGER_SECONDS = 30.0 AutoReadOnly
+Float Property GREETING_LINGER_LIMIT = 120.0 AutoReadOnly
 
 ; Natives of this script (LivingWorldLives.cpp): the item a keepsake order hands over, and the test hooks below.
 Form Function LivesOrderItem() Global Native
+Bool Function LivesCanContinueGreeting(Actor npc) Global Native
+Bool Function LivesGreetingTalkActive(Actor npc) Global Native
+String Function LivesFamiliarGreetingLine(Actor npc, Float earshot) Global Native
 String Function LivesDebugApart(Actor npc, Float days) Global Native
 String Function LivesDebugComeBack(Actor npc, Int outcome) Global Native
 String Function LivesDebugKeepsake(Actor npc) Global Native
 
 Float lastTick = 0.0
+Actor greetingWalker
+ObjectReference greetingGoal
+Int greetingEpoch = 0
+Actor greetingGuest
+ObjectReference guestSeat
+ObjectReference tablePlayerSeat
+Cell guestPlayerCell
+Float guestJoinedAt
 
 Function Begin()
     {On every load (Core.Maintenance) and at a new game.}
     If !IsRunning()
         Start()
     EndIf
+    greetingEpoch += 1
+    StopGreetingWalk()
+    StopGreetingLinger()
     lastTick = 0.0
     RegisterForSingleUpdate(5.0)
 EndFunction
@@ -49,6 +72,7 @@ Event OnUpdate()
 EndEvent
 
 Function Tick()
+    CheckGreetingLinger()
     IntelEngine.LivingWorldTrack()
     KeepInMemory()
     ; At most a few changes a tick; the DLL plans the next one when the last is done.
@@ -131,6 +155,10 @@ Function CarryOut(Actor npc)
     EndIf
     If kind == ORDER_GREET
         Greet(npc)
+        Return
+    EndIf
+    If kind == ORDER_FAMILIAR_GREET
+        GreetFamiliar(npc)
         Return
     EndIf
     If kind == ORDER_KEEPSAKE
@@ -223,6 +251,202 @@ Function Greet(Actor npc)
     IntelEngine_Quests keeper = Quest.GetQuest("IntelEngine_QuestKeeper") as IntelEngine_Quests
     If keeper != None
         keeper.MeetHere(npc)
+    EndIf
+EndFunction
+
+Function GreetFamiliar(Actor npc)
+    Actor player = Game.GetPlayer()
+    If !LivesCanContinueGreeting(npc) || npc.GetDistance(player) > GREETING_NOTICE_DISTANCE \
+        || Math.Abs(npc.GetHeadingAngle(player)) > 50.0 || !npc.HasLOS(player)
+        IntelEngine.LivingWorldOrderDone(false)
+        Return
+    EndIf
+
+    ObjectReference seat = IntelEngine.LivingWorldOrderTarget()
+    ObjectReference playerSeat = player.GetFurnitureReference()
+    If player.GetSitState() != 3 || playerSeat == None || (seat != None && seat.IsFurnitureInUse())
+        seat = None
+    EndIf
+
+    Int epoch = greetingEpoch
+    Bool walkedOver = false
+    If npc.GetSitState() == 0 && (seat != None || npc.GetDistance(player) > GREETING_REACH)
+        ObjectReference goal = player
+        If seat != None
+            goal = seat
+        EndIf
+        walkedOver = WalkForGreeting(npc, goal, playerSeat, seat != None, epoch)
+    EndIf
+    If epoch != greetingEpoch
+        Return ; a load started a new greeting session
+    EndIf
+
+    If seat != None && player.GetFurnitureReference() == playerSeat && player.GetSitState() == 3 \
+        && LivesCanContinueGreeting(npc) && !seat.IsFurnitureInUse() && npc.GetSitState() == 0 \
+        && npc.GetDistance(seat) <= 120.0
+        If seat.Activate(npc)
+            Int checks = 0
+            While checks < 12 && npc.GetSitState() != 3 && epoch == greetingEpoch && LivesCanContinueGreeting(npc)
+                Utility.Wait(0.25)
+                checks += 1
+            EndWhile
+        EndIf
+    EndIf
+    If epoch != greetingEpoch
+        Return
+    EndIf
+
+    Float earshot = SkyrimNetApi.GetConfigFloat("game", "interaction.maxDistance", 1600.0)
+    Float awareness = SkyrimNetApi.GetConfigFloat("game", "interaction.nearbyNPCAwarenessMultiplier", 2.0)
+    String line = ""
+    Float distance = npc.GetDistance(player)
+    If distance <= GREETING_NOTICE_DISTANCE && distance <= 0.85 * earshot * awareness
+        line = LivesFamiliarGreetingLine(npc, earshot)
+    EndIf
+    Bool dispatched = false
+    If line != ""
+        dispatched = SkyrimNetApi.DirectNarration(line, npc, player) == 0
+    EndIf
+    If dispatched
+        If seat != None && npc.GetSitState() == 3 && npc.GetFurnitureReference() == seat
+            StartGreetingLinger(npc, seat, playerSeat)
+        ElseIf walkedOver && npc.GetSitState() == 0
+            ; Give a passing greeting time to reach the player before the NPC resumes their route.
+            StartGreetingLinger(npc, npc, None)
+        EndIf
+    EndIf
+    IntelEngine.LivingWorldOrderDone(dispatched)
+EndFunction
+
+Bool Function CanAddGreetingPackage(Actor npc, IntelEngine_Core core, Bool finishedWalk = false)
+    If core == None || core.IntelEngine_TravelTarget == None || core.GetNPCTaskType(npc) != "" \
+        || npc.GetLinkedRef(core.IntelEngine_TravelTarget) != None
+        Return false
+    EndIf
+    Package active = npc.GetCurrentPackage()
+    If active == None
+        Return true
+    EndIf
+    ; The engine can still report our removed walk until it evaluates the next package.
+    Return (finishedWalk || active != core.TravelPackage_Walk) && active != core.SandboxNearPlayerPackage
+EndFunction
+
+Bool Function WalkForGreeting(Actor npc, ObjectReference goal, ObjectReference playerSeat, Bool forSeat, Int epoch)
+    IntelEngine_Core core = Quest.GetQuest("IntelEngine") as IntelEngine_Core
+    If !CanAddGreetingPackage(npc, core) || core.TravelPackage_Walk == None
+        Return false
+    EndIf
+    Keyword travel = core.IntelEngine_TravelTarget
+
+    ; This short walk uses the usual travel package at a lower priority than tasks and stories.
+    greetingWalker = npc
+    greetingGoal = goal
+    PO3_SKSEFunctions.SetLinkedRef(npc, goal, travel)
+    ; Known to the sweep of stale packages for as long as a greeting lasts (Core.OwnsPackagesOf).
+    StorageUtil.SetFloatValue(npc, "Intel_GreetingAt", Utility.GetCurrentGameTime())
+    ActorUtil.AddPackageOverride(npc, core.TravelPackage_Walk, PRIORITY_GREETING, 1)
+    npc.EvaluatePackage()
+    Float reach = GREETING_REACH
+    If forSeat
+        reach = 110.0
+    EndIf
+    Actor player = Game.GetPlayer()
+    Float deadline = Utility.GetCurrentRealTime() + GREETING_WALK_LIMIT
+    While Utility.GetCurrentRealTime() < deadline && epoch == greetingEpoch && npc.GetDistance(goal) > reach \
+        && (!forSeat || (player.GetFurnitureReference() == playerSeat && !goal.IsFurnitureInUse())) \
+        && npc.GetLinkedRef(travel) == goal && core.GetNPCTaskType(npc) == "" && LivesCanContinueGreeting(npc)
+        Utility.Wait(0.5)
+    EndWhile
+    If epoch != greetingEpoch
+        Return false
+    EndIf
+    Bool arrived = npc.GetLinkedRef(travel) == goal && npc.GetDistance(goal) <= reach && LivesCanContinueGreeting(npc)
+    StopGreetingWalk()
+    Return arrived
+EndFunction
+
+Function StartGreetingLinger(Actor npc, ObjectReference seat, ObjectReference playerSeat)
+    Actor player = Game.GetPlayer()
+    If greetingGuest != None || (playerSeat != None && (player.GetSitState() != 3 || player.GetFurnitureReference() != playerSeat))
+        Return
+    EndIf
+    IntelEngine_Core core = Quest.GetQuest("IntelEngine") as IntelEngine_Core
+    If !CanAddGreetingPackage(npc, core, playerSeat == None) || core.SandboxNearPlayerPackage == None
+        Return
+    EndIf
+
+    greetingGuest = npc
+    guestSeat = seat
+    tablePlayerSeat = playerSeat
+    guestPlayerCell = player.GetParentCell()
+    guestJoinedAt = Utility.GetCurrentRealTime()
+    ; Anchor to the chair or the NPC to give them a short pause at the greeting spot.
+    PO3_SKSEFunctions.SetLinkedRef(npc, seat, core.IntelEngine_TravelTarget)
+    StorageUtil.SetFloatValue(npc, "Intel_GreetingAt", Utility.GetCurrentGameTime())
+    ActorUtil.AddPackageOverride(npc, core.SandboxNearPlayerPackage, PRIORITY_GREETING, 1)
+    If playerSeat == None
+        npc.EvaluatePackage()
+    EndIf
+EndFunction
+
+Function CheckGreetingLinger()
+    Actor npc = greetingGuest
+    If npc == None
+        Return
+    EndIf
+    Actor player = Game.GetPlayer()
+    Float elapsed = Utility.GetCurrentRealTime() - guestJoinedAt
+    Float idleLimit = GREETING_LINGER_SECONDS
+    Float hardLimit = GREETING_LINGER_LIMIT
+    If tablePlayerSeat == None
+        idleLimit = GREETING_STREET_LINGER_SECONDS
+        hardLimit = GREETING_STREET_LINGER_LIMIT
+    EndIf
+    If elapsed < 0.0 || elapsed >= hardLimit || npc.IsDead() || !npc.Is3DLoaded() \
+        || guestSeat == None || !guestSeat.Is3DLoaded() || npc.IsInCombat() || player.IsInCombat() \
+        || player.GetParentCell() != guestPlayerCell || npc.GetDistance(player) > 450.0 \
+        || (tablePlayerSeat != None && (player.GetSitState() != 3 || player.GetFurnitureReference() != tablePlayerSeat)) \
+        || (elapsed >= idleLimit && !LivesGreetingTalkActive(npc))
+        StopGreetingLinger()
+    EndIf
+EndFunction
+
+Function StopGreetingLinger()
+    Actor npc = greetingGuest
+    ObjectReference seat = guestSeat
+    greetingGuest = None
+    guestSeat = None
+    tablePlayerSeat = None
+    guestPlayerCell = None
+    If npc != None && seat != None
+        ReleaseGreetingPackage(npc, seat, true)
+    EndIf
+EndFunction
+
+Function StopGreetingWalk()
+    Actor npc = greetingWalker
+    ObjectReference goal = greetingGoal
+    greetingWalker = None
+    greetingGoal = None
+    If npc != None && goal != None
+        ReleaseGreetingPackage(npc, goal, false)
+    EndIf
+EndFunction
+
+Function ReleaseGreetingPackage(Actor npc, ObjectReference goal, Bool isLinger)
+    StorageUtil.UnsetFloatValue(npc, "Intel_GreetingAt")
+    IntelEngine_Core core = Quest.GetQuest("IntelEngine") as IntelEngine_Core
+    If core == None || npc.GetLinkedRef(core.IntelEngine_TravelTarget) != goal || core.GetNPCTaskType(npc) != ""
+        Return ; another task took control of the travel target
+    EndIf
+    Package greetingPackage = core.TravelPackage_Walk
+    If isLinger
+        greetingPackage = core.SandboxNearPlayerPackage
+    EndIf
+    ActorUtil.RemovePackageOverride(npc, greetingPackage)
+    PO3_SKSEFunctions.SetLinkedRef(npc, None, core.IntelEngine_TravelTarget)
+    If npc.Is3DLoaded()
+        npc.EvaluatePackage()
     EndIf
 EndFunction
 

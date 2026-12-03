@@ -1292,13 +1292,13 @@ Function OnNPCInteractionResponse(String response, Int success)
             ; They keep each other company while the scene is spoken, instead of each carrying on with their
             ; day at once (and with their heads turned toward each other for good).
             HoldAfterScene(npc1, npc2)
-        ElseIf npc1.GetDistance(npc2) > SOCIAL_HOLD_PAIR_DISTANCE && !IsNPCStoryActive && !npc1.IsPlayerTeammate() && !npc2.IsPlayerTeammate()
+        ElseIf npc1.GetDistance(npc2) > SOCIAL_HOLD_PAIR_DISTANCE && !IsNPCStoryActive && !IntelEngine.StoryPartyHeld(npc1) && !IntelEngine.StoryPartyHeld(npc2)
             ; Same cell but far apart and out of earshot: one walks to the other
             DispatchNPCSocial(npc1, npc2, narration, storyType, npc1, npc2, fact1, fact2, gossipContent)
         Else
             HoldSocialScene(npc1, npc2, npc1, npc2, narration, storyType, fact1, fact2, gossipContent)
         EndIf
-    ElseIf (npc1Visible || npc2Visible) && !IsNPCStoryActive && !npc1.IsPlayerTeammate() && !npc2.IsPlayerTeammate()
+    ElseIf (npc1Visible || npc2Visible) && !IsNPCStoryActive && !IntelEngine.StoryPartyHeld(npc1) && !IntelEngine.StoryPartyHeld(npc2)
         ; One visible -- dispatch the off-screen NPC to walk over
         If npc2Visible
             DispatchNPCSocial(npc1, npc2, narration, storyType, npc1, npc2, fact1, fact2, gossipContent)
@@ -1342,7 +1342,7 @@ Bool Function DispatchNPCSocial(Actor npc, Actor target, String narration, Strin
     ; Not someone who is already in a task (as its agent or as the one being fetched), in another story
     ; role, with the player, or never sent on errands: they got a second slot and a jog override on top of
     ; what they were doing. The meeting then counts as having happened off-screen, as with no free slot.
-    If slot >= 0 && (Core.FindSlotByActor(npc) >= 0 || HoldsActor(npc) || Core.IsFollowingPlayer(npc) || Core.IsUnsuitableTaskAgent(npc) || IntelEngine.QuestInvolves(npc))
+    If slot >= 0 && (Core.FindSlotByActor(npc) >= 0 || HoldsActor(npc) || IntelEngine.StoryPartyHeld(npc) || Core.IsUnsuitableTaskAgent(npc) || IntelEngine.QuestInvolves(npc))
         Core.DebugMsg("NPC Social: " + npc.GetDisplayName() + " is not free to walk over")
         Core.ReleaseSlotClaim(slot)
         slot = -1
@@ -1567,7 +1567,7 @@ Function HoldForScene(Actor who, Actor partner)
     If StorageUtil.FormListFind(player, "Intel_StoryLingerActors", who as Form) >= 0
         return      ; lingering already (a visitor with the player, a held scene): that release covers them
     EndIf
-    If HoldsActor(who) || Core.IsFollowingPlayer(who) || Core.FindSlotByActor(who) >= 0
+    If HoldsActor(who) || IntelEngine.StoryPartyHeld(who) || Core.FindSlotByActor(who) >= 0
         ; In a task, another story role or the player's company: their package is not covered by ours.
         ; Only the glance at the other one ends.
         who.ClearLookAt()
@@ -2013,7 +2013,7 @@ Bool Function DispatchQuestOffer(Actor giver, Int questId)
     String why = ""
     If IsActive || ArrivalHandling
         why = "another story visitor is on the way"
-    ElseIf giver.IsDead() || giver.IsInCombat() || giver.IsPlayerTeammate() || narration == ""
+    ElseIf giver.IsDead() || giver.IsInCombat() || IntelEngine.StoryPartyHeld(giver) || narration == ""
         why = "they cannot come now"
     ElseIf IntelEngine.IsHighStatusNPC(giver) || IntelEngine.IsJarl(giver)
         why = "a high-status NPC does not travel"
@@ -2052,7 +2052,7 @@ Bool Function DispatchArcOffer(Actor asker, Int arcId)
     String why = ""
     If IsActive || ArrivalHandling
         why = "another story visitor is on the way"
-    ElseIf asker.IsDead() || asker.IsInCombat() || asker.IsPlayerTeammate() || narration == ""
+    ElseIf asker.IsDead() || asker.IsInCombat() || IntelEngine.StoryPartyHeld(asker) || narration == ""
         why = "they cannot come now"
     ElseIf IntelEngine.IsHighStatusNPC(asker) || IntelEngine.IsJarl(asker)
         why = "a high-status NPC does not travel"
@@ -2093,7 +2093,7 @@ Bool Function DispatchArcVisit(Actor who, Int arcId, String narration)
     String why = ""
     If IsActive || ArrivalHandling
         why = "another story visitor is on the way"
-    ElseIf who.IsDead() || who.IsInCombat() || who.IsPlayerTeammate()
+    ElseIf who.IsDead() || who.IsInCombat() || IntelEngine.StoryPartyHeld(who)
         why = "they cannot come now"
     ElseIf IntelEngine.IsHighStatusNPC(who) || IntelEngine.IsJarl(who)
         why = "a high-status NPC does not travel"
@@ -2129,7 +2129,7 @@ Bool Function DispatchArcStalk(Actor who, Int arcId, String narration)
     String why = ""
     If IsActive || ArrivalHandling
         why = "another story visitor is on the way"
-    ElseIf who.IsDead() || who.IsInCombat() || who.IsPlayerTeammate()
+    ElseIf who.IsDead() || who.IsInCombat() || IntelEngine.StoryPartyHeld(who)
         why = "they cannot come now"
     ElseIf IntelEngine.IsHighStatusNPC(who) || IntelEngine.IsJarl(who)
         why = "a high-status NPC does not trail anyone"
@@ -2355,6 +2355,10 @@ Function OnDungeonMasterResponse(String response, Int success)
         EndIf
         ; 4.0: someone in a running quest moves only as "Quest NPCs may move" allows, and the target of
         ; an objective the player has open never does (the LLM may ignore the candidate's Quest line).
+        If IntelEngine.StoryPartyHeld(npc)
+            RejectStory(typeWithSub, npcName, narration, "NPC has joined the party or is waiting")
+            return
+        EndIf
         If !IntelEngine.LivingWorldMayMove(npc, storyType)
             Core.DebugMsg("Story DM: " + npc.GetDisplayName() + " rejected - held by a running quest for " + storyType)
             RejectStory(typeWithSub, npcName, narration, "held by a running quest")
@@ -2804,7 +2808,7 @@ Function CheckRoadEncounterProximity()
             ; Stale entry -- remove
             StorageUtil.IntListRemoveAt(player, "Intel_FakeEncounterNPCs", i)
             i -= 1
-        ElseIf Core.FindSlotByAgent(npc) >= 0 || Core.IsFollowingPlayer(npc)
+        ElseIf Core.FindSlotByAgent(npc) >= 0 || IntelEngine.StoryPartyHeld(npc)
             ; Given a new task, or recruited by the player: the encounter is over for them. Resuming would put a
             ; priority-100 walk override on a follower, and a day later the stranded-encounter pass would strip
             ; their packages and teleport them to their editor location.
@@ -3137,7 +3141,7 @@ Function CheckStoryLingerCleanup()
             EndIf
             ; Taken over: a new IntelEngine task, or the player recruited them (teammate, follower faction,
             ; SeverActions follow). The linger is over at once; "player far away" never comes true for a follower.
-            Bool takenOver = Core.FindSlotByAgent(npc) >= 0 || Core.IsFollowingPlayer(npc)
+            Bool takenOver = Core.FindSlotByAgent(npc) >= 0 || IntelEngine.StoryPartyHeld(npc)
 
             If timedOut || shouldRelease || takenOver
                 If StorageUtil.GetStringValue(npc, "Intel_SocHoldNarr", "") != ""
@@ -3316,7 +3320,7 @@ Function CleanupStrandedEncounters()
         Actor npc = Game.GetForm(formId) as Actor
         If npc != None
             Float encounterTime = StorageUtil.GetFloatValue(npc, "Intel_FakeEncounterTime", 0.0)
-            If Core.FindSlotByAgent(npc) >= 0 || Core.IsFollowingPlayer(npc)
+            If Core.FindSlotByAgent(npc) >= 0 || IntelEngine.StoryPartyHeld(npc)
                 ; On a task or with the player now: forget the encounter, send nobody home.
                 ForgetLingerActor(npc)
             ElseIf encounterTime > 0.0 && (currentTime - encounterTime) > 1.0
@@ -5042,7 +5046,7 @@ Function OnQuestNPCArrived()
     String choice = ""
     ; Couriers, followers, and faction quest couriers can't guide.
     ; Faction couriers are local guards/soldiers — already at the location.
-    Bool canGuide = isDirect && !ActiveStoryNPC.IsPlayerTeammate() && QuestAlliedFaction == ""
+    Bool canGuide = isDirect && !IntelEngine.StoryPartyHeld(ActiveStoryNPC) && QuestAlliedFaction == ""
     If canGuide
         choice = Core.ShowChoice(ActiveStoryNPC.GetDisplayName(), "Quest offer", questPromptText, "Lead the way", "I'll go alone", "Not interested")
     Else

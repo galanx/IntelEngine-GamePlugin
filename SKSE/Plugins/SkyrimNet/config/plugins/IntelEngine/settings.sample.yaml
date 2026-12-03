@@ -2,6 +2,8 @@
 # To restore: copy this file as "settings.yaml" in the same folder.
 # IntelEngine reads this file for plugin and politics settings.
 # Politics setting changes from the MCM and dashboard are saved here.
+llm:
+  timeout: 150
 ui:
   host: auto # auto, magelight, or prismaui; selection applies after restart
   dashboard_hotkey: 55

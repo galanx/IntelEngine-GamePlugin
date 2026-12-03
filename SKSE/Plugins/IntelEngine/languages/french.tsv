@@ -223,6 +223,7 @@ label	{1} tells you about trouble near {2}.	{1} vous parle d'ennuis près de {2}
 label	You gave {1} {2} gold.	Vous donnez à {1} {2} pièces d'or.
 label	{1} gave you {2} (2).	{1} vous donne {2} (2).
 label	{1} gave you {2} gold.	{1} vous donne {2} pièces d'or.
+label	You have two active stories. This offer will still be here later.	Vous avez déjà deux histoires en cours. Cette offre tiendra encore plus tard.
 label	{1} gave you {2}.	{1} vous donne {2}.
 label	Someone gave you {1}.	Quelqu'un vous donne {1}.
 label	Informant dispatch refused: {1}.	Envoi de l'informateur refusé : {1}.

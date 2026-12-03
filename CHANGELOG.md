@@ -1,5 +1,30 @@
 # Changelog
 
+## 4.0.5 — unreleased
+
+What players reported in the days after 4.0.4, and people who know you greeting you. The DLL, nine scripts, the dashboard, the language packs and the sample settings changed.
+
+**New**
+
+- **People who know you greet you** (at "Lives"). Someone you have a history with (a former companion, a friend, anyone you have talked with often) who sees you a few steps away, facing you with nothing between you, may walk over or call out: one person at a time, one line in their own manner, which may touch on what you shared; with nobody else in earshot they may say more. Sit down, and someone who knows you well may take a free chair by yours and stay a while. The same person greets you once in six game hours. How often it happens at all follows "How often something happens": at Calm four minutes lie between two greetings and only those close to you greet. Each greeting is one line asked of your model.
+- **An offer waits in its own town.** A story someone has for you no longer holds back the stories of every other town while it waits: one waiting offer per town, for a day. With someone of the story standing in earshot, the one who asks now asks for a quiet word instead of saying nothing.
+- **A meeting you agreed to is in your journal.** Its marker appears on the person once the hour has come and they are where you are, and it is done the moment the two of you stand at the place.
+
+**Fixed**
+
+- **Nobody came to a meeting** ("I planned with Kodlak to go together ... none is showing up there"). The meeting's own journal entry made its host count as someone a quest holds, so they never set out; an order from the dashboard to seek you out was stopped the same way.
+- **Former followers were left out of everything.** The game's teammate flag and its "waiting for you" value can stay on someone a follower mod has dismissed, and IntelEngine took either as "with you": such people were never offered to the director, never met on the road, never part of a story. Who is with you is now read from what they do (a follow order, a follower mod's own wait, a dismissal); a flag or a wait value by itself holds someone only until they have been away from you for three game days. Then they are former companions: they may come to you with a reason of their own, be met again, greet you.
+- **An animal as a story's thief or witness** ("the quest marker of intel engine will point to an animal ... stump at riverwood ... a stray cat"). A named dog or cat is a unique actor with a name, and that was all a story's cast asked for. Only people are cast now.
+- **The same visit again after restarting the game** ("rumors in the seek player variant being repeated on a game reload"). What the director had lately sent out was kept in memory only: after a restart it no longer knew, and could send the same person with the same matter. It goes into the save now.
+- **A talk that settles nothing no longer stalls a story.** After three exchanges on a talk step that matched none of its outcomes, a window asks you how it went, with the step's own outcomes to choose from. "Not now" (or no window at all, without Magelight UI and MessageBox) and it is not asked again: the next talk with them is read and the nearest outcome taken.
+- **An offer you did not answer is not a refusal.** When the window for an offer could not be shown or was closed without an answer, the offer used to count as turned down and the one who asked remembered a refusal. It waits now, and comes up again when they can speak with you. With two stories already open, a third is kept waiting too and you are told so.
+- **Stories written by slower models arrive.** A story was given thirty seconds; cheaper models take a minute or two, and the story was thrown away unread ("she proposed the gold amount and I accepted, but remained purely on roleplay, no follow up"). New installs give `intel_story_dm` 150 seconds. **If you already had IntelEngine, set it yourself:** SkyrimNet keeps a model entry you already have, so open SkyrimNet's model settings and give `intel_story_dm` a timeout of 150.
+- **A decision that never comes back** costs its candidate nothing more than a second question to the story model, for two candidates of a round at the most; a decision that arrives after all is still taken.
+
+**What was tested.** Every offline check passes, on a build whose files carry no name of the PC they were made on. Not yet played in the game in this form.
+
+**Not played:** everything above as built here. The meeting, the greetings and the waiting offers were played by their author on earlier builds of the same changes.
+
 ## 4.0.4 — 2026-11-29
 
 Two fixes: the hiding place of 4.0.2, which failed in the very shop it was written for, and a report that everyone asks for dog food. The DLL and one script changed.

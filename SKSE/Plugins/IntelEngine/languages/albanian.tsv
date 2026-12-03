@@ -223,6 +223,7 @@ label	{1} tells you about trouble near {2}.	{1} të tregon për nji telash afër
 label	You gave {1} {2} gold.	I dhe {1} {2} flori.
 label	{1} gave you {2} (2).	{1} të dha {2} (2).
 label	{1} gave you {2} gold.	{1} të dha {2} flori.
+label	You have two active stories. This offer will still be here later.	Ke dy histori të hapuna. Kjo ofertë ka me të pritë.
 label	{1} gave you {2}.	{1} të dha {2}.
 label	Someone gave you {1}.	Dikush të dha {1}.
 label	Informant dispatch refused: {1}.	Dërgimi i informatorit u refuzue: {1}.

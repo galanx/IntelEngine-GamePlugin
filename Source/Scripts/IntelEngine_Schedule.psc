@@ -503,6 +503,14 @@ Int Function FindScheduleSlotByAgent(Actor npc)
     Return -1
 EndFunction
 
+Float Function GetMeetingDue(Actor npc)
+    Int slot = FindScheduleSlotByAgent(npc)
+    If slot >= 0 && ScheduledTaskTypes[slot] == "travel"
+        Return ScheduledTimes[slot]
+    EndIf
+    Return 0.0
+EndFunction
+
 Function ClearScheduleSlot(Int slot)
     If slot < 0 || slot >= MAX_SCHEDULED
         Return
@@ -510,6 +518,13 @@ Function ClearScheduleSlot(Int slot)
 
     Actor npc = ScheduledAgents[slot]
     If npc != None
+        ; A completed meeting has already reported its result through Travel.
+        If ScheduledTaskTypes[slot] == "travel" && StorageUtil.GetIntValue(npc, "Intel_StorylineScheduled", 0) > 0
+            IntelEngine_Threads threads = Quest.GetQuest("IntelEngine_Threads") as IntelEngine_Threads
+            If threads != None
+                threads.OnMeetingOutcome(npc, "npc_late")
+            EndIf
+        EndIf
         StorageUtil.UnsetStringValue(npc, "Intel_ScheduledDest")
         StorageUtil.UnsetFloatValue(npc, "Intel_ScheduledTime")
         StorageUtil.UnsetStringValue(npc, "Intel_ScheduledType")

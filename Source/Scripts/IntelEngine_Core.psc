@@ -1879,6 +1879,15 @@ Bool Function OwnsPackagesOf(Actor npc)
             Return true
         EndIf
     EndIf
+    ; Somebody who knows the player and walks over to greet them, or stays with them a while after (IntelEngine_Lives),
+    ; has our walk or sandbox package with no slot behind it. Theirs for as long as a greeting can last (eighteen
+    ; seconds of walking, two minutes of company: well under the hour's twentieth counted here); a mark left behind
+    ; by a greeting that never ended stops counting, and the sweep takes the package as it would any other.
+    Float greetingAt = StorageUtil.GetFloatValue(npc, "Intel_GreetingAt", -1.0)
+    Float greetingNow = Utility.GetCurrentGameTime()
+    If greetingAt >= 0.0 && greetingNow >= greetingAt && greetingNow - greetingAt < 0.05
+        Return true
+    EndIf
     Return false
 EndFunction
 

@@ -221,6 +221,7 @@ label	{1} tells you about trouble near {2}.	{1}이(가) {2} 근처에서 벌어�
 label	You gave {1} {2} gold.	지급: {1} {2}골드.
 label	{1} gave you {2} (2).	{1}에게서 받음: {2} (2).
 label	{1} gave you {2} gold.	{1}에게서 {2}골드를 받았습니다.
+label	You have two active stories. This offer will still be here later.	진행 중인 이야기가 이미 둘 있습니다. 이 제안은 나중에도 받을 수 있습니다.
 label	{1} gave you {2}.	{1}에게서 받음: {2}.
 label	Someone gave you {1}.	누군가에게서 받음: {1}.
 label	Informant dispatch refused: {1}.	정보원 파견 거부됨: {1}.

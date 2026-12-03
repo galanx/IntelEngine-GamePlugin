@@ -851,6 +851,7 @@ Function LivingWorldOrderDone(Bool ok) Global Native
 String Function LivingWorldDescribe(Actor npc) Global Native
 ; May this kind of story moment move this NPC? ("Quest NPCs may move"; the target of an objective the
 ; player has open never moves; "message" always may, the sender stays and a courier goes)
+Bool Function StoryPartyHeld(Actor npc) Global Native
 Bool Function LivingWorldMayMove(Actor npc, String storyType) Global Native
 ; Held by the game right now, at every level of the living world: in a scene, or the target of an objective the
 ; player has open. Such a person takes no task and is sent nowhere.

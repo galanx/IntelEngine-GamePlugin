@@ -133,6 +133,7 @@ Function Begin()
     RegisterForModEvent("ostim_thread_start", "OnOtherSceneStart")
     RegisterForModEvent("ostim_thread_end", "OnOtherSceneEnd")
     RegisterForModEvent("IntelEngine_ArcOffer", "OnArcOffer")
+    RegisterForModEvent("IntelEngine_ArcPrivateWord", "OnPrivateWord")
     RegisterForModEvent("IntelEngine_ArcUntie", "OnArcUntie")
     RegisterForModEvent("IntelEngine_ArcClue", "OnArcClue")
     RegisterForModEvent("IntelEngine_ArcSpirit", "OnArcSpirit")
@@ -441,6 +442,19 @@ Event OnArcUntie(String eventName, String strArg, Float numArg, Form sender)
     WatchCaptives()
 EndEvent
 
+Event OnPrivateWord(String eventName, String strArg, Float numArg, Form sender)
+    Actor asker = sender as Actor
+    Int id = numArg as Int
+    Actor player = Game.GetPlayer()
+    If asker == None || !Enabled() || IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead() || asker.IsInCombat()
+        Return
+    EndIf
+    Cell room = player.GetParentCell()
+    If room != None && room.IsInterior() && asker.GetParentCell() == room && asker.Is3DLoaded() && !IntelEngine.ArcTalkWithAnother(asker)
+        Core().SendTaskNarration(asker, "wants a quiet word with " + player.GetDisplayName() + ". Ask briefly to speak in private and leave the subject unspoken.", player)
+    EndIf
+EndEvent
+
 Event OnArcOffer(String eventName, String strArg, Float numArg, Form sender)
     {The director planned an arc (ArcBridge::PlanFor): its asker comes to the player as a story visitor; a murder's
     victim dies now, out of sight.}
@@ -591,7 +605,12 @@ Event OnAskerArrived(Form askerForm, Int id)
     ; Let them have their say first: the popup never cuts a line off.
     Utility.Wait(2.0)
     Quests().WaitForTheirSay(asker, 30.0)
-    If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead() || asker.IsInCombat()
+    If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead()
+        Return
+    EndIf
+    If asker.IsInCombat() || !asker.Is3DLoaded() || asker.GetDistance(player) > 1000.0
+        IntelEngine.ArcOfferDeferred(id)
+        Core().StoryEngine.VisitOver(asker)
         Return
     EndIf
     If !CaptiveGone(id)
@@ -616,7 +635,13 @@ Event OnAskerArrived(Form askerForm, Int id)
     ; The player may answer in their own words: a yes or a no said to the one who asked is taken as said, and the
     ; window comes only when nothing was said or nothing was decided.
     Int spoken = SpokenAnswer(id, asker, beganAt)
-    If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead() || asker.IsInCombat()
+    If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead()
+        Return
+    EndIf
+    Quests().WaitForSilence(asker, 15.0)
+    If asker.IsInCombat() || !asker.Is3DLoaded() || asker.GetDistance(player) > 1000.0 || (spoken == 0 && IntelEngine.ArcTalkWithAnother(asker))
+        IntelEngine.ArcOfferDeferred(id)
+        Core().StoryEngine.VisitOver(asker)
         Return
     EndIf
     String choice = ""
@@ -631,7 +656,21 @@ Event OnAskerArrived(Form askerForm, Int id)
         Return
     EndIf
     Bool stays = false
-    If choice == "I'll do it" && IntelEngine.ArcAccept(id)
+    If choice != "I'll do it" && choice != "Not now"
+        IntelEngine.ArcOfferDeferred(id)
+        Core().StoryEngine.VisitOver(asker)
+        Return
+    EndIf
+    If choice == "I'll do it"
+        If !IntelEngine.ArcAccept(id)
+            ; Two stories are open (the only reason left once the offer still stands): said, and the offer waits.
+            If IntelEngine.ArcField(id, "phase") == PHASE_PLANNED
+                Core().NotifyPlayer("You have two active stories. This offer will still be here later.")
+                IntelEngine.ArcOfferDeferred(id)
+            EndIf
+            Core().StoryEngine.VisitOver(asker)
+            Return
+        EndIf
         If spoken == 0
             Core().SendTaskNarration(asker, "was told that " + player.GetDisplayName() + " will do it", player)
         EndIf
@@ -1580,7 +1619,7 @@ EndFunction
 Function StartLinger(Int id)
     Actor who = IntelEngine.ArcForm(id, "who") as Actor
     IntelEngine_Core c = Core()
-    If who == None || c == None || who.IsDead() || who.IsInCombat() || who.IsPlayerTeammate() || who.GetCurrentScene() != None
+    If who == None || c == None || who.IsDead() || who.IsInCombat() || IntelEngine.StoryPartyHeld(who) || who.GetCurrentScene() != None
         ; In a scene of the game (a preacher's sermon, a bard's song): the scene keeps them where they belong.
         If who != None && c != None
             c.DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " is not held back (in a scene, a fight or following)")
@@ -1588,7 +1627,7 @@ Function StartLinger(Int id)
         IntelEngine.ArcLingerOver(id)
         Return
     EndIf
-    If c.FindSlotByActor(who) >= 0 || c.IsFollowingPlayer(who)
+    If c.FindSlotByActor(who) >= 0
         ; An errand of IntelEngine's, or following the player: their own packages already keep them right.
         IntelEngine.ArcLingerOver(id)
         Return
@@ -1859,8 +1898,7 @@ Function OfferChoiceNow(Int id, Quest jq, Int node)
     If IntelEngine.ArcField(id, "node") != node || IntelEngine.ArcField(id, "phase") != PHASE_OPEN
         Return
     EndIf
-    IntelEngine.ArcAnswer(id, picked)
-    If picked < 0
+    If !IntelEngine.ArcAnswer(id, picked) || picked < 0
         Return
     EndIf
     Int r = IntelEngine.ArcAdvance(id)
