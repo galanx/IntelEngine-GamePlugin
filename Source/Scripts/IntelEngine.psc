@@ -187,6 +187,9 @@ ObjectReference Function GetDoorDestinationRef(ObjectReference akDoor) Global Na
 
 ; Check if a door leads to exterior
 Bool Function IsDoorExterior(ObjectReference akDoor) Global Native
+; Where someone who has just come through this door stands, as an offset from the door (aiAxis 0 = x, 1 = y, 2 = z).
+; 0 when it is not known: the door's own place is then all there is.
+Float Function DoorLandingOffset(ObjectReference akDoor, Int aiAxis) Global Native
 
 ; Check if a door leads up (destination Z > current Z)
 Bool Function IsDoorUpward(ObjectReference akDoor) Global Native
@@ -466,6 +469,10 @@ Bool Function HasNearbyDungeonEntrance(ObjectReference akQuestLocation) Global N
 ; Used by Story Engine for knocking prompt.
 Bool Function IsPlayerInOwnHome() Global Native
 
+; Whether this visitor stops at the player's front door and knocks: the player is indoors in a home of their own, the
+; visitor is not inside it and is not of the household (the party, a spouse, a housecarl, someone who sleeps there).
+Bool Function KnocksAtPlayersDoor(Actor akVisitor) Global Native
+
 ; Get the exterior-side door reference for the player's current home.
 ; Returns the door outside the home for MoveTo teleport targets.
 ObjectReference Function GetPlayerHomeExteriorDoor() Global Native
@@ -735,6 +742,8 @@ Bool Function ArcSpiritRest(Int id) Global Native
 ; bard; None at a bad moment), and what they bring up unasked (counted as told; "" when nothing is worth a word).
 Actor Function RumorPublican() Global Native
 String Function RumorBringUp(Actor akTeller) Global Native
+; Whether what RumorBringUp gave them was really said: only then is it told, and theirs to remember.
+Function RumorBroughtUp(Actor akTeller, Bool abSpoken) Global Native
 ; Test hook: something goes round the hold the player is in (with akLead: trouble, and they are the one to go to).
 Int Function RumorDebugNote(String asText, Actor akLead, Float afWeight) Global Native
 ; Test hook: the faction editor's DLL side without the dashboard (FactionEditor.cpp); IntelEngine.log tells.
@@ -851,6 +860,7 @@ Function LivingWorldOrderDone(Bool ok) Global Native
 String Function LivingWorldDescribe(Actor npc) Global Native
 ; May this kind of story moment move this NPC? ("Quest NPCs may move"; the target of an objective the
 ; player has open never moves; "message" always may, the sender stays and a courier goes)
+Bool Function StoryPartyHeld(Actor npc) Global Native
 Bool Function LivingWorldMayMove(Actor npc, String storyType) Global Native
 ; Held by the game right now, at every level of the living world: in a scene, or the target of an objective the
 ; player has open. Such a person takes no task and is sent nowhere.

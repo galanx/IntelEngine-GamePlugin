@@ -223,6 +223,7 @@ label	{1} tells you about trouble near {2}.	{1} opowiada ci o kłopotach w pobli
 label	You gave {1} {2} gold.	Oddajesz złoto: {1} {2}.
 label	{1} gave you {2} (2).	{1} daje ci: {2} (2).
 label	{1} gave you {2} gold.	{1} daje ci złoto: {2}.
+label	You have two active stories. This offer will still be here later.	Masz już dwie otwarte historie. Ta oferta poczeka.
 label	{1} gave you {2}.	{1} daje ci: {2}.
 label	Someone gave you {1}.	Ktoś daje ci: {1}.
 label	Informant dispatch refused: {1}.	Wysłanie informatora odrzucone: {1}.
@@ -241,6 +242,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1} i {2}: {3} — start.
 label	{1} has no task to cancel.	{1}: brak zadania do anulowania.
 label	{1} is already busy ({2}). Cancel it first.	{1}: trwa już zadanie ({2}). Najpierw je anuluj.
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	{1}: nie można teraz wysłać – to woźnica lub przewoźnik albo trwa scena lub zadanie z tą postacią.
+label	{1} cannot be sent now: no free task slot.	{1}: nie można teraz wysłać – brak wolnego miejsca na zadanie.
 label	{1} sets out ({2}).	{1} rusza w drogę ({2}).
 label	{1}'s task cancelled.	{1}: zadanie anulowane.
 label	{1}'s task was cancelled.	{1}: zadanie anulowane.

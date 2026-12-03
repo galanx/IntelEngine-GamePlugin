@@ -223,6 +223,7 @@ label	{1} tells you about trouble near {2}.	{1} të tregon për nji telash afër
 label	You gave {1} {2} gold.	I dhe {1} {2} flori.
 label	{1} gave you {2} (2).	{1} të dha {2} (2).
 label	{1} gave you {2} gold.	{1} të dha {2} flori.
+label	You have two active stories. This offer will still be here later.	Ke dy histori të hapuna. Kjo ofertë ka me të pritë.
 label	{1} gave you {2}.	{1} të dha {2}.
 label	Someone gave you {1}.	Dikush të dha {1}.
 label	Informant dispatch refused: {1}.	Dërgimi i informatorit u refuzue: {1}.
@@ -241,6 +242,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1} e {2}: {3} filloi.
 label	{1} has no task to cancel.	{1} s'ka punë me anulue.
 label	{1} is already busy ({2}). Cancel it first.	{1} ka tashma nji punë ({2}). Anuloje ma parë.
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	{1} s'mundet me u nisë tash: asht karrocier a lundërtar, ose e mban nji skenë a nji kuest.
+label	{1} cannot be sent now: no free task slot.	{1} s'mundet me u nisë tash: s'ka vend të lirë për detyra.
 label	{1} sets out ({2}).	{1} niset ({2}).
 label	{1}'s task cancelled.	Puna e {1} u anulue.
 label	{1}'s task was cancelled.	Puna e {1} u anulue.

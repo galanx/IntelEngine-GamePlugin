@@ -223,6 +223,7 @@ label	{1} tells you about trouble near {2}.	{1}が、{2}の近くで起きてい
 label	You gave {1} {2} gold.	支払い：{1} {2}ゴールド。
 label	{1} gave you {2} (2).	{1}から{2}（2）を受け取った。
 label	{1} gave you {2} gold.	{1}から{2}ゴールドを受け取った。
+label	You have two active stories. This offer will still be here later.	進行中の物語がすでに二つある。この頼みは後でも受けられる。
 label	{1} gave you {2}.	{1}から{2}を受け取った。
 label	Someone gave you {1}.	誰かから{1}を受け取った。
 label	Informant dispatch refused: {1}.	情報屋の派遣は却下：{1}。
@@ -241,6 +242,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1}と{2}：{3}を開始。
 label	{1} has no task to cancel.	{1}には取り消す任務がない。
 label	{1} is already busy ({2}). Cancel it first.	{1}はすでに任務中（{2}）。先に取り消すこと。
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	{1}は今は送り出せない：御者か渡し守であるか、シーンかクエストに拘束されている。
+label	{1} cannot be sent now: no free task slot.	{1}は今は送り出せない：空いている任務枠がない。
 label	{1} sets out ({2}).	{1}が出発した（{2}）。
 label	{1}'s task cancelled.	{1}の任務は取り消された。
 label	{1}'s task was cancelled.	{1}の任務は取り消された。

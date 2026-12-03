@@ -606,7 +606,7 @@ Function WatchRoad()
             EndIf
         EndIf
     ElseIf RoadState == ROAD_TALKING
-        If c.IsFollowingPlayer(ally) || (companion != None && c.IsFollowingPlayer(companion))
+        If IntelEngine.StoryPartyHeld(ally) || (companion != None && IntelEngine.StoryPartyHeld(companion))
             ; Another mod's follow, chosen in the conversation: they agreed to have the player along. Joined.
             TakePlayerAlong(ally)
         ElseIf !AllyGreeted(ally) && d <= 1200.0 && now - RoadMetAt < 120.0
@@ -650,7 +650,7 @@ Function WatchRoad()
         Else
             RoadFar = 0.0
         EndIf
-        If c.IsFollowingPlayer(ally) || (companion != None && c.IsFollowingPlayer(companion))
+        If IntelEngine.StoryPartyHeld(ally) || (companion != None && IntelEngine.StoryPartyHeld(companion))
             TakePlayerAlong(ally)
         ElseIf RoadNear >= 40.0 && Math.LogicalAnd(IntelEngine.QuestField(id, "placed"), PLACED_INVITED) == 0
             ; The player walks along with them: they turn and ask, as anyone would.

@@ -7,6 +7,8 @@ plugin:
 variants:
   - name: intel_story_dm
     description: "Story Dungeon Master decisions — uses base OpenRouter config unless overridden below"
+    defaults:
+      timeout: 150
 
 schema:
   fields:
@@ -762,7 +764,7 @@ schema:
       path: "llm.timeout"
       type: "int"
       description: "Override request timeout in seconds. Set to 0 to use the base config value."
-      defaultValue: 0
+      defaultValue: 150
       min: 0
-      max: 120
+      max: 150
       category: "LLM Overrides"

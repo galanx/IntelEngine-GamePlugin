@@ -221,6 +221,7 @@ label	{1} tells you about trouble near {2}.	{1}이(가) {2} 근처에서 벌어�
 label	You gave {1} {2} gold.	지급: {1} {2}골드.
 label	{1} gave you {2} (2).	{1}에게서 받음: {2} (2).
 label	{1} gave you {2} gold.	{1}에게서 {2}골드를 받았습니다.
+label	You have two active stories. This offer will still be here later.	진행 중인 이야기가 이미 둘 있습니다. 이 제안은 나중에도 받을 수 있습니다.
 label	{1} gave you {2}.	{1}에게서 받음: {2}.
 label	Someone gave you {1}.	누군가에게서 받음: {1}.
 label	Informant dispatch refused: {1}.	정보원 파견 거부됨: {1}.
@@ -239,6 +240,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1}, {2}: {3} 시작.
 label	{1} has no task to cancel.	{1}: 취소할 임무가 없습니다.
 label	{1} is already busy ({2}). Cancel it first.	{1}: 이미 임무 중입니다 ({2}). 먼저 취소하십시오.
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	{1}: 지금은 보낼 수 없습니다. 마부나 뱃사공이거나, 장면 또는 퀘스트에 묶여 있습니다.
+label	{1} cannot be sent now: no free task slot.	{1}: 지금은 보낼 수 없습니다. 빈 임무 슬롯이 없습니다.
 label	{1} sets out ({2}).	{1}: 길을 나섰습니다 ({2}).
 label	{1}'s task cancelled.	{1}의 임무가 취소되었습니다.
 label	{1}'s task was cancelled.	{1}의 임무가 취소되었습니다.
