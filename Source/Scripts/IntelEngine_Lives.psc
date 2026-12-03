@@ -297,7 +297,15 @@ Function GreetFamiliar(Actor npc)
     EndIf
     Int epoch = greetingEpoch
     Bool walkedOver = false
-    If (npc.GetSitState() == 0 || visit > 0) && (seat != None || npc.GetDistance(player) > reach)
+    ; A visitor walks up to the player, not to a chair: taking the chair is not a must (the user, 2026-12-04: "their
+    ; sandbox might or might not pick a chair, that is why I would give them the linger package to linger near the
+    ; player once they approach"). Walked to the chair and told to sit, they never sat and said their piece standing
+    ; halfway (played 2026-12-03).
+    If visit > 0
+        If npc.GetDistance(player) > reach
+            walkedOver = WalkForGreeting(npc, player, None, false, epoch, reach)
+        EndIf
+    ElseIf npc.GetSitState() == 0 && (seat != None || npc.GetDistance(player) > reach)
         ObjectReference goal = player
         If seat != None
             goal = seat
@@ -308,15 +316,12 @@ Function GreetFamiliar(Actor npc)
         Return ; a load started a new greeting session
     EndIf
 
-    If seat != None && player.GetFurnitureReference() == playerSeat && player.GetSitState() == 3 \
+    If visit == 0 && seat != None && player.GetFurnitureReference() == playerSeat && player.GetSitState() == 3 \
         && LivesCanContinueGreeting(npc) && !seat.IsFurnitureInUse() && npc.GetSitState() == 0 \
-        && (npc.GetDistance(seat) <= 120.0 || (visit > 0 && npc.GetDistance(seat) <= 220.0))
+        && npc.GetDistance(seat) <= 120.0
         If seat.Activate(npc)
             Int checks = 0
             Int most = 12
-            If visit > 0
-                most = 24 ; a few steps more to the chair, and they sit before they speak
-            EndIf
             While checks < most && npc.GetSitState() != 3 && epoch == greetingEpoch && LivesCanContinueGreeting(npc)
                 Utility.Wait(0.25)
                 checks += 1
@@ -342,10 +347,18 @@ Function GreetFamiliar(Actor npc)
     If dispatched
         If seat != None && npc.GetSitState() == 3 && npc.GetFurnitureReference() == seat
             StartGreetingLinger(npc, seat, playerSeat, visit > 0)
-        ElseIf (walkedOver || visit > 0) && npc.GetSitState() == 0
-            ; Give a passing greeting time to reach the player before the NPC resumes their route. Somebody who came
-            ; to keep the player company stays by them when there was no chair to take.
-            StartGreetingLinger(npc, npc, None, visit > 0)
+        ElseIf visit > 0
+            ; Somebody who came to keep the player company lingers by them: a sandbox around the free chair by the
+            ; player's seat when there is one (their sandbox may pick it, or not), else around where they stand. It
+            ; lasts while the two talk and ends when the player gets up.
+            ObjectReference around = npc
+            If seat != None && !seat.IsFurnitureInUse()
+                around = seat
+            EndIf
+            StartGreetingLinger(npc, around, playerSeat, true)
+        ElseIf walkedOver && npc.GetSitState() == 0
+            ; Give a passing greeting time to reach the player before the NPC resumes their route.
+            StartGreetingLinger(npc, npc, None, false)
         EndIf
     EndIf
     IntelEngine.LivingWorldOrderDone(dispatched)
@@ -411,7 +424,8 @@ Function StartGreetingLinger(Actor npc, ObjectReference seat, ObjectReference pl
         Return
     EndIf
     IntelEngine_Core core = Quest.GetQuest("IntelEngine") as IntelEngine_Core
-    If !CanAddGreetingPackage(npc, core, playerSeat == None) || core.SandboxNearPlayerPackage == None
+    ; (A visitor has just walked up: the engine can still report the walk that was taken off them.)
+    If !CanAddGreetingPackage(npc, core, playerSeat == None || visit) || core.SandboxNearPlayerPackage == None
         Return
     EndIf
 
@@ -425,7 +439,7 @@ Function StartGreetingLinger(Actor npc, ObjectReference seat, ObjectReference pl
     PO3_SKSEFunctions.SetLinkedRef(npc, seat, core.IntelEngine_TravelTarget)
     StorageUtil.SetFloatValue(npc, "Intel_GreetingAt", Utility.GetCurrentGameTime())
     ActorUtil.AddPackageOverride(npc, core.SandboxNearPlayerPackage, PRIORITY_GREETING, 1)
-    If playerSeat == None
+    If playerSeat == None || npc.GetSitState() != 3
         npc.EvaluatePackage()
     EndIf
 EndFunction
