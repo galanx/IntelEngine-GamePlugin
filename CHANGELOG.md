@@ -20,10 +20,18 @@ What players reported in the days after 4.0.4, and people who know you greeting 
 - **An offer you did not answer is not a refusal.** When the window for an offer could not be shown or was closed without an answer, the offer used to count as turned down and the one who asked remembered a refusal. It waits now, and comes up again when they can speak with you. With two stories already open, a third is kept waiting too and you are told so.
 - **Stories written by slower models arrive.** A story was given thirty seconds; cheaper models take a minute or two, and the story was thrown away unread ("she proposed the gold amount and I accepted, but remained purely on roleplay, no follow up"). New installs give `intel_story_dm` 150 seconds. **If you already had IntelEngine, set it yourself:** SkyrimNet keeps a model entry you already have, so open SkyrimNet's model settings and give `intel_story_dm` a timeout of 150.
 - **A decision that never comes back** costs its candidate nothing more than a second question to the story model, for two candidates of a round at the most; a decision that arrives after all is still taken.
+- **A rumor nobody said.** Whoever keeps an inn passes on the talk of the day when you come in. It was counted as told, and written into their memory ("I passed on to ... what was going round"), the moment they were chosen to say it: when the line never came they still remembered telling you ("they pretended to have said it to me, there was only a memory for this"), and they could be chosen from across a large hall ("an NPC told me a rumor while I was far away"). Now it is told and remembered once the line has really begun, the teller stands near you (within earshot, 900 units at the most), and for a minute after you come in the mod looks again for someone near enough.
 
-**What was tested.** Every offline check passes, on a build whose files carry no name of the PC they were made on. Not yet played in the game in this form.
+**What was tested.** Every offline check passes, on a build whose files carry no name of the PC they were made on. Played on the small test setup (Skyrim SE 1.5.97):
 
-**Not played:** everything above as built here. The meeting, the greetings and the waiting offers were played by their author on earlier builds of the same changes.
+- *Who is with you:* a hireling made a teammate and given the game's wait value was logged as waiting for the player; after three game days elsewhere, "is apart from the party". Before, that value alone held her for good.
+- *Greetings:* two people made friends by the console greeted in turn, one from 288 units, one called over from her seat at 436; the search for a free chair went through 707 things in one frame's share of 0.05 ms (none free: the inn's chairs have an owner). The look at who follows took 0.24 ms of a frame at most, and no frame of the session reached half a millisecond.
+- *The talk window:* three talks with a step's person that settled nothing, and the window came with his name before each outcome ("Anoriath says he saw nothing"); "Not now", and the next talk was read with "an outcome must be named" and the story moved on, with no second window.
+- *What the director sent:* recorded, saved, loaded: "2 of the last things sent are known again from the save".
+- *The rumor:* from the door the innkeeper (930 units away) was passed over and the bard beside the player told it; it was counted once his line had begun.
+- *A thief story* from the offer to the hidden thing, as in 4.0.4.
+
+**Not played:** an animal turned down as a story's thief (seen in the code and in a player's log, no named animal at hand in the test); a meeting from the agreement to its end, with its journal entry and marker; an offer waiting in one town while another town's story begins, and the quiet word; an offer left unanswered; the director's second question to the story model; someone walking over and sitting down beside the player; a rumor's line that never comes; the level set down to Classic with a life under way; a large load order; Skyrim 1.6, 1.7 and VR.
 
 ## 4.0.4 — 2026-11-29
 

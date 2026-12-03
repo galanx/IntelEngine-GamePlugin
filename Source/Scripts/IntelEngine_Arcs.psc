@@ -227,6 +227,20 @@ Function BringUpRumor(Bool now)
         Return
     EndIf
     Actor teller = IntelEngine.RumorPublican()
+    ; Whoever keeps the place has to stand within earshot (SkyrimNet's own distance): a player who has just come in
+    ; may still be at the door. Looked for a minute, for as long as the player stays.
+    Cell here = player.GetParentCell()
+    Int tries = 0
+    While teller == None && !now && tries < 12
+        Utility.Wait(5.0)
+        tries += 1
+        If player.GetParentCell() != here || player.IsInCombat()
+            Return
+        EndIf
+        If !Utility.IsInMenuMode()
+            teller = IntelEngine.RumorPublican()
+        EndIf
+    EndWhile
     If teller == None
         Return
     EndIf
@@ -237,6 +251,27 @@ Function BringUpRumor(Bool now)
     StorageUtil.SetFloatValue(self, "Intel_RumorBroughtUp", day)
     Core().SendTaskNarration(teller, "has heard something and passes it on to " + player.GetDisplayName() + " unasked, in their own words, as hearsay: " + word, player)
     Core().DebugMsg("Arcs: " + teller.GetDisplayName() + " brings up the talk of the day: " + word)
+    ; Told is what was said. A line that never came (not voiced, the model silent) is nobody's memory and is not
+    ; counted: Keerava "remembered" passing on something she had never said. It is tried again in an hour.
+    Bool said = SaidWithin(teller, 30.0)
+    IntelEngine.RumorBroughtUp(teller, said)
+    If !said
+        StorageUtil.SetFloatValue(self, "Intel_RumorBroughtUp", day - 5.0 / 24.0)
+    EndIf
+EndFunction
+
+Bool Function SaidWithin(Actor npc, Float most)
+    {After they were given something to say: has their line begun within this long (queued, being voiced or heard)?}
+    Float waited = 0.0
+    While waited < most && npc != None && npc.Is3DLoaded()
+        Float since = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+        If Quests().Speaking(npc) || (since >= 0.0 && since <= waited + 0.5)
+            Return true
+        EndIf
+        Utility.Wait(0.5)
+        waited += 0.5
+    EndWhile
+    Return false
 EndFunction
 
 Bool Function DebugHunt(Actor asker)

@@ -735,6 +735,8 @@ Bool Function ArcSpiritRest(Int id) Global Native
 ; bard; None at a bad moment), and what they bring up unasked (counted as told; "" when nothing is worth a word).
 Actor Function RumorPublican() Global Native
 String Function RumorBringUp(Actor akTeller) Global Native
+; Whether what RumorBringUp gave them was really said: only then is it told, and theirs to remember.
+Function RumorBroughtUp(Actor akTeller, Bool abSpoken) Global Native
 ; Test hook: something goes round the hold the player is in (with akLead: trouble, and they are the one to go to).
 Int Function RumorDebugNote(String asText, Actor akLead, Float afWeight) Global Native
 ; Test hook: the faction editor's DLL side without the dashboard (FactionEditor.cpp); IntelEngine.log tells.
