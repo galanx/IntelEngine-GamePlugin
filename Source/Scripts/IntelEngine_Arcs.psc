@@ -1967,7 +1967,9 @@ EndFunction
 
 Function OfferChoiceNow(Int id, Quest jq, Int node)
     {The node's person is right here and has just talked with the player: the player decides. With three answers a
-    first popup asks whether to decide now (a popup holds three buttons at most); with two, "Not now" is the third.}
+    first popup asks whether to decide now (a popup holds three buttons at most); with two, "Not now" is the third.
+    On a talk step that could not be read the answers are the player's own lines (what they may say or ask next),
+    never what the other person did.}
     Actor who = IntelEngine.ArcForm(id, "who") as Actor
     If who == None
         Return
@@ -2025,13 +2027,22 @@ Function OfferChoiceNow(Int id, Quest jq, Int node)
     If IntelEngine.ArcField(id, "node") != node || IntelEngine.ArcField(id, "phase") != PHASE_OPEN
         Return
     EndIf
+    ; A talk step's window offered what the player may say: what comes of the line picked, for the narration below
+    ; (empty on a decision step). Read before the answer moves the story on.
+    String came = ""
+    If picked >= 0
+        came = IntelEngine.ArcText(id, "outcome" + picked)
+    EndIf
     If !IntelEngine.ArcAnswer(id, picked) || picked < 0
         Return
     EndIf
     Int r = IntelEngine.ArcAdvance(id)
     Int change = Math.LogicalAnd(r, 16777215)
-    ; One line for them to react to: an effect brings its own (taken by the guard, paid), else the decision itself.
-    If Math.LogicalAnd(Math.RightShift(change, 16), 15) == 0
+    ; One line for them to react to: an effect brings its own (taken by the guard, paid), else the decision itself;
+    ; in a talk, the player's own line and what it brings them to, so that their next words are that.
+    If came != ""
+        Core().SendTaskNarration(who, "is told by " + Game.GetPlayer().GetDisplayName() + ": \"" + choice + "\" What comes of it: " + came, Game.GetPlayer())
+    ElseIf Math.LogicalAnd(Math.RightShift(change, 16), 15) == 0
         Core().SendTaskNarration(who, "hears the decision of " + Game.GetPlayer().GetDisplayName() + ": " + choice, Game.GetPlayer())
     EndIf
     If change != 0
