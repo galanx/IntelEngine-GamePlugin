@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.1 — in work (not released; branch `feat/title-stories`)
+
+**New**
+
+- **Stories that come with your titles** (a new setting under "Living world", **off unless you switch it on**). In the game you can lead the Companions, the College, the Thieves Guild and the Dark Brotherhood all at once, and nothing ever comes of it. With this on, once a guild's own questline is finished and has left you at its head, the town's next story may now and then come of that office:
+  - one of the guild's own brings you something its head has to decide, and would rather not decide themselves;
+  - with two offices, one guild asks you to use the other ("... proposing you to rob from the College");
+  - someone outside wants the weight of an office all Skyrim knows of (Harbinger, Arch-Mage) for a cause of their own;
+  - as Listener, a contract reaches you that you would rather not grant. Nobody dies in such a story: it is about what you do with the contract.
+
+  The ruling is the story: you decide as the office, the endings differ in what you ruled and who paid for it, and it becomes known (the people involved remember it; for an open office the town hears it; the Guild and the Brotherhood are never named in a rumor). Never two such stories close together, never for a guild whose questline is still running, and nobody pays the head of their own guild for a ruling. It costs no extra model calls: the town's next story is simply written about it. Off, nothing about your titles is read or sent, and everything is as in 4.0.5.
+
+**What was tested.** Every offline check passes (68). Played once on the small test setup (Skyrim SE 1.5.97) with a character made Arch-Mage by the console: a College teacher brought "The Warm Wall" (a warming spell the College sold that freezes a public passage) before the Arch-Mage, written by the model on its first attempt; two talks, a ledger, and the ruling in a window with three answers; the rumor "The Arch-Mage of the College of Winterhold ordered Kraldar's wall spell removed ..." went round Winterhold and four people remembered it; 0.29 ms of a frame at most, no error. With the setting off the same request said nothing of titles.
+
+**Not played:** the offer without a reward (added after that run); the mod's own pacing putting a guild's people first; a petition, a clash of two offices, a contract; the Companions, the Thieves Guild, the Dark Brotherhood; two such stories close together; a save and a load with one open; the setting's row in the MCM and on the dashboard; a real save with a finished questline; Skyrim 1.6, 1.7 and VR; another language.
+
 ## 4.0.5 — unreleased
 
 What players reported in the days after 4.0.4, and people who know you greeting you. The DLL, nine scripts, the dashboard, the language packs and the sample settings changed.

@@ -806,6 +806,8 @@ Function ArcDebugCosts(Actor who) Global Native
 Function ArcEarshot(Float units) Global Native
 ; The "Stories" switch: off, no new story of the town begins (ArcBridge::Pace); those open go on to their end.
 Function ArcStoriesOn(Bool on) Global Native
+; The setting "Stories that come with your titles" (4.1): off, nothing about a title is read, dealt or told.
+Function ArcTitleStories(Bool on) Global Native
 ; The story-type switches that are OFF, as bits: 1 ambush, 2 stalker, 4 rescue, 8 quest, 16 clear out enemies,
 ; 32 find an item. They hold inside a story of the town and for the engine's own quests too (ArcBridge.h).
 Function ArcStorySwitches(Int off) Global Native

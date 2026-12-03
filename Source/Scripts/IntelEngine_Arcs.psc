@@ -1602,6 +1602,8 @@ Function Watch()
         ; So do the switches for each kind of moment: what is switched off there is not in a story either.
         IntelEngine_StoryEngine story = Core().StoryEngine
         If story != None
+            ; And "Stories that come with your titles" (the DLL forgets it when the game is started anew).
+            IntelEngine.ArcTitleStories(story.LivingWorldTitleStories)
             Int off = 0
             If !story.TypeAmbushEnabled
                 off += 1

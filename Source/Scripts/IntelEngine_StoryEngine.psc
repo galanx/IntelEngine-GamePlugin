@@ -62,6 +62,9 @@ Float Property LivingWorldLifeDays = 7.0 Auto Hidden
 ; "Skipped time counts toward the pace". False: waiting, sleeping and fast travel do not bring the next moment sooner
 ; (the DLL counts time actually played as well); true: the game's clock alone counts.
 Bool Property LivingWorldSkippedTime = false Auto Hidden
+; "Stories that come with your titles" (4.1). False, as it is unless switched on: nothing about the guilds the player
+; leads is read or told. True: now and then the town's next story comes of an office (SKSE/src/Titles.h).
+Bool Property LivingWorldTitleStories = false Auto Hidden
 String Property ExcludedTypesConfig = "" Auto Hidden
 Bool Property AllowStuckTeleport = true Auto Hidden
 Int Property DangerZonePolicy = 1 Auto Hidden
@@ -938,6 +941,7 @@ Bool SeamApproved = false
 Function PushLivingWorldSettings()
     IntelEngine.SetLivingWorldSettings(LivingWorldLevel, LivingWorldInterruptions, LivingWorldQuestNpcs, LivingWorldPacing, \
         LivingWorldWaitDays, LivingWorldLifeDays, LivingWorldSkippedTime)
+    IntelEngine.ArcTitleStories(LivingWorldTitleStories)
 EndFunction
 
 Function SetLivingWorldSetting(String settingKey, Float value)
@@ -962,6 +966,8 @@ Function SetLivingWorldSetting(String settingKey, Float value)
         LivingWorldLifeDays = value
     ElseIf settingKey == "livingWorldSkippedTime"
         LivingWorldSkippedTime = value > 0.5
+    ElseIf settingKey == "livingWorldTitleStories"
+        LivingWorldTitleStories = value > 0.5
     EndIf
     PushLivingWorldSettings()
 EndFunction
