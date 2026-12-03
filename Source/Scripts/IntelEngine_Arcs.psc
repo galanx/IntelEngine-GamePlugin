@@ -1974,6 +1974,29 @@ Function OfferChoiceNow(Int id, Quest jq, Int node)
     If who == None
         Return
     EndIf
+    ; A talk the engine settled by its own reading (nothing said matched a prepared outcome, so the nearest was
+    ; named): no window. The person says what it comes to, and only then does it count, so that the journal never
+    ; tells what nobody said.
+    Int voiced = IntelEngine.ArcField(id, "voiceturn")
+    If voiced >= 0
+        String comes = IntelEngine.ArcText(id, "outcome" + voiced)
+        If comes != ""
+            Quests().WaitForSilence(who, 10.0)
+            Core().SendTaskNarration(who, "comes to the point with " + Game.GetPlayer().GetDisplayName() + " at last. What comes of their talk: " + comes, Game.GetPlayer())
+            Quests().WaitForTheirSay(who, 15.0)
+        EndIf
+        If IntelEngine.ArcField(id, "node") != node || IntelEngine.ArcField(id, "phase") != PHASE_OPEN
+            Return
+        EndIf
+        If !IntelEngine.ArcAnswer(id, voiced)
+            Return
+        EndIf
+        Int moved = Math.LogicalAnd(IntelEngine.ArcAdvance(id), 16777215)
+        If moved != 0
+            Settle(id, moved, jq)
+        EndIf
+        Return
+    EndIf
     Quests().WaitForSilence(who, 15.0)
     String o0 = IntelEngine.ArcText(id, "option0")
     String o1 = IntelEngine.ArcText(id, "option1")
