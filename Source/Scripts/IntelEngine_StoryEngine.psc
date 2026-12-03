@@ -2647,6 +2647,8 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
     StandingBy = None
     StorageUtil.UnsetFloatValue(npc, "Intel_WordAheadAt")
     StorageUtil.UnsetStringValue(npc, "Intel_WordAsked")
+    StorageUtil.UnsetIntValue(npc, "Intel_VisitStands")
+    StorageUtil.UnsetFloatValue(npc, "Intel_VisitStoodTalking")
     ActiveNarration = narration
     IsActive = true
     Core.DebugMsg("[diag:story-active] " + npc.GetDisplayName() + " at=" + Utility.GetCurrentRealTime())
@@ -3046,9 +3048,18 @@ Function FinishArrivalWithLinger(Actor arrivedNPC, ObjectReference lingerTarget)
     If lingerTarget != None && lingerTarget != Game.GetPlayer() as ObjectReference
         sandboxRef = lingerTarget
     EndIf
-    PO3_SKSEFunctions.SetLinkedRef(arrivedNPC, sandboxRef, Core.IntelEngine_TravelTarget)
-    ActorUtil.AddPackageOverride(arrivedNPC, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
-    arrivedNPC.EvaluatePackage()
+    ; Someone who came to speak with the player stands where they arrived for as long as the talk lasts (StandAt);
+    ; CheckStoryLingerCleanup lets them idle about once it is over. (Ranking the sandbox below SkyrimNet's talk
+    ; package, 30, was tried the same day: that package took a visitor from 242 units to 333 in mid-sentence.)
+    Bool stands = sandboxRef == arrivedNPC as ObjectReference && StandAt(arrivedNPC)
+    If stands
+        StorageUtil.SetIntValue(arrivedNPC, "Intel_VisitStands", 1)
+    Else
+        StorageUtil.UnsetIntValue(arrivedNPC, "Intel_VisitStands")
+        PO3_SKSEFunctions.SetLinkedRef(arrivedNPC, sandboxRef, Core.IntelEngine_TravelTarget)
+        ActorUtil.AddPackageOverride(arrivedNPC, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
+        arrivedNPC.EvaluatePackage()
+    EndIf
     ; Ensure building access: if NPC is inside an interior, unlock door + remove trespass
     Core.EnsureBuildingAccess(arrivedNPC)
     StartStoryLinger(arrivedNPC)
@@ -3144,6 +3155,25 @@ Function CheckStoryLingerCleanup()
             Float lingerStart = StorageUtil.GetFloatValue(npc, "Intel_StoryLingerStart", 0.0)
             Float elapsed = AccumulateLingerElapsed(npc, "Intel_StoryLingerStart", "Intel_StoryLingerElapsed")
             Bool timedOut = lingerStart > 0.0 && elapsed > LINGER_TIMEOUT_SECONDS
+            ; A visitor who stands where they arrived (StandAt) is at ease once the talk is over: nothing of theirs on
+            ; its way or being said, and nothing between them and the player for half a minute. Then the sandbox, as
+            ; a visit always had it. Out of the player's sight they are let go at once.
+            If StorageUtil.GetIntValue(npc, "Intel_VisitStands") == 1
+                Bool inTalk = IntelEngine.IsNPCSpeechPending(npc) || IntelEngine_Speech.LineOwedSeconds(npc) >= 0.0 || Core.IsTalkingWithPlayer(npc)
+                If inTalk
+                    StorageUtil.SetFloatValue(npc, "Intel_VisitStoodTalking", elapsed)
+                EndIf
+                Float sinceTalk = elapsed - StorageUtil.GetFloatValue(npc, "Intel_VisitStoodTalking", 0.0)
+                If !npc.Is3DLoaded() || (!inTalk && sinceTalk > 30.0)
+                    StorageUtil.UnsetIntValue(npc, "Intel_VisitStands")
+                    StorageUtil.UnsetFloatValue(npc, "Intel_VisitStoodTalking")
+                    PO3_SKSEFunctions.SetLinkedRef(npc, npc as ObjectReference, Core.IntelEngine_TravelTarget)
+                    ActorUtil.AddPackageOverride(npc, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
+                    ActorUtil.RemovePackageOverride(npc, Core.TravelPackage_Walk)
+                    npc.EvaluatePackage()
+                    Core.DebugMsg("Story: " + npc.GetDisplayName() + " is at ease: the talk is over")
+                EndIf
+            EndIf
             ; Pauses count at most 6 s above, so waiting/sleeping needs a game-time limit too.
             Float lingerGameStart = StorageUtil.GetFloatValue(npc, "Intel_StoryLingerGameStart", 0.0)
             Float lingerNowGame = Utility.GetCurrentGameTime()
@@ -3755,11 +3785,21 @@ Function CheckStoryNPCArrival()
     If StandingBy == storyNPC
         ; (A little farther than "near": the sandbox they stand by in lets them shift a step or two.)
         Bool stillBy = nearPlayer || (arrivalTarget == player && storyNPC.Is3DLoaded() && dist > 0.0 && dist <= 500.0 && Math.Abs(storyNPC.GetPositionZ() - player.GetPositionZ()) <= 150.0)
+        Bool theirTurn = false
         If stillBy
-            OnStoryNPCArrived()
-            return
+            ; Asked at every look whether the word is theirs now (WaitsTheirTurn keeps the time they have waited).
+            If WaitsTheirTurn(storyNPC, claimedGeneration, storyType)
+                return
+            EndIf
+            If !StillOwns(storyNPC, claimedGeneration, storyType)
+                return
+            EndIf
+            theirTurn = true
         EndIf
-        StandByOver(storyNPC)
+        ; The word is theirs: they step up to the player and speak from there, not from the spot they waited on (the
+        ; user, 2026-12-03, of Adrianne speaking from behind the guard, 340 units off: "She spoke from too far away").
+        ; Or the player moved on: they follow again.
+        StandByOver(storyNPC, theirTurn)
         If !StillOwns(storyNPC, claimedGeneration, storyType)
             return
         EndIf
@@ -7308,6 +7348,26 @@ Bool Function SaidAhead(Actor npc)
     Return spoke >= 0.0 && spoke <= age + 0.5
 EndFunction
 
+Bool Function StandAt(Actor npc)
+    {They stand on the spot they are on, looking at the player: their walk package, pointed at a marker of their own
+    set down at their feet. The sandbox that used to follow an arrival is the game's "idle around here": it walked a
+    visitor off to the nearest brazier or bench in the middle of what they had come to say, and they said the rest
+    from there (measured 2026-12-03: Idolaf's first word as he stopped at 200 units, the rest from 339; the user:
+    "She spoke from too far away"). False when no marker can be had: the caller falls back on the sandbox.}
+    ObjectReference spot = Core.PlaceMarkerOf(npc)
+    If npc == None || spot == None
+        Return false
+    EndIf
+    spot.MoveTo(npc)
+    PO3_SKSEFunctions.SetLinkedRef(npc, spot, Core.IntelEngine_TravelTarget)
+    ActorUtil.AddPackageOverride(npc, Core.TravelPackage_Walk, Core.PRIORITY_TRAVEL, 1)
+    ActorUtil.RemovePackageOverride(npc, Core.TravelPackage_Jog)
+    ActorUtil.RemovePackageOverride(npc, Core.SandboxNearPlayerPackage)
+    npc.EvaluatePackage()
+    npc.SetLookAt(Game.GetPlayer())
+    Return true
+EndFunction
+
 Function StandBy(Actor npc)
     {A visitor who has reached the player and may not speak yet (somebody else has the word, or the player is in a
     fight) stands where they are, looking at the player. Their travel package kept them walking at the player all
@@ -7316,9 +7376,11 @@ Function StandBy(Actor npc)
         Return
     EndIf
     StandingBy = npc
-    ; As at an arrival (FinishArrivalWithLinger): a sandbox around the spot they stand on, and the travel packages
-    ; off. Pointing the walk package at themselves did not hold them: Adrianne went on from 215 units to 44 and
-    ; stood in the player's face while a guard was speaking (played 2026-12-03).
+    ; A sandbox around the spot they stand on, and the travel packages off: while they wait they may idle a few
+    ; steps off (at a brazier, 340 units away, in the test), and they step up when the word is theirs (StandByOver).
+    ; What did not hold them, all played 2026-12-03: the walk package pointed at themselves (Adrianne went on from
+    ; 215 units to 44 and stood in the player's face); and the walk package pointed at a marker at their feet, which
+    ; holds an arrived visitor (StandAt) but had Idolaf pacing between 44 and 137 units while he waited.
     PO3_SKSEFunctions.SetLinkedRef(npc, npc as ObjectReference, Core.IntelEngine_TravelTarget)
     ActorUtil.AddPackageOverride(npc, Core.SandboxNearPlayerPackage, Core.PRIORITY_TRAVEL, 1)
     ActorUtil.RemovePackageOverride(npc, Core.TravelPackage_Walk)
@@ -7328,15 +7390,28 @@ Function StandBy(Actor npc)
     Core.DebugMsg("Story: " + npc.GetDisplayName() + " stands by at the player's side")
 EndFunction
 
-Function StandByOver(Actor npc)
-    {The player moved on while they stood by: they follow again.}
+Function StandByOver(Actor npc, Bool steppingUp = false)
+    {They walk again: up to the player because the word is theirs now (steppingUp), or after a player who moved on
+    while they stood by.}
     If npc == None || StandingBy != npc
         Return
     EndIf
     StandingBy = None
+    ; (Standing near for a while is not having arrived: they walk the last steps first.)
+    NearPlayerSince = -1.0
     ActorUtil.RemovePackageOverride(npc, Core.SandboxNearPlayerPackage)
     ReapplyTravelPackage(npc)
-    Core.DebugMsg("Story: " + npc.GetDisplayName() + " follows again (the player moved on)")
+    ; The arrival is watched closely again. That watch fires once, and it did when they first reached the player: left
+    ; to the three-second look alone they would be in the player's face before anyone noticed.
+    Int slot = Core.FindSlotByAgent(npc)
+    If slot >= 0 && !IsNPCToNPCType()
+        IntelEngine.ArmProximityArrival(slot, npc as ObjectReference, Game.GetPlayer() as ObjectReference, Self, "IntelEngine_StoryEngine", "OnProximityArrived")
+    EndIf
+    If steppingUp
+        Core.DebugMsg("Story: " + npc.GetDisplayName() + " steps up to the player: the word is theirs")
+    Else
+        Core.DebugMsg("Story: " + npc.GetDisplayName() + " follows again (the player moved on)")
+    EndIf
 EndFunction
 
 Actor TurnWaitNPC          ; the visitor standing by until somebody else's talk with the player is over
