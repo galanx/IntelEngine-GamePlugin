@@ -298,6 +298,12 @@ Function DebugTitle(Int lean)
     IntelEngine.ArcDebugTitle(lean)
 EndFunction
 
+Function DebugNewFace(Actor akWho)
+    {Test hook: the next story has a part for someone the player has not met, whatever was told lately. The player's
+    own reference (0x14): whoever is dealt; anyone else: that person, wherever they are.}
+    IntelEngine.ArcDebugNewFace(akWho)
+EndFunction
+
 Function DebugThanks(Int kind)
     {Test hook: the next story's asker thanks with a lesson in their craft (1) or goods of their trade (2), when they
     have one to give; a test's own tale too.}
@@ -2425,8 +2431,12 @@ EndFunction
 Function GiveThanks(Int id, Actor giver)
     {What the one who asked gives besides the gold (the DLL dealt it when the story was written: IntelEngine Rewards.h):
     a lesson in their craft, or goods of their trade from the game's own lists.}
-    Int kind = IntelEngine.ArcField(id, "reward")
-    Int what = IntelEngine.ArcField(id, "rewardwhat")
+    ThankWith(IntelEngine.ArcField(id, "reward"), IntelEngine.ArcField(id, "rewardwhat"), giver, "Arcs: #" + id)
+EndFunction
+
+Function ThankWith(Int kind, Int what, Actor giver, String tag)
+    {A lesson (kind 1: the skill's index + 1) or goods of a trade (kind 2: which), from the giver's hands. A story's
+    thanks and those of the mod's own quests (IntelEngine_Quests) are given here.}
     If kind <= 0 || what <= 0 || giver == None || giver.IsDead()
         Return
     EndIf
@@ -2437,7 +2447,7 @@ Function GiveThanks(Int id, Actor giver)
             Core().NotifyPlayer(giver.GetDisplayName() + " showed you something of their craft (" + learned + ").")
             Core().SendTaskNarration(giver, "took the time to show " + player.GetDisplayName() + " something of their craft, as thanks", player)
         EndIf
-        Core().DebugMsg("Arcs: #" + id + " " + giver.GetDisplayName() + " gives a lesson in " + SkillOf(what - 1) + " (" + learned + ")")
+        Core().DebugMsg(tag + " " + giver.GetDisplayName() + " gives a lesson in " + SkillOf(what - 1) + " (" + learned + ")")
     ElseIf kind == 2
         ; The game's own lists (Skyrim.esm): LItemPotionAll, LItemScroll50Skill, LItemJewelryAll, LItemArrowsAll,
         ; LItemFoodInnCommon, LItemGems, LItemPotionRestoreHealth.
@@ -2472,14 +2482,18 @@ Function GiveThanks(Int id, Actor giver)
             Core().NotifyPlayer(giver.GetDisplayName() + " gave you something of their trade.")
             Core().SendTaskNarration(giver, "gave " + player.GetDisplayName() + " something of their own trade, as thanks", player)
         EndIf
-        Core().DebugMsg("Arcs: #" + id + " " + giver.GetDisplayName() + " gives goods of their trade (" + what + ")")
+        Core().DebugMsg(tag + " " + giver.GetDisplayName() + " gives goods of their trade (" + what + ")")
     EndIf
 EndFunction
 
 Function GiveExperience(Int id)
     {What the player learned by living a story through (the DLL counts the steps they really did: "11=32;254=25", a
     skill's index and hundredths of a level; 254 is the skill they fight with).}
-    String told = IntelEngine.ArcText(id, "xp")
+    LearnFrom(IntelEngine.ArcText(id, "xp"), "Arcs: #" + id)
+EndFunction
+
+Function LearnFrom(String told, String tag)
+    {"11=32;254=25": a skill's index and hundredths of a level. A story's experience and that of the mod's own quests.}
     If told == ""
         Return
     EndIf
@@ -2508,7 +2522,7 @@ Function GiveExperience(Int id)
     If names != ""
         Core().NotifyPlayer("What you did taught you something: " + names + ".")
     EndIf
-    Core().DebugMsg("Arcs: #" + id + " experience: " + told + " -> " + names)
+    Core().DebugMsg(tag + " experience: " + told + " -> " + names)
 EndFunction
 
 Function GiveRemedy(Int id, Int site, Actor giver)

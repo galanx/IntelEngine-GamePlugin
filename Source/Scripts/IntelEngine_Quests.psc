@@ -1494,4 +1494,11 @@ Function Ended(Int id, Int ending, Quest jq)
     Else
         Core().SendTransientEvent(giver, player, giver.GetDisplayName() + " paid " + player.GetDisplayName() + " the " + gold + " gold promised.")
     EndIf
+    ; As a story pays (4.1): a giver with a craft or a trade adds a lesson or goods to the gold (the DLL deals it from
+    ; what they are; never for a venture, whose spoils are shared), and what was done teaches something.
+    IntelEngine_Arcs stories = Quest.GetQuest("IntelEngine_ArcKeeper") as IntelEngine_Arcs
+    If stories != None
+        stories.ThankWith(IntelEngine.QuestField(id, "reward"), IntelEngine.QuestField(id, "rewardwhat"), giver, "Quests: #" + id)
+        stories.LearnFrom(IntelEngine.QuestText(id, "xp"), "Quests: #" + id)
+    EndIf
 EndFunction

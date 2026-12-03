@@ -815,6 +815,9 @@ Function ArcThaneOf(Int holds) Global Native
 Function ArcDebugThanks(Int kind) Global Native
 ; Test hook: the next story comes of a title when the facts allow it (5 a Thane's matter, 1 a petition).
 Function ArcDebugTitle(Int lean) Global Native
+; Test hook: the next story has a part for someone the player has not met (the player's own reference = whoever is
+; dealt, anyone else = that person); none takes it back.
+Function ArcDebugNewFace(Actor akWho) Global Native
 ; The story-type switches that are OFF, as bits: 1 ambush, 2 stalker, 4 rescue, 8 quest, 16 clear out enemies,
 ; 32 find an item. They hold inside a story of the town and for the engine's own quests too (ArcBridge.h).
 Function ArcStorySwitches(Int off) Global Native
