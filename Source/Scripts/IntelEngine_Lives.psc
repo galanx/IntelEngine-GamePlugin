@@ -48,6 +48,9 @@ String Function LivesDebugKeepsake(Actor npc) Global Native
 ; What the greeting order out now is: 0 a greeting, 1 somebody who knows the player joins them at their table, 2
 ; somebody who does not (Greetings.h).
 Int Function LivesGreetingVisit() Global Native
+; SkyrimNet's GameMaster runs a scene in which it picks every speaker (its continuous mode): told at every look, and
+; nobody of this mod's speaks up to the player while it lasts.
+Function LivesSceneMode(Bool on) Global Native
 ; Test hooks: as if the player had last been in this person's presence `days` ago (0: never before) and they were
 ; `tie` to the player (0 known, 1 friend, 2 close, 3 companion, 4 child, 5 kin, 6 lover, 7 spouse, 8 affair; -1 as the
 ; game has it); as if the player had sat by themselves for ten minutes.
@@ -92,6 +95,7 @@ EndEvent
 
 Function Tick()
     CheckGreetingLinger()
+    LivesSceneMode(SkyrimNetApi.IsContinuousModeEnabled())
     IntelEngine.LivingWorldTrack()
     KeepInMemory()
     ; At most a few changes a tick; the DLL plans the next one when the last is done.
@@ -328,6 +332,18 @@ Function GreetFamiliar(Actor npc)
             EndWhile
         EndIf
     EndIf
+    If epoch != greetingEpoch
+        Return
+    EndIf
+
+    ; Not across somebody else's line (a cue of SkyrimNet's GameMaster to another, the inn's banter): they wait for a
+    ; breath, eight seconds at the most. SkyrimNet gives one speaker the floor at a time and drops a line that has not
+    ; had it within fifteen seconds; a line to the player in the meantime ends the greeting (LivesCanContinueGreeting).
+    Int breaths = 0
+    While breaths < 16 && IntelEngine_Speech.FloorBusy(npc) && epoch == greetingEpoch && LivesCanContinueGreeting(npc)
+        Utility.Wait(0.5)
+        breaths += 1
+    EndWhile
     If epoch != greetingEpoch
         Return
     EndIf
