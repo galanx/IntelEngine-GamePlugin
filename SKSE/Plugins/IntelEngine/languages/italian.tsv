@@ -189,6 +189,8 @@ label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it 
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Cattivo sangue: {1} sostiene che {2} ha barato ai dadi. {3} ti chiede di sistemare la cosa con {4}, in un modo o nell'altro. Ricompensa: {5} monete d'oro.
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1} ti chiede di scoprire chi ha ucciso {2} e di fare il nome del colpevole, prove alla mano. Ricompensa: {3} monete d'oro.
 label	{1} Reward: {2} gold.	{1} Ricompensa: {2} monete d'oro.
+label	{1} Reward: {2} gold and a lesson in their craft.	{1} Ricompensa: {2} monete d'oro e una lezione del suo mestiere.
+label	{1} Reward: {2} gold and something of their trade.	{1} Ricompensa: {2} monete d'oro e qualcosa della sua bottega.
 label	Settle it with {1} here and now, with your fists?	Sistemare la cosa con {1} qui e ora, a pugni?
 label	{1} stole {2}. What will you do with {3}?	{1} ha rubato {2}. Che cosa farai di {3}?
 label	How will you settle it between {1} and {2}?	Come sistemerai la cosa tra {1} e {2}?
@@ -224,6 +226,9 @@ label	{1} tells you about trouble near {2}.	{1} ti parla di guai nei pressi di {
 label	You gave {1} {2} gold.	Dai a {1} {2} monete d'oro.
 label	{1} gave you {2} (2).	{1} ti dà {2} (2).
 label	{1} gave you {2} gold.	{1} ti dà {2} monete d'oro.
+label	{1} showed you something of their craft ({2}).	{1} ti mostra qualcosa del suo mestiere ({2}).
+label	{1} gave you something of their trade.	{1} ti dà qualcosa della sua bottega.
+label	What you did taught you something: {1}.	Ciò che hai fatto ti ha insegnato qualcosa: {1}.
 label	You have two active stories. This offer will still be here later.	Hai già due storie in corso. Questa offerta ti aspetterà.
 label	{1} gave you {2}.	{1} ti dà {2}.
 label	Someone gave you {1}.	Qualcuno ti dà {1}.

@@ -808,6 +808,13 @@ Function ArcEarshot(Float units) Global Native
 Function ArcStoriesOn(Bool on) Global Native
 ; The setting "Stories that come with your titles" (4.1): off, nothing about a title is read, dealt or told.
 Function ArcTitleStories(Bool on) Global Native
+; The holds whose present jarl counts the player a Thane (a bit each: Eastmarch, Falkreath, Haafingar, Hjaalmarch,
+; the Pale, the Reach, the Rift, Whiterun, Winterhold), read by IntelEngine_Arcs.ThaneMask.
+Function ArcThaneOf(Int holds) Global Native
+; Test hook: the next story's asker thanks with a lesson (1) or goods (2) when they have one to give.
+Function ArcDebugThanks(Int kind) Global Native
+; Test hook: the next story comes of a title when the facts allow it (5 a Thane's matter, 1 a petition).
+Function ArcDebugTitle(Int lean) Global Native
 ; The story-type switches that are OFF, as bits: 1 ambush, 2 stalker, 4 rescue, 8 quest, 16 clear out enemies,
 ; 32 find an item. They hold inside a story of the town and for the engine's own quests too (ArcBridge.h).
 Function ArcStorySwitches(Int off) Global Native

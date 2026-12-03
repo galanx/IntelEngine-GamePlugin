@@ -189,6 +189,8 @@ label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it 
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Дурная кровь: {1} винит соперника в нечестной игре в кости. Обвиняемая сторона: {2}. {3} просит вас так или иначе уладить дело. Вторая сторона: {4}. Награда: {5} золотых.
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1} просит вас выяснить, кто убийца, и назвать его с доказательствами. Жертва: {2}. Награда: {3} золотых.
 label	{1} Reward: {2} gold.	{1} Награда: {2} золотых.
+label	{1} Reward: {2} gold and a lesson in their craft.	{1} Награда: {2} золотых и урок своего ремесла.
+label	{1} Reward: {2} gold and something of their trade.	{1} Награда: {2} золотых и кое-что из своего товара.
 label	Settle it with {1} here and now, with your fists?	Решить дело на кулаках здесь и сейчас? Противник: {1}.
 label	{1} stole {2}. What will you do with {3}?	Вор найден: {1}. Украдено: {2}. Как вы поступите?
 label	How will you settle it between {1} and {2}?	Как вы уладите дело? Стороны: {1} и {2}.
@@ -224,6 +226,9 @@ label	{1} tells you about trouble near {2}.	{1} рассказывает вам 
 label	You gave {1} {2} gold.	Вы отдаёте золото: {1} {2}.
 label	{1} gave you {2} (2).	{1} отдаёт вам: {2} (2).
 label	{1} gave you {2} gold.	{1} отдаёт вам золото: {2}.
+label	{1} showed you something of their craft ({2}).	{1} показывает вам кое-что из своего ремесла ({2}).
+label	{1} gave you something of their trade.	{1} отдаёт вам кое-что из своего товара.
+label	What you did taught you something: {1}.	Сделанное кое-чему вас научило: {1}.
 label	You have two active stories. This offer will still be here later.	У вас уже две начатые истории. Это предложение подождёт.
 label	{1} gave you {2}.	{1} отдаёт вам: {2}.
 label	Someone gave you {1}.	Кто-то отдаёт вам: {1}.

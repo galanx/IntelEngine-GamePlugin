@@ -54,12 +54,15 @@ label	Search the body	Search the body
 label	Something else	Something else
 label	Stand up	Stand up
 label	Story	Story
+label	What you did taught you something: {1}.	What you did taught you something: {1}.
 label	What you see	What you see
 label	You gave {1} {2} gold.	You gave {1} {2} gold.
 label	You have two active stories. This offer will still be here later.	You have two active stories. This offer will still be here later.
+label	{1} gave you something of their trade.	{1} gave you something of their trade.
 label	{1} gave you {2} (2).	{1} gave you {2} (2).
 label	{1} gave you {2} gold.	{1} gave you {2} gold.
 label	{1} gave you {2}.	{1} gave you {2}.
+label	{1} showed you something of their craft ({2}).	{1} showed you something of their craft ({2}).
 label	An assassin strikes at {1}!	An assassin strikes at {1}!
 label	Battle	Battle
 label	The field is yours, though none of your side is left standing to share it.	The field is yours, though none of your side is left standing to share it.

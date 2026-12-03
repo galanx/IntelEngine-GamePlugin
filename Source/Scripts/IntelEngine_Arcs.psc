@@ -282,6 +282,28 @@ Bool Function DebugHunt(Actor asker)
     Return ok
 EndFunction
 
+Function DebugSkill(String skill)
+    {Test hook: where the player stands in a skill, as the game counts it (level, experience toward the next).}
+    ActorValueInfo info = ActorValueInfo.GetActorValueInfoByName(skill)
+    If info == None
+        Core().DebugMsg("Arcs: skill " + skill + ": the game knows none by that name")
+        Return
+    EndIf
+    Int level = Game.GetPlayer().GetBaseActorValue(skill) as Int
+    Core().DebugMsg("Arcs: skill " + skill + ": level " + level + ", experience " + info.GetSkillExperience() + " of " + info.GetExperienceForLevel(level) + " (improve " + info.GetSkillImproveMult() + " x level^curve + " + info.GetSkillImproveOffset() + ")")
+EndFunction
+
+Function DebugTitle(Int lean)
+    {Test hook: the next story comes of a title when the facts allow it: 5 a Thane's matter, 1 a petition.}
+    IntelEngine.ArcDebugTitle(lean)
+EndFunction
+
+Function DebugThanks(Int kind)
+    {Test hook: the next story's asker thanks with a lesson in their craft (1) or goods of their trade (2), when they
+    have one to give; a test's own tale too.}
+    IntelEngine.ArcDebugThanks(kind)
+EndFunction
+
 Bool Function DebugTale(Actor asker)
     {Test hook (in-game tests): asks the dungeon master for a tale with this asker, as the director does; the offer
     comes once it is written (IntelEngine_ArcOffer). False when none can be asked for now.}
@@ -1590,6 +1612,62 @@ Function TellHearts()
     EndWhile
 EndFunction
 
+Bool Function ThaneIn(Int forImperial, Int forSons, Int holdLocation, Keyword owner)
+    {Whether the hold's present jarl counts the player a Thane. The game keeps it as the pardon a Thane is owed by a
+    jarl of each side (1 owed, 2 used; FavorJarlsMakeFriendsScript), and who holds the hold on the hold's location
+    (CWOwner: 1 the Empire, 2 the Stormcloaks). A hold that has changed hands has a jarl who never named the player.}
+    Location hold = Game.GetFormFromFile(holdLocation, "Skyrim.esm") as Location
+    Int side = 0
+    If hold != None && owner != None
+        side = hold.GetKeywordData(owner) as Int
+    EndIf
+    If side == 1
+        Return forImperial >= 1
+    ElseIf side == 2
+        Return forSons >= 1
+    EndIf
+    Return forImperial >= 1 || forSons >= 1
+EndFunction
+
+Int Function ThaneMask()
+    {A bit per hold whose Thane the player is, in the order IntelEngine.ArcThaneOf names. 0 when the game's own
+    bookkeeping is not to be had.}
+    FavorJarlsMakeFriendsScript jarls = Game.GetFormFromFile(0x00087E24, "Skyrim.esm") as FavorJarlsMakeFriendsScript
+    If jarls == None
+        Return 0
+    EndIf
+    Keyword owner = Game.GetFormFromFile(0x0002A456, "Skyrim.esm") as Keyword
+    Int holds = 0
+    If ThaneIn(jarls.EastmarchImpGetOutofJail, jarls.EastmarchSonsGetOutofJail, 0x0001676A, owner)
+        holds += 1
+    EndIf
+    If ThaneIn(jarls.FalkreathImpGetOutofJail, jarls.FalkreathSonsGetOutofJail, 0x0001676F, owner)
+        holds += 2
+    EndIf
+    If ThaneIn(jarls.HaafingarImpGetOutofJail, jarls.HaafingarSonsGetOutofJail, 0x00016770, owner)
+        holds += 4
+    EndIf
+    If ThaneIn(jarls.HjaalmarchImpGetOutofJail, jarls.HjaalmarchSonsGetOutofJail, 0x0001676E, owner)
+        holds += 8
+    EndIf
+    If ThaneIn(jarls.PaleImpGetOutofJail, jarls.PaleSonsGetOutofJail, 0x0001676D, owner)
+        holds += 16
+    EndIf
+    If ThaneIn(jarls.ReachImpGetOutofJail, jarls.ReachSonsGetOutofJail, 0x00016769, owner)
+        holds += 32
+    EndIf
+    If ThaneIn(jarls.RiftImpGetoutofJail, jarls.RiftSonsGetOutofJail, 0x0001676C, owner)
+        holds += 64
+    EndIf
+    If ThaneIn(jarls.WhiterunImpGetOutofJail, jarls.WhiterunSonsGetOutofJail, 0x00016772, owner)
+        holds += 128
+    EndIf
+    If ThaneIn(jarls.WinterholdImpGetOutofJail, jarls.WinterholdSonsGetOutofJail, 0x0001676B, owner)
+        holds += 256
+    EndIf
+    Return holds
+EndFunction
+
 Function Watch()
     TellHearts()
     ; How far speech carries is SkyrimNet's setting (and whisper mode changes it): told to the engine on the first look
@@ -1602,8 +1680,12 @@ Function Watch()
         ; So do the switches for each kind of moment: what is switched off there is not in a story either.
         IntelEngine_StoryEngine story = Core().StoryEngine
         If story != None
-            ; And "Stories that come with your titles" (the DLL forgets it when the game is started anew).
+            ; And "Stories that come with your titles" (the DLL forgets it when the game is started anew). Whose Thane
+            ; the player is, is read only with it on.
             IntelEngine.ArcTitleStories(story.LivingWorldTitleStories)
+            If story.LivingWorldTitleStories
+                IntelEngine.ArcThaneOf(ThaneMask())
+            EndIf
             Int off = 0
             If !story.TypeAmbushEnabled
                 off += 1
@@ -1858,6 +1940,8 @@ Function Ended(Int id, Int ending, Quest jq)
     If stage > 0
         jq.SetStage(stage)
     EndIf
+    ; What the player learned by doing it (nothing for a story turned down, left lying or lost: the DLL says).
+    GiveExperience(id)
     Core().DebugMsg("Arcs: #" + id + " ended " + ending)
 EndFunction
 
@@ -2035,6 +2119,7 @@ Function DoEffect(Int id, Int effect, Int role)
         Else
             Core().SendTaskNarration(target, "got it back, having already paid " + player.GetDisplayName() + " the " + gold + " gold promised", player)
         EndIf
+        GiveThanks(id, target)
     ElseIf effect == EFFECT_PLAYERPAYS && target != None
         ; A tale's own price, else the reward's worth (a feud bought off).
         Int price = IntelEngine.ArcField(id, "price")
@@ -2218,6 +2303,212 @@ Function PlaceClues(Int id)
         EndIf
         k += 1
     EndWhile
+EndFunction
+
+; ----------------------------------------------------------------------------------------------- thanks and experience
+
+String Function SkillOf(Int index)
+    {The game's own name of a skill (ActorValueInfo), by the DLL's index (Rewards.h, kSkills).}
+    If index == 0
+        Return "OneHanded"
+    ElseIf index == 1
+        Return "TwoHanded"
+    ElseIf index == 2
+        Return "Marksman"
+    ElseIf index == 3
+        Return "Block"
+    ElseIf index == 4
+        Return "Smithing"
+    ElseIf index == 5
+        Return "HeavyArmor"
+    ElseIf index == 6
+        Return "LightArmor"
+    ElseIf index == 7
+        Return "Pickpocket"
+    ElseIf index == 8
+        Return "Lockpicking"
+    ElseIf index == 9
+        Return "Sneak"
+    ElseIf index == 10
+        Return "Alchemy"
+    ElseIf index == 11
+        Return "Speechcraft"
+    ElseIf index == 12
+        Return "Alteration"
+    ElseIf index == 13
+        Return "Conjuration"
+    ElseIf index == 14
+        Return "Destruction"
+    ElseIf index == 15
+        Return "Illusion"
+    ElseIf index == 16
+        Return "Restoration"
+    ElseIf index == 17
+        Return "Enchanting"
+    EndIf
+    Return ""
+EndFunction
+
+String Function FightingSkill()
+    {The skill the player fights with right now: by what is in their right hand (a blade, a great weapon, a bow, a
+    spell's school), else the best of the fighting skills.}
+    Actor player = Game.GetPlayer()
+    Int held = player.GetEquippedItemType(1)
+    If held >= 1 && held <= 4
+        Return "OneHanded"
+    ElseIf held == 5 || held == 6
+        Return "TwoHanded"
+    ElseIf held == 7 || held == 12
+        Return "Marksman"
+    ElseIf held == 9
+        Spell cast = player.GetEquippedSpell(1)
+        If cast != None && cast.GetNumEffects() > 0
+            String school = cast.GetNthEffectMagicEffect(0).GetAssociatedSkill()
+            If school == "Destruction" || school == "Conjuration" || school == "Illusion" || school == "Alteration" || school == "Restoration"
+                Return school
+            EndIf
+        EndIf
+    EndIf
+    String best = "OneHanded"
+    Float most = player.GetBaseActorValue("OneHanded")
+    If player.GetBaseActorValue("TwoHanded") > most
+        best = "TwoHanded"
+        most = player.GetBaseActorValue("TwoHanded")
+    EndIf
+    If player.GetBaseActorValue("Marksman") > most
+        best = "Marksman"
+        most = player.GetBaseActorValue("Marksman")
+    EndIf
+    If player.GetBaseActorValue("Destruction") > most
+        best = "Destruction"
+        most = player.GetBaseActorValue("Destruction")
+    EndIf
+    If player.GetBaseActorValue("Conjuration") > most
+        best = "Conjuration"
+    EndIf
+    Return best
+EndFunction
+
+String Function Learn(String skill, Float part)
+    {The player gains this part of what the skill's next level takes, as the game itself counts experience (a level
+    gained shows as it always does). Returns the skill's name as the game shows it, "" when nothing was given.}
+    If skill == "" || part <= 0.0
+        Return ""
+    EndIf
+    ActorValueInfo info = ActorValueInfo.GetActorValueInfoByName(skill)
+    If info == None || !info.IsSkill()
+        Return ""
+    EndIf
+    Int level = Game.GetPlayer().GetBaseActorValue(skill) as Int
+    If level >= 100
+        Return ""   ; nothing left to learn there
+    EndIf
+    Float needed = info.GetExperienceForLevel(level)
+    If needed <= 0.0
+        Return ""
+    EndIf
+    ; The game takes what it is handed as so much use of the skill: times the skill's own use factor, plus its offset
+    ; (Speech 0.36: half a level handed over plainly arrived as less than a fifth of one, measured 2026-12-03). So
+    ; the part of a level wanted is turned back into use.
+    Float give = needed * part
+    Float factor = info.GetSkillUseMult()
+    If factor > 0.0
+        give = (give - info.GetSkillOffsetMult()) / factor
+    EndIf
+    If give <= 0.0
+        Return ""
+    EndIf
+    info.AddSkillExperience(give)
+    Return info.GetName()
+EndFunction
+
+Function GiveThanks(Int id, Actor giver)
+    {What the one who asked gives besides the gold (the DLL dealt it when the story was written: IntelEngine Rewards.h):
+    a lesson in their craft, or goods of their trade from the game's own lists.}
+    Int kind = IntelEngine.ArcField(id, "reward")
+    Int what = IntelEngine.ArcField(id, "rewardwhat")
+    If kind <= 0 || what <= 0 || giver == None || giver.IsDead()
+        Return
+    EndIf
+    Actor player = Game.GetPlayer()
+    If kind == 1
+        String learned = Learn(SkillOf(what - 1), 0.5)
+        If learned != ""
+            Core().NotifyPlayer(giver.GetDisplayName() + " showed you something of their craft (" + learned + ").")
+            Core().SendTaskNarration(giver, "took the time to show " + player.GetDisplayName() + " something of their craft, as thanks", player)
+        EndIf
+        Core().DebugMsg("Arcs: #" + id + " " + giver.GetDisplayName() + " gives a lesson in " + SkillOf(what - 1) + " (" + learned + ")")
+    ElseIf kind == 2
+        ; The game's own lists (Skyrim.esm): LItemPotionAll, LItemScroll50Skill, LItemJewelryAll, LItemArrowsAll,
+        ; LItemFoodInnCommon, LItemGems, LItemPotionRestoreHealth.
+        Int list = 0
+        Int count = 1
+        If what == 1
+            list = 0x000E3E99
+            count = 2
+        ElseIf what == 2
+            list = 0x000A44C9
+            count = 2
+        ElseIf what == 3
+            list = 0x000876A5
+        ElseIf what == 4
+            list = 0x00068839
+            count = 3
+        ElseIf what == 5
+            list = 0x00098E5F
+            count = 3
+        ElseIf what == 6
+            list = 0x00068525
+        ElseIf what == 7
+            list = 0x0003A16A
+            count = 2
+        EndIf
+        Form goods = None
+        If list != 0
+            goods = Game.GetFormFromFile(list, "Skyrim.esm")
+        EndIf
+        If goods != None
+            player.AddItem(goods, count, false)
+            Core().NotifyPlayer(giver.GetDisplayName() + " gave you something of their trade.")
+            Core().SendTaskNarration(giver, "gave " + player.GetDisplayName() + " something of their own trade, as thanks", player)
+        EndIf
+        Core().DebugMsg("Arcs: #" + id + " " + giver.GetDisplayName() + " gives goods of their trade (" + what + ")")
+    EndIf
+EndFunction
+
+Function GiveExperience(Int id)
+    {What the player learned by living a story through (the DLL counts the steps they really did: "11=32;254=25", a
+    skill's index and hundredths of a level; 254 is the skill they fight with).}
+    String told = IntelEngine.ArcText(id, "xp")
+    If told == ""
+        Return
+    EndIf
+    String[] shares = StringUtil.Split(told, ";")
+    String names = ""
+    Int i = 0
+    While i < shares.Length
+        String[] pair = StringUtil.Split(shares[i], "=")
+        If pair.Length == 2
+            Int index = pair[0] as Int
+            String skill = SkillOf(index)
+            If index == 254
+                skill = FightingSkill()
+            EndIf
+            Float part = (pair[1] as Int) as Float
+            String learned = Learn(skill, part / 100.0)
+            If learned != ""
+                If names != ""
+                    names += ", "
+                EndIf
+                names += learned
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    If names != ""
+        Core().NotifyPlayer("What you did taught you something: " + names + ".")
+    EndIf
+    Core().DebugMsg("Arcs: #" + id + " experience: " + told + " -> " + names)
 EndFunction
 
 Function GiveRemedy(Int id, Int site, Actor giver)

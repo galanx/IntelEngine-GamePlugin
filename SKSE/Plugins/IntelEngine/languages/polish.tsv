@@ -188,6 +188,8 @@ label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it 
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Zła krew: {1} twierdzi, że w kościach doszło do oszustwa. Kogo obwinia: {2}. {3} prosi o załatwienie sprawy, tak czy inaczej. Druga strona: {4}. Nagroda: {5} szt. złota.
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1} prosi o ustalenie, kto zabił, i wskazanie winnego z dowodem. Ofiara: {2}. Nagroda: {3} szt. złota.
 label	{1} Reward: {2} gold.	{1} Nagroda: {2} szt. złota.
+label	{1} Reward: {2} gold and a lesson in their craft.	{1} Nagroda: {2} szt. złota i lekcja własnego rzemiosła.
+label	{1} Reward: {2} gold and something of their trade.	{1} Nagroda: {2} szt. złota i coś z własnego kramu.
 label	Settle it with {1} here and now, with your fists?	Załatwić to na pięści, tu i teraz? Przeciwnik: {1}.
 label	{1} stole {2}. What will you do with {3}?	Złodziej to {1}. Skradziono: {2}. Co zrobisz?
 label	How will you settle it between {1} and {2}?	Jak załatwisz tę sprawę? Strony: {1} i {2}.
@@ -223,6 +225,9 @@ label	{1} tells you about trouble near {2}.	{1} opowiada ci o kłopotach w pobli
 label	You gave {1} {2} gold.	Oddajesz złoto: {1} {2}.
 label	{1} gave you {2} (2).	{1} daje ci: {2} (2).
 label	{1} gave you {2} gold.	{1} daje ci złoto: {2}.
+label	{1} showed you something of their craft ({2}).	{1} pokazuje ci coś ze swojego rzemiosła ({2}).
+label	{1} gave you something of their trade.	{1} daje ci coś ze swojego kramu.
+label	What you did taught you something: {1}.	To doświadczenie czegoś cię nauczyło: {1}.
 label	You have two active stories. This offer will still be here later.	Masz już dwie otwarte historie. Ta oferta poczeka.
 label	{1} gave you {2}.	{1} daje ci: {2}.
 label	Someone gave you {1}.	Ktoś daje ci: {1}.
