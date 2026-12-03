@@ -187,6 +187,9 @@ ObjectReference Function GetDoorDestinationRef(ObjectReference akDoor) Global Na
 
 ; Check if a door leads to exterior
 Bool Function IsDoorExterior(ObjectReference akDoor) Global Native
+; Where someone who has just come through this door stands, as an offset from the door (aiAxis 0 = x, 1 = y, 2 = z).
+; 0 when it is not known: the door's own place is then all there is.
+Float Function DoorLandingOffset(ObjectReference akDoor, Int aiAxis) Global Native
 
 ; Check if a door leads up (destination Z > current Z)
 Bool Function IsDoorUpward(ObjectReference akDoor) Global Native
@@ -465,6 +468,10 @@ Bool Function HasNearbyDungeonEntrance(ObjectReference akQuestLocation) Global N
 ; Check if the player is in their own home (LocTypePlayerHouse keyword).
 ; Used by Story Engine for knocking prompt.
 Bool Function IsPlayerInOwnHome() Global Native
+
+; Whether this visitor stops at the player's front door and knocks: the player is indoors in a home of their own, the
+; visitor is not inside it and is not of the household (the party, a spouse, a housecarl, someone who sleeps there).
+Bool Function KnocksAtPlayersDoor(Actor akVisitor) Global Native
 
 ; Get the exterior-side door reference for the player's current home.
 ; Returns the door outside the home for MoveTo teleport targets.

@@ -2597,7 +2597,7 @@ Bool Function PlaceForUnseenArrival(Actor npc, ObjectReference dest)
         If wayIn == None
             Return false
         EndIf
-        npc.MoveTo(wayIn)
+        SetAtDoor(npc, wayIn)
         DebugMsg(npc.GetDisplayName() + " placed at the door of the player's cell to walk in")
         Return true
     EndIf
@@ -2974,7 +2974,7 @@ Function TeleportBehindPlayer(Actor npc, Float distance = 2000.0)
     If distance > 500.0 && player.IsInInterior()
         ObjectReference wayIn = WayIntoPlayerCell()
         If wayIn != None
-            npc.MoveTo(wayIn)
+            SetAtDoor(npc, wayIn)
             DebugMsg(npc.GetDisplayName() + " placed at a door of the player's cell (indoors, instead of " + distance + " units behind)")
             Return
         EndIf
@@ -2983,6 +2983,13 @@ Function TeleportBehindPlayer(Actor npc, Float distance = 2000.0)
     Float[] offset = IntelEngine.GetOffsetBehind(player, distance)
     npc.MoveTo(player, offset[0], offset[1], 0.0, false)
     DebugMsg(npc.GetDisplayName() + " teleported behind player at " + distance + " units")
+EndFunction
+
+Function SetAtDoor(Actor npc, ObjectReference wayIn)
+    {At a door of an interior as if they had just come in through it: on the spot where the door sets down those who
+    come through. The door itself can stand in the wall, beyond the floor, and whoever was put on it dropped through
+    the world (Commander Caius on Breezehome's front door, 2026-12-03).}
+    npc.MoveTo(wayIn, IntelEngine.DoorLandingOffset(wayIn, 0), IntelEngine.DoorLandingOffset(wayIn, 1), IntelEngine.DoorLandingOffset(wayIn, 2))
 EndFunction
 
 ObjectReference Function WayIntoPlayerCell()
@@ -4341,6 +4348,18 @@ EndFunction
 ; =============================================================================
 ; DIRECTOR MODE: Story Dispatch
 ; =============================================================================
+Function SayNotSent(Actor npc)
+    {An order from the dashboard to send someone to the player did not go out: said on screen, with the reason. (Not
+    when they were turned away at the player's own door: that was the player's answer.)}
+    String why = StoryEngine.LastDispatchRefusal()
+    If why == "agent"
+        NotifyPlayer(npc.GetDisplayName() + " cannot be sent now: a driver or ferryman, or held by a scene or a quest.")
+    ElseIf why == "slots"
+        NotifyPlayer(npc.GetDisplayName() + " cannot be sent now: no free task slot.")
+    EndIf
+    DebugMsg("Director: " + npc.GetDisplayName() + " did not set out (" + why + ")")
+EndFunction
+
 String Function UntagName(String name)
     Int tagAt = StringUtil.Find(name, " [")
     If tagAt > 0
@@ -4559,16 +4578,26 @@ Event OnDashboardDispatchStory(String eventName, String strArg, Float numArg, Fo
     ; Route through StoryEngine's actual type handlers (identical to automatic dispatch)
     ; Director skips cooldown/MCM checks intentionally — it's a manual DM override
     Int g = StoryEngine.DispatchGeneration
-    ; 4.0: a moment the player gets all the same, counted for the living world's pacing and rotation
-    IntelEngine.LivingWorldMomentDispatched(npc, storyType)
+    ; 4.0: a moment the player gets all the same, counted for the living world's pacing and rotation. Someone sent
+    ; straight to the player (seek_player, informant) is counted once they have really set out: the order was counted
+    ; before it was tried, and when it did not go out it had cost the pacing a moment and said nothing on screen.
+    If storyType != "seek_player" && storyType != "informant"
+        IntelEngine.LivingWorldMomentDispatched(npc, storyType)
+    EndIf
     If storyType == "seek_player"
         String seekFact = narration
         If StringUtil.Find(narration, Game.GetPlayer().GetDisplayName()) < 0
             seekFact = "set out to find " + Game.GetPlayer().GetDisplayName() + " -- " + narration
         EndIf
-        InjectFact(npc, seekFact)
         StoryEngine.ActiveStoryType = storyType
-        StoryEngine.DispatchToTarget(npc, Game.GetPlayer(), narration, "story", "Director")
+        If StoryEngine.DispatchToTarget(npc, Game.GetPlayer(), narration, "story", "Director")
+            ; What they know of it is theirs once they have set out: it was told them before the order was tried,
+            ; and a carriage driver who was never sent "had set out to find" the player.
+            InjectFact(npc, seekFact)
+            IntelEngine.LivingWorldMomentDispatched(npc, storyType)
+        Else
+            SayNotSent(npc)
+        EndIf
 
     ElseIf storyType == "informant"
         String fSubject = StoryEngine.ExtractJsonField(response, "subject")
@@ -4579,12 +4608,18 @@ Event OnDashboardDispatchStory(String eventName, String strArg, Float numArg, Fo
                 fSender = InformantLead(npc.GetDisplayName(), fRumor, true)
             EndIf
             fRumor = InformantLead(npc.GetDisplayName(), fRumor, false)
-            InjectFact(npc, FormatInformantFact(fSubject, fRumor, fSender, npc.GetDisplayName()))
             narration = InformantNarration(npc.GetDisplayName(), Game.GetPlayer().GetDisplayName(), fSender, fRumor)
         EndIf
         StoryEngine.ActiveStoryType = "informant"
         SetInformantTopic(npc, fSubject)
-        StoryEngine.DispatchToTarget(npc, Game.GetPlayer(), narration, "story", "Director")
+        If StoryEngine.DispatchToTarget(npc, Game.GetPlayer(), narration, "story", "Director")
+            If fSubject != "" && fRumor != ""
+                InjectFact(npc, FormatInformantFact(fSubject, fRumor, fSender, npc.GetDisplayName()))
+            EndIf
+            IntelEngine.LivingWorldMomentDispatched(npc, storyType)
+        Else
+            SayNotSent(npc)
+        EndIf
 
     ElseIf storyType == "ambush" || storyType == "stalker"
         StoryEngine.HandleAmbushStalkerDispatch(npc, narration, response, storyType, "Director")

@@ -294,6 +294,7 @@ Int Property QUEST_OBJECTIVE_ID = 0 AutoReadOnly
 Function StartScheduler()
     ; 4.0: the player arriving somewhere that suits a moment (a town, an inn, home, out of a dungeon, waking up)
     RegisterForModEvent("IntelEngine_Seam", "OnLivingWorldSeam")
+    RegisterForModEvent("IntelEngine_DoorKnock", "OnDoorKnock")
     PushLivingWorldSettings()
     ; StoryEngine asks for the shared game-time timer for Story, NPC and Politics (Core.RequestGameTimeTick
     ; keeps the soonest of its, Schedule's and Battle's requests). Always register the timer even if Story DM is disabled — other systems may be active.
@@ -2543,8 +2544,17 @@ EndFunction
 ; DISPATCH (unified -- handles both player-targeted and NPC-targeted)
 ; =============================================================================
 
+String _dispatchRefusal = ""
+
+String Function LastDispatchRefusal()
+    {Why the last DispatchToTarget did not go out: "agent" (a driver or ferryman, or held by a scene or a quest),
+    "slots" (no free task slot), "door" (not let in at the player's door: the player's own answer); "" when it went.}
+    Return _dispatchRefusal
+EndFunction
+
 Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String slotTaskType, String taskOrigin = "Story engine")
     Actor player = Game.GetPlayer()
+    _dispatchRefusal = ""
     ; The people of the game's carriages and ferries, and anyone a scene or the player's own quest holds right now,
     ; are never sent anywhere. The dialogue actions had this rule; the dungeon master's dispatches did not, and a cart
     ; driver sent to the player stood beside his cart with a walk package nobody could take off.
@@ -2552,45 +2562,37 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
         If npc != None
             Core.DebugMsg("Story: " + npc.GetDisplayName() + " is not sent anywhere (a driver or ferryman, or held by a scene or a quest)")
         EndIf
+        _dispatchRefusal = "agent"
         return false
     EndIf
 
     ; === Player home knocking prompt ===
-    If target == player && !IsNPCToNPCType() && IntelEngine.IsPlayerInOwnHome()
+    ; Not for someone who is in the house already (a guest: they were announced as knocking and then moved out to the
+    ; front door from the room the player was standing in), and not for one of the household (a spouse, a housecarl,
+    ; a follower): IntelEngine.KnocksAtPlayersDoor.
+    Bool letIn = false
+    If target == player && !IsNPCToNPCType() && IntelEngine.KnocksAtPlayersDoor(npc)
         ObjectReference exteriorDoor = IntelEngine.GetPlayerHomeExteriorDoor()
-        ; Not for someone who is in the house already (a spouse, a housecarl, a guest): they were announced
-        ; as knocking and then moved out to the front door from the room the player was standing in.
-        If exteriorDoor != None && npc.GetParentCell() != player.GetParentCell()
-            String npcName = npc.GetDisplayName()
-            String playerName = player.GetDisplayName()
-
+        If exteriorDoor != None
             ; NPC stays at their origin (unloaded/far away) — player never sees them.
             ; The prompt fires before MoveTo, slot allocation, or package application.
-            String knockResult = Core.ShowChoice(npcName, "At the door", npcName + " is knocking at your door.", \
-                "Let them in", "Send them away", "Ignore", 30.0)
+            String knockResult = AskAtTheDoor(npc)
 
+            npc.MoveTo(exteriorDoor, 0.0, 0.0, 0.0, false)
             If knockResult == "Let them in"
                 ; Unlock player's home door for NPC entry (player cell, not NPC's home)
                 Cell playerCell = player.GetParentCell()
                 If playerCell != None
                     IntelEngine.SetHomeDoorAccessForCell(playerCell.GetFormID(), true)
                 EndIf
-                npc.MoveTo(exteriorDoor, 0.0, 0.0, 0.0, false)
+                letIn = true
                 ; Fall through to normal dispatch below
-            ElseIf knockResult == "Send them away"
-                npc.MoveTo(exteriorDoor, 0.0, 0.0, 0.0, false)
-                Core.InjectFact(npc, "went to visit " + playerName + " at home but was turned away at the door")
-                Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door but was told to go away")
+            Else ; "Send them away", "Ignore" or "TIMED_OUT"
+                TurnedFromTheDoor(npc, player, knockResult == "Send them away")
+                _dispatchRefusal = "door"
                 ActiveStoryType = ""
                 ; They stand at the door with no task behind them. One with a routine walks back on their own;
                 ; one without (sandbox-only AI) stayed on the doorstep for good: those are sent home.
-                Core.ReleaseLinger(npc)
-                return false
-            Else ; "Ignore" or "TIMED_OUT"
-                npc.MoveTo(exteriorDoor, 0.0, 0.0, 0.0, false)
-                Core.InjectFact(npc, "went to visit " + playerName + " at home but nobody answered the door")
-                Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door but got no answer")
-                ActiveStoryType = ""
                 Core.ReleaseLinger(npc)
                 return false
             EndIf
@@ -2600,6 +2602,7 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
     Int slot = Core.ClaimFreeAgentSlot()
     If slot < 0
         Debug.Trace("[IntelEngine] StoryEngine: No free slots for dispatch")
+        _dispatchRefusal = "slots"
         ; For NPC targets, log event (facts already injected by caller)
         If target != player
             AddRecentStoryEvent(ActiveStoryType + ": " + BuildInteractionSummary(npc, narration, target))
@@ -2620,6 +2623,14 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
     ActiveStoryNPC = npc
     DispatchGeneration += 1
     Int claimedGeneration = DispatchGeneration
+    ; Asked at the door once: the house is open to them for this visit (HeldAtPlayersDoor).
+    DoorNPC = None
+    DoorPhase = 0
+    DoorAsking = false
+    If letIn
+        DoorNPC = npc
+        DoorPhase = 3
+    EndIf
     ArrivalHandling = false
     NearPlayerSince = -1.0
     LastStretchSince = -1.0
@@ -3440,6 +3451,11 @@ Function CheckStoryNPCArrival()
 
     ; === Not in front of the people the story is about ===
     If arrivalTarget == player && HeldBackByCompany(storyNPC, claimedGeneration, storyType)
+        return
+    EndIf
+
+    ; === Nobody walks into the player's home unasked ===
+    If arrivalTarget == player && HeldAtPlayersDoor(storyNPC, player, claimedGeneration, storyType)
         return
     EndIf
 
@@ -6731,13 +6747,18 @@ Bool Function ShouldAbortForDangerZone(Actor npc, Actor player, String storyType
     return false
 EndFunction
 
+Bool Function HomeSettingKeepsOut(Actor npc)
+    {The setting "NPCs sent into your home": is this one of those it keeps out?}
+    return PlayerHomePolicy == 3 || \
+       (PlayerHomePolicy == 2 && !IntelEngine.IsPotentialFollower(npc)) || \
+       (PlayerHomePolicy == 1 && IntelEngine.IsCivilianClass(npc))
+EndFunction
+
 Bool Function ShouldAbortForPlayerHome(Actor npc, Actor player, String storyType, String logSuffix, Int claimedGeneration)
     If !IntelEngine.IsPlayerInOwnHome()
         return false
     EndIf
-    If PlayerHomePolicy == 3 || \
-       (PlayerHomePolicy == 2 && !IntelEngine.IsPotentialFollower(npc)) || \
-       (PlayerHomePolicy == 1 && IntelEngine.IsCivilianClass(npc))
+    If HomeSettingKeepsOut(npc)
         Core.DebugMsg("Story: aborting " + storyType + " for " + npc.GetDisplayName() + " -- player home policy" + logSuffix)
         Core.SendTaskNarration(npc, "decided not to bother " + player.GetDisplayName() + " at home and turned back", player)
         If StillOwns(npc, claimedGeneration, storyType)
@@ -6956,6 +6977,186 @@ Bool Function LetsItBe(Actor npc)
     DeferStory(npc, DispatchGeneration, ActiveStoryType)
     Return true
 EndFunction
+
+; ---------------------------------------------------------------------------------------------- at the player's door
+; Nobody walks into the player's home unasked. Whoever sets out while the player is at home knocks before they are
+; seen at all (DispatchToTarget). Whoever was on the way already when the player went home used to follow them in
+; through the front door: Commander Caius, a stranger with a request, came into Breezehome twenty seconds behind the
+; player ("just barged into Breezehome without knocking while I was there", 2026-12-03). They go to the door instead
+; and knock, and the player says whether they come in.
+
+Actor DoorNPC               ; the visitor this is about
+Int DoorPhase = 0           ; 0 nothing, 1 on the way to the door, 2 knocking (the choice is open), 3 let in
+Float DoorSince = 0.0       ; real seconds: since when they have been on the way to the door, or knocking
+Float DoorWalk = 0.0        ; real seconds the way to the door is given
+Bool DoorAsking = false     ; the choice is open, or waits its turn behind another window (OnDoorKnock)
+
+String Function AskAtTheDoor(Actor npc)
+    {This visitor stands at the door of the home the player is in: whether they come in is the player's word. Returns
+    "Let them in", "Send them away", "Ignore" or "TIMED_OUT".}
+    String npcName = npc.GetDisplayName()
+    Return Core.ShowChoice(npcName, "At the door", npcName + " is knocking at your door.", \
+        "Let them in", "Send them away", "Ignore", 30.0)
+EndFunction
+
+Function TurnedFromTheDoor(Actor npc, Actor player, Bool sentAway)
+    {What a visitor who was not let in knows afterwards: told to go, or nobody answered.}
+    String npcName = npc.GetDisplayName()
+    String playerName = player.GetDisplayName()
+    If sentAway
+        Core.InjectFact(npc, "went to visit " + playerName + " at home but was turned away at the door")
+        Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door but was told to go away")
+    Else
+        Core.InjectFact(npc, "went to visit " + playerName + " at home but nobody answered the door")
+        Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door but got no answer")
+    EndIf
+EndFunction
+
+Bool Function HeldAtPlayersDoor(Actor npc, Actor player, Int claimedGeneration, String storyType)
+    {True while this visitor, on the way to the player with something to say, stays outside the player's home: on the
+    way to its front door, or knocking there. Asked at every look of the arrival monitor, before anything that would
+    bring them nearer or set them down beside the player.}
+    If npc == None || !(storyType == "seek_player" || storyType == "informant" || storyType == "quest" || storyType == "message")
+        Return false
+    EndIf
+    If DoorNPC != npc
+        DoorNPC = None
+        DoorPhase = 0
+    EndIf
+    If DoorPhase == 3
+        Return false   ; let in: the house is open to them for this visit
+    EndIf
+    Float now = Utility.GetCurrentRealTime()
+    If DoorPhase == 2
+        ; The choice is open, or its event is on the way. (Not after a restart of the game or five minutes: that
+        ; choice is gone, and they knock again. A choice waits a minute behind a menu, two behind another window,
+        ; and stays up for half a minute.)
+        Bool fresh = now >= DoorSince && now - DoorSince < 300.0
+        If fresh && (DoorAsking || now - DoorSince < 20.0)
+            Return true
+        EndIf
+        DoorAsking = false
+        DoorPhase = 1
+        DoorSince = now
+        DoorWalk = 0.0
+    EndIf
+    If !IntelEngine.KnocksAtPlayersDoor(npc)
+        If DoorPhase == 1
+            ; The player came out of the house while they were on the way to its door: they go to the player again.
+            DoorNPC = None
+            DoorPhase = 0
+            Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " need not knock after all (the player is no longer indoors at home)")
+            ReapplyTravelPackage(npc)
+        EndIf
+        Return false
+    EndIf
+    ObjectReference frontDoor = IntelEngine.GetPlayerHomeExteriorDoor()
+    If frontDoor == None || HomeSettingKeepsOut(npc)
+        ; A home with no door to the outside: as before. One the setting "NPCs sent into your home" keeps out does
+        ; not knock either: they turn back (ShouldAbortForPlayerHome, further down the same look).
+        If DoorPhase == 1
+            DoorNPC = None
+            DoorPhase = 0
+            ReapplyTravelPackage(npc)
+        EndIf
+        Return false
+    EndIf
+    If DoorPhase == 0
+        ; The way to the door at a walk. Outside the house nothing is in the player's view, and an NPC whose place is
+        ; not loaded is only roughly where the game says: the time is what counts, not the steps. Where the game
+        ; cannot say how far off they are, it is as far as the nearest they had come to the player, who went in by
+        ; that door.
+        Float way = StorageUtil.GetFloatValue(npc, "Intel_WalkStartDist", 3000.0)
+        If !npc.IsInInterior() && npc.GetWorldSpace() != None && npc.GetWorldSpace() == frontDoor.GetWorldSpace()
+            way = npc.GetDistance(frontDoor)
+        EndIf
+        DoorNPC = npc
+        DoorPhase = 1
+        DoorSince = now
+        DoorWalk = way / 90.0
+        If DoorWalk < 4.0
+            DoorWalk = 4.0
+        ElseIf DoorWalk > 40.0
+            DoorWalk = 40.0
+        EndIf
+        NearPlayerSince = -1.0
+        PO3_SKSEFunctions.SetLinkedRef(npc, frontDoor, Core.IntelEngine_TravelTarget)
+        npc.EvaluatePackage()
+        Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " does not walk into the player's home: to the front door first (" + (way as Int) + " units, " + (DoorWalk as Int) + " s)")
+        Return true
+    EndIf
+    If now < DoorSince
+        DoorSince = now   ; the game was restarted meanwhile
+    EndIf
+    If now - DoorSince < DoorWalk
+        Return true
+    EndIf
+    ; At the door. (Set there if the way took them longer: the player is indoors and sees nothing of it.)
+    DoorPhase = 2
+    DoorSince = now
+    If npc.GetParentCell() != frontDoor.GetParentCell() || npc.GetDistance(frontDoor) > 300.0
+        npc.MoveTo(frontDoor, 0.0, 0.0, 0.0, false)
+    EndIf
+    Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " knocks at the door of the player's home")
+    ; Asked in a stack of its own: the choice may stay open for half a minute (longer behind a menu), and this look
+    ; of the monitor is one of several things its tick does.
+    RegisterForModEvent("IntelEngine_DoorKnock", "OnDoorKnock")
+    SendModEvent("IntelEngine_DoorKnock")
+    Return true
+EndFunction
+
+Event OnDoorKnock(String eventName, String strArg, Float numArg, Form sender)
+    {The visitor stands at the player's front door (HeldAtPlayersDoor): the player says whether they come in.}
+    Actor npc = DoorNPC
+    Int claimedGeneration = DispatchGeneration
+    String storyType = ActiveStoryType
+    If npc == None || DoorPhase != 2 || DoorAsking || !IsActive || ActiveStoryNPC != npc
+        Return
+    EndIf
+    Actor player = Game.GetPlayer()
+    DoorAsking = true
+    String answer = AskAtTheDoor(npc)
+    DoorAsking = false
+    If !StillOwns(npc, claimedGeneration, storyType) || DoorNPC != npc || DoorPhase != 2
+        Return
+    EndIf
+    If answer == "Let them in"
+        DoorPhase = 3
+        Cell home = player.GetParentCell()
+        If home != None && home.IsInterior()
+            IntelEngine.SetHomeDoorAccessForCell(home.GetFormID(), true)
+        EndIf
+        Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " is let in")
+        ; They stand at the door, and their way leads to the player again. The game may bring them through it by
+        ; itself; one it has not brought in after three seconds (the time a door takes) is set down inside it, where
+        ; the door sets down everybody who comes through.
+        ReapplyTravelPackage(npc)
+        Float waited = 0.0
+        While waited < 3.0 && StillOwns(npc, claimedGeneration, storyType) && npc.GetParentCell() != player.GetParentCell()
+            Utility.Wait(0.5)
+            waited += 0.5
+        EndWhile
+        If !StillOwns(npc, claimedGeneration, storyType)
+            Return
+        EndIf
+        If player.IsInInterior() && npc.GetParentCell() != player.GetParentCell()
+            If Core.PlaceForUnseenArrival(npc, player)
+                ; Prevent the travel timeout from firing while they walk the last stretch (as after every placing).
+                StorageUtil.UnsetFloatValue(npc, "Intel_TaskStartTime")
+                LastStretchSince = 0.0
+                ReapplyTravelPackage(npc)
+            EndIf
+        Else
+            Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " came in through the door (" + waited + " s)")
+        EndIf
+        Return
+    EndIf
+    DoorNPC = None
+    DoorPhase = 0
+    TurnedFromTheDoor(npc, player, answer == "Send them away")
+    Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " is not let in (" + answer + "): what they bring keeps until the two next meet")
+    DeferStory(npc, claimedGeneration, storyType)
+EndEvent
 
 Actor TurnWaitNPC          ; the visitor standing by until somebody else's talk with the player is over
 Float TurnWaitSince = 0.0   ; real seconds: since when

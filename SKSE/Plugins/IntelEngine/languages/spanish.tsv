@@ -243,6 +243,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1} y {2}: {3} iniciado.
 label	{1} has no task to cancel.	{1} no tiene ninguna tarea que cancelar.
 label	{1} is already busy ({2}). Cancel it first.	{1} ya tiene una tarea ({2}). Cancélala primero.
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	No se puede enviar a {1} ahora: es cochero o barquero, o está en una escena o una misión.
+label	{1} cannot be sent now: no free task slot.	No se puede enviar a {1} ahora: no hay ningún hueco de tarea libre.
 label	{1} sets out ({2}).	{1} se pone en marcha ({2}).
 label	{1}'s task cancelled.	Tarea de {1} cancelada.
 label	{1}'s task was cancelled.	Tarea de {1} cancelada.

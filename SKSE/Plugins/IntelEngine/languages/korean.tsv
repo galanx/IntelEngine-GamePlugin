@@ -240,6 +240,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1}, {2}: {3} 시작.
 label	{1} has no task to cancel.	{1}: 취소할 임무가 없습니다.
 label	{1} is already busy ({2}). Cancel it first.	{1}: 이미 임무 중입니다 ({2}). 먼저 취소하십시오.
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	{1}: 지금은 보낼 수 없습니다. 마부나 뱃사공이거나, 장면 또는 퀘스트에 묶여 있습니다.
+label	{1} cannot be sent now: no free task slot.	{1}: 지금은 보낼 수 없습니다. 빈 임무 슬롯이 없습니다.
 label	{1} sets out ({2}).	{1}: 길을 나섰습니다 ({2}).
 label	{1}'s task cancelled.	{1}의 임무가 취소되었습니다.
 label	{1}'s task was cancelled.	{1}의 임무가 취소되었습니다.
