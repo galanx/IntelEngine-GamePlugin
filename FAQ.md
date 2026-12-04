@@ -223,7 +223,7 @@ Use the release's save converter **before loading the old save with 3.6.0**. See
 **Q: Who maintains IntelEngine?**
 
 Galanx is IntelEngine's original author.
-PhospheneOD (Gerkinfeltser on GitHub) maintains it now, with Galanx's go-ahead, in the official [GamePlugin](https://github.com/galanx/IntelEngine-GamePlugin) repository. The native plugin (the DLL) is developed in a private repository and ships with every GamePlugin release.
+PhospheneOD (Gerkinfeltser on GitHub) maintains it now, with Galanx's go-ahead: the game files in the official [GamePlugin](https://github.com/galanx/IntelEngine-GamePlugin) repository, and the native plugin (the DLL) in a private repository. Every GamePlugin release ships the DLL.
 For bugs, use the [issue-reporting callout below](#have-issues-report-them-here).
 
 IntelEngine 3.6.0 declares SkyrimNet Beta 25 as its minimum and was tested with official Beta 28. 3.7.0 and later (including 3.8.0) require SkyrimNet Beta 27 or newer. VR 1.4.15 should work and was partly tested.
