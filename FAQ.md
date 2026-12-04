@@ -223,7 +223,7 @@ Use the release's save converter **before loading the old save with 3.6.0**. See
 **Q: Who maintains IntelEngine?**
 
 Galanx is IntelEngine's original author.
-PhospheneOD (Gerkinfeltser on GitHub) maintains it now, with Galanx's go-ahead, in the official [GamePlugin](https://github.com/galanx/IntelEngine-GamePlugin) and [NativePlugin](https://github.com/galanx/IntelEngine-NativePlugin) repositories.
+PhospheneOD (Gerkinfeltser on GitHub) maintains it now, with Galanx's go-ahead, in the official [GamePlugin](https://github.com/galanx/IntelEngine-GamePlugin) repository. The native plugin (the DLL) is developed in a private repository and ships with every GamePlugin release.
 For bugs, use the [issue-reporting callout below](#have-issues-report-them-here).
 
 IntelEngine 3.6.0 declares SkyrimNet Beta 25 as its minimum and was tested with official Beta 28. 3.7.0 and later (including 3.8.0) require SkyrimNet Beta 27 or newer. VR 1.4.15 should work and was partly tested.
@@ -238,7 +238,7 @@ This release adds the following changes after 3.5.2:
 - **NPC social safety:** makes background NPC activity safer around loading saves; the 1.5.97 crash report on the original IntelEngine repo remains open and is not confirmed fixed.
 - **Save converter:** supports eligible legacy saves; see the migration instructions below. Convert before loading the old save.
 
-See the [Game changelog](https://github.com/galanx/IntelEngine-GamePlugin/blob/main/CHANGELOG.md) and [native compatibility notes](https://github.com/galanx/IntelEngine-NativePlugin/blob/main/README.md#compatibility) for details.
+See the [Game changelog](https://github.com/galanx/IntelEngine-GamePlugin/blob/main/CHANGELOG.md) for details.
 
 **Q: Can I switch a playthrough from IntelEngine 3.5.2 or earlier to 3.6.0?**
 
@@ -266,8 +266,6 @@ The converter refuses saves it cannot qualify and cannot recover already-lost na
 For Skyrim **1.6.1170**, accepted SKSE64 builds are **2.2.6, 2.2.7 and 2.2.8**. Other runtime gates are unchanged; the [SKSE release history](https://github.com/ianpatt/skse64/blob/v2.2.8/skse64_whatsnew.txt) documents the shared runtime.
 
 Windows SmartScreen may warn because the tool is unsigned: choose More info → Run anyway.
-
-Advanced users can read the [native offline-conversion documentation](https://github.com/galanx/IntelEngine-NativePlugin/blob/main/docs/DLL_API.md#offline-legacy-save-conversion).
 
 ### Have issues? Report them here
 
