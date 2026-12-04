@@ -283,6 +283,13 @@ schema:
       defaultValue: false
       category: "Living world"
 
+    - name: "People who know you greet you"
+      path: "living_world.greetings"
+      type: "bool"
+      description: "On: someone you have a history with who notices you may say a word to you, by how long it has been and what you are to each other, and when you sit by yourself for a while somebody may come over. Off: nobody greets you or joins you on their own; stories and visitors who come with a reason are not affected."
+      defaultValue: true
+      category: "Living world"
+
     - name: "Stories that come with your titles"
       path: "living_world.title_stories"
       type: "bool"

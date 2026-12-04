@@ -65,6 +65,9 @@ Bool Property LivingWorldSkippedTime = false Auto Hidden
 ; "Stories that come with your titles" (4.1). False, as it is unless switched on: nothing about the guilds the player
 ; leads is read or told. True: now and then the town's next story comes of an office (SKSE/src/Titles.h).
 Bool Property LivingWorldTitleStories = false Auto Hidden
+; "People who know you greet you", kept as its opposite: a property added to a script comes up false on a save made
+; before it existed, whatever is written here, and greetings are on unless the player switches them off.
+Bool Property LivingWorldNoGreetings = false Auto Hidden
 String Property ExcludedTypesConfig = "" Auto Hidden
 Bool Property AllowStuckTeleport = true Auto Hidden
 Int Property DangerZonePolicy = 1 Auto Hidden
@@ -940,7 +943,7 @@ Bool SeamApproved = false
 
 Function PushLivingWorldSettings()
     IntelEngine.SetLivingWorldSettings(LivingWorldLevel, LivingWorldInterruptions, LivingWorldQuestNpcs, LivingWorldPacing, \
-        LivingWorldWaitDays, LivingWorldLifeDays, LivingWorldSkippedTime)
+        LivingWorldWaitDays, LivingWorldLifeDays, LivingWorldSkippedTime, !LivingWorldNoGreetings)
     IntelEngine.ArcTitleStories(LivingWorldTitleStories)
 EndFunction
 
@@ -968,6 +971,8 @@ Function SetLivingWorldSetting(String settingKey, Float value)
         LivingWorldSkippedTime = value > 0.5
     ElseIf settingKey == "livingWorldTitleStories"
         LivingWorldTitleStories = value > 0.5
+    ElseIf settingKey == "livingWorldGreetings"
+        LivingWorldNoGreetings = value <= 0.5
     EndIf
     PushLivingWorldSettings()
 EndFunction
