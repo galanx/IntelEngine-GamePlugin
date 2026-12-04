@@ -77,11 +77,29 @@ Function Begin()
     StopGreetingWalk()
     StopGreetingLinger()
     lastTick = 0.0
+    RegisterForModEvent("IntelEngine_LivesNow", "OnLivesNow")
     RegisterForSingleUpdate(5.0)
 EndFunction
 
 Event OnInit()
+    RegisterForModEvent("IntelEngine_LivesNow", "OnLivesNow")
     RegisterForSingleUpdate(5.0)
+EndEvent
+
+Event OnLivesNow(String eventName, String strArg, Float numArg, Form sender)
+    {From the DLL, between two ticks (LivingWorldBridge::SightTick): somebody who knows the player has caught sight of
+    them and their greeting is planned, or the player came into another place and the whole look is taken now, not
+    up to ten seconds on. (The user, 2026-12-04: "Isn't it technically possible that if someone knows the player,
+    they react almost as soon as they have a clear view of him?")}
+    If numArg >= 1.0
+        lastTick = Utility.GetCurrentRealTime()
+        Tick()
+        Return
+    EndIf
+    Actor npc = IntelEngine.LivingWorldTakeOrder()
+    If npc != None
+        CarryOut(npc)
+    EndIf
 EndEvent
 
 Event OnUpdate()
@@ -301,6 +319,23 @@ Function GreetFamiliar(Actor npc)
     EndIf
     Int epoch = greetingEpoch
     Bool walkedOver = false
+    Bool cameCloser = false
+    Bool dispatched = false
+    ; Somebody who has caught sight of the player reacts THEN: they turn their head to them and their line is asked
+    ; for at once; they walk over while the model writes it and the voice is made (some seconds). It used to be the
+    ; other way round: up to eighteen seconds of walking, a breath, and only then the asking.
+    If visit == 0
+        npc.SetLookAt(player)
+        dispatched = SayGreeting(npc, player, epoch, 6)
+        If epoch != greetingEpoch
+            Return
+        EndIf
+        If !dispatched
+            npc.ClearLookAt()
+            IntelEngine.LivingWorldOrderDone(false)
+            Return
+        EndIf
+    EndIf
     ; A visitor walks up to the player, not to a chair: taking the chair is not a must (the user, 2026-12-04: "their
     ; sandbox might or might not pick a chair, that is why I would give them the linger package to linger near the
     ; player once they approach"). Walked to the chair and told to sit, they never sat and said their piece standing
@@ -314,6 +349,7 @@ Function GreetFamiliar(Actor npc)
         If seat != None
             goal = seat
         EndIf
+        cameCloser = true
         walkedOver = WalkForGreeting(npc, goal, playerSeat, seat != None, epoch, reach)
     EndIf
     If epoch != greetingEpoch
@@ -336,29 +372,14 @@ Function GreetFamiliar(Actor npc)
         Return
     EndIf
 
-    ; Not across somebody else's line (a cue of SkyrimNet's GameMaster to another, the inn's banter): they wait for a
-    ; breath, eight seconds at the most. SkyrimNet gives one speaker the floor at a time and drops a line that has not
-    ; had it within fifteen seconds; a line to the player in the meantime ends the greeting (LivesCanContinueGreeting).
-    Int breaths = 0
-    While breaths < 16 && IntelEngine_Speech.FloorBusy(npc) && epoch == greetingEpoch && LivesCanContinueGreeting(npc)
-        Utility.Wait(0.5)
-        breaths += 1
-    EndWhile
-    If epoch != greetingEpoch
-        Return
-    EndIf
-
-    Float earshot = SkyrimNetApi.GetConfigFloat("game", "interaction.maxDistance", 1600.0)
-    Float awareness = SkyrimNetApi.GetConfigFloat("game", "interaction.nearbyNPCAwarenessMultiplier", 2.0)
-    String line = ""
-    Float distance = npc.GetDistance(player)
-    If distance <= GREETING_NOTICE_DISTANCE && distance <= 0.85 * earshot * awareness
-        line = LivesFamiliarGreetingLine(npc, earshot)
-    EndIf
-    Bool dispatched = false
-    If line != ""
-        dispatched = SkyrimNetApi.DirectNarration(line, npc, player) == 0
-        Debug.Trace("IntelEngine: Lives: greeting: " + line)
+    If visit > 0
+        ; Somebody who comes to sit with the player speaks when they are there.
+        dispatched = SayGreeting(npc, player, epoch, 16)
+        If epoch != greetingEpoch
+            Return
+        EndIf
+    Else
+        npc.ClearLookAt()
     EndIf
     If dispatched
         If seat != None && npc.GetSitState() == 3 && npc.GetFurnitureReference() == seat
@@ -372,12 +393,41 @@ Function GreetFamiliar(Actor npc)
                 around = seat
             EndIf
             StartGreetingLinger(npc, around, playerSeat, true)
-        ElseIf walkedOver && npc.GetSitState() == 0
+        ElseIf (walkedOver || cameCloser) && npc.GetSitState() == 0
             ; Give a passing greeting time to reach the player before the NPC resumes their route.
             StartGreetingLinger(npc, npc, None, false)
         EndIf
     EndIf
     IntelEngine.LivingWorldOrderDone(dispatched)
+EndFunction
+
+Bool Function SayGreeting(Actor npc, Actor player, Int epoch, Int breathsAtMost)
+    {Asks SkyrimNet for their line: the narration of the moment, written now (how they stand to each other is part of
+    it). Not across somebody else's line (a cue of SkyrimNet's GameMaster to another, the inn's banter): they wait for
+    a breath, half a second at a time. SkyrimNet gives one speaker the floor at a time and drops a line that has not
+    had it within fifteen seconds; a line to the player in the meantime ends the greeting (LivesCanContinueGreeting).}
+    Int breaths = 0
+    While breaths < breathsAtMost && IntelEngine_Speech.FloorBusy(npc) && epoch == greetingEpoch && LivesCanContinueGreeting(npc)
+        Utility.Wait(0.5)
+        breaths += 1
+    EndWhile
+    If epoch != greetingEpoch
+        Return false
+    EndIf
+
+    Float earshot = SkyrimNetApi.GetConfigFloat("game", "interaction.maxDistance", 1600.0)
+    Float awareness = SkyrimNetApi.GetConfigFloat("game", "interaction.nearbyNPCAwarenessMultiplier", 2.0)
+    String line = ""
+    Float distance = npc.GetDistance(player)
+    If distance <= GREETING_NOTICE_DISTANCE && distance <= 0.85 * earshot * awareness
+        line = LivesFamiliarGreetingLine(npc, earshot)
+    EndIf
+    Bool sent = false
+    If line != ""
+        sent = SkyrimNetApi.DirectNarration(line, npc, player) == 0
+        Debug.Trace("IntelEngine: Lives: greeting: " + line)
+    EndIf
+    Return sent
 EndFunction
 
 Bool Function CanAddGreetingPackage(Actor npc, IntelEngine_Core core, Bool finishedWalk = false)
