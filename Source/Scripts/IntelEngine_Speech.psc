@@ -23,3 +23,12 @@ Float Function LineOwedSeconds(Actor akActor) Global Native
 ; Somebody other than this actor has a line on its way or being heard right now. SkyrimNet gives one speaker the floor
 ; at a time, and a line asked for that does not get the floor within fifteen seconds is dropped without a word.
 Bool Function FloorBusy(Actor akExcept) Global Native
+
+; Not about a line, and here because of the limit above. Which of the two kinds of scene between NPCs are switched on
+; ("NPC Interaction", "NPC Gossip"), told before every request: a kind that is off is never asked of the model. It
+; used to be asked for all the same, and the answer was thrown away after it had been paid for.
+Function SocialSceneKinds(Bool scenes, Bool rumors) Global Native
+
+; What became of an answer for a scene between two NPCs, written into IntelEngine.log (the log players post): kept,
+; or left out and why. An answer that was paid for and left out is a defect to be found there.
+Function SceneAnswer(String what) Global Native

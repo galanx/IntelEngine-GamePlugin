@@ -1168,6 +1168,8 @@ Function TickNPCInteractions()
     LastNPCTickTime = currentTime
     NPCTickPending = true
     IntelEngine.MarkSystemPending("npcInteraction", currentTime)
+    ; Which of the two kinds is switched on: the request asks only for a kind that may be used.
+    IntelEngine_Speech.SocialSceneKinds(TypeNPCInteractionEnabled, TypeNPCGossipEnabled)
 
     ; Async path: snapshot on main thread (fast), build context+JSON on worker thread,
     ; OnNPCDMContextReady fires the LLM call once the prepared JSON is ready.
@@ -1199,11 +1201,13 @@ Function OnNPCInteractionResponse(String response, Int success)
 
     If success != 1
         Debug.Trace("[IntelEngine] StoryEngine: NPC DM LLM response failed")
+        IntelEngine_Speech.SceneAnswer("none came back")
         return
     EndIf
 
     If !ParseShouldAct(response)
         Core.DebugMsg("NPC DM: rejected (no compelling interaction)")
+        IntelEngine_Speech.SceneAnswer("the model found nothing worth a scene")
         return
     EndIf
 
@@ -1213,16 +1217,19 @@ Function OnNPCInteractionResponse(String response, Int success)
     String narration = ExtractJsonField(response, "narration")
 
     If storyType == "" || npc1Name == "" || npc2Name == ""
+        IntelEngine_Speech.SceneAnswer("left out: it names no kind of scene or not two people")
         return
     EndIf
 
     ; Per-type toggle filter
     If storyType == "npc_interaction" && !TypeNPCInteractionEnabled
         Core.DebugMsg("NPC DM: npc_interaction disabled via MCM toggle")
+        IntelEngine_Speech.SceneAnswer("left out: a scene, and scenes are switched off (" + npc1Name + " + " + npc2Name + ")")
         return
     EndIf
     If storyType == "npc_gossip" && !TypeNPCGossipEnabled
         Core.DebugMsg("NPC DM: npc_gossip disabled via MCM toggle")
+        IntelEngine_Speech.SceneAnswer("left out: a rumor, and rumors are switched off (" + npc1Name + " + " + npc2Name + ")")
         return
     EndIf
 
@@ -1235,10 +1242,12 @@ Function OnNPCInteractionResponse(String response, Int success)
     EndIf
     If npc1 == None || npc1.IsDead() || npc1.IsDisabled()
         Core.DebugMsg("NPC DM: dropped - unresolved, dead or disabled for '" + npc1Name + "'")
+        IntelEngine_Speech.SceneAnswer("left out: '" + npc1Name + "' is not one of those offered, or is dead or gone (" + npc1Name + " + " + npc2Name + ")")
         return
     EndIf
     If npc2 == None || npc2.IsDead() || npc2.IsDisabled()
         Core.DebugMsg("NPC DM: dropped - unresolved, dead or disabled for '" + npc2Name + "'")
+        IntelEngine_Speech.SceneAnswer("left out: '" + npc2Name + "' is not one of those offered, or is dead or gone (" + npc1Name + " + " + npc2Name + ")")
         return
     EndIf
 
@@ -1248,10 +1257,12 @@ Function OnNPCInteractionResponse(String response, Int success)
     ; Jenassa for the player (2026-11-18).
     If IntelEngine.QuestInvolves(npc1) || IntelEngine.QuestInvolves(npc2) || StorageUtil.GetIntValue(npc1, "Intel_RoadVenture", 0) > 0 || StorageUtil.GetIntValue(npc2, "Intel_RoadVenture", 0) > 0
         Core.DebugMsg("NPC DM: dropped - " + npc1.GetDisplayName() + " or " + npc2.GetDisplayName() + " is on a quest's errand")
+        IntelEngine_Speech.SceneAnswer("left out: a quest or story has a part for one of them (" + npc1.GetDisplayName() + " + " + npc2.GetDisplayName() + ")")
         Return
     EndIf
     If !CheckNPCSocialCooldown(npc1) || !CheckNPCSocialCooldown(npc2)
         Core.DebugMsg("NPC DM: " + npc1.GetDisplayName() + " or " + npc2.GetDisplayName() + " on social cooldown")
+        IntelEngine_Speech.SceneAnswer("left out: one of them had a scene too lately (" + npc1.GetDisplayName() + " + " + npc2.GetDisplayName() + ")")
         return
     EndIf
     ; Both passed — now stamp both
@@ -1283,6 +1294,11 @@ Function OnNPCInteractionResponse(String response, Int success)
             logDetail = "Gossip: " + gossipContent
             dashboardText = gossipContent
         EndIf
+    EndIf
+    If storyType == "npc_gossip" && gossipContent == ""
+        IntelEngine_Speech.SceneAnswer("kept as a meeting, its rumor was not usable: no subject, or nothing said of them (" + npc1.GetDisplayName() + " + " + npc2.GetDisplayName() + ")")
+    Else
+        IntelEngine_Speech.SceneAnswer("kept, " + storyType + ": " + npc1.GetDisplayName() + " + " + npc2.GetDisplayName())
     EndIf
     AddNPCSocialLog(storyType, npc1.GetDisplayName(), npc2.GetDisplayName(), dashboardText, npc1, logDetail)
 
