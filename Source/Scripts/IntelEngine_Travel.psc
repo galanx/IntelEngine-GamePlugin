@@ -131,6 +131,12 @@ Function RecoverTravelPackage(Int slot)
     If dest == None
         Return
     EndIf
+    ; A trip saved by an earlier version may be linked to a chair or a bed of its cell: a stand-in now (TravelStandIn).
+    ObjectReference standIn = Core.TravelStandIn(npc, dest)
+    If standIn != dest
+        dest = standIn
+        StorageUtil.SetFormValue(npc, "Intel_DestMarker", dest)
+    EndIf
 
     Int speed = Core.SlotSpeeds[slot]
     Package travelPkg = Core.GetTravelPackage(speed)
@@ -172,6 +178,12 @@ Function RelinkAfterLoad(Actor npc)
         anchor = Game.GetPlayer()
     Else
         anchor = StorageUtil.GetFormValue(npc, "Intel_DestMarker") as ObjectReference
+        ; Never a chair or a bed of the cell (a save from an earlier version): its stand-in, which has no 3D.
+        ObjectReference standIn = Core.TravelStandIn(npc, anchor)
+        If standIn != anchor
+            anchor = standIn
+            StorageUtil.SetFormValue(npc, "Intel_DestMarker", anchor)
+        EndIf
         ; Same rule as on arrival: a sandbox around a marker that is not loaded crashes the engine.
         If anchor == None || !npc.Is3DLoaded() || !anchor.Is3DLoaded()
             anchor = npc

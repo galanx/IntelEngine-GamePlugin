@@ -3197,7 +3197,35 @@ ObjectReference Function ResolveTravelTarget(Actor akNPC, String destination)
             Return marker
         EndIf
     EndIf
-    Return IntelEngine.ResolveAnyDestination(akNPC, destination)
+    Return TravelStandIn(akNPC, IntelEngine.ResolveAnyDestination(akNPC, destination))
+EndFunction
+
+ObjectReference Function TravelStandIn(Actor akNPC, ObjectReference dest)
+    {What a travel package may be linked to. A door, a person, or a marker of the mod's own, as it is. Anything else
+    (a chair, a bed, a table, a stove: a reference of its cell, which the game unloads and frees when the player has
+    gone, while the NPC is still on the way and linked to it) is stood in for by the NPC's own persistent marker, set
+    down on it. Linked to a chair upstairs in the Bannered Mare, Hulda crashed the game in its own travel code once the
+    player had left the inn (2026-12-05, the test profile: an access violation reading the freed chair).}
+    If dest == None || akNPC == None || (dest as Actor) != None || (dest.GetBaseObject() as Door) != None
+        Return dest
+    EndIf
+    ObjectReference own = StorageUtil.GetFormValue(akNPC, "Intel_TravelStandIn") as ObjectReference
+    If dest == own || dest == StorageUtil.GetFormValue(akNPC, "Intel_PlaceMarker") as ObjectReference
+        Return dest
+    EndIf
+    If own == None || own.IsDeleted()
+        Form xmarker = Game.GetFormFromFile(0x0000003B, "Skyrim.esm")
+        If xmarker == None
+            Return dest
+        EndIf
+        own = Game.GetPlayer().PlaceAtMe(xmarker, 1, true, false)
+        If own == None
+            Return dest
+        EndIf
+        StorageUtil.SetFormValue(akNPC, "Intel_TravelStandIn", own)
+    EndIf
+    own.MoveTo(dest)
+    Return own
 EndFunction
 
 ObjectReference Function PlaceMarkerOf(Actor akNPC)

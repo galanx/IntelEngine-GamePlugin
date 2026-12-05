@@ -2806,7 +2806,7 @@ Function PlaceRoadEncounter(Actor npc, String narration, String destination)
     ; Try to resolve a real destination for travel
     ObjectReference destMarker = None
     If destination != ""
-        destMarker = IntelEngine.ResolveAnyDestination(npc, destination)
+        destMarker = Core.TravelStandIn(npc, IntelEngine.ResolveAnyDestination(npc, destination))   ; never linked to a reference its cell frees
     EndIf
 
     ; Clear existing packages so travel override takes priority
