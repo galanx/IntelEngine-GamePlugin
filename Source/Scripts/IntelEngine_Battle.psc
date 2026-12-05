@@ -118,6 +118,11 @@ Int Property HostileStanding = -40 AutoReadOnly         ; Battlefield::kHostileS
 Int Property FriendStanding = 20 AutoReadOnly           ; Battlefield::kFriendStanding
 
 Float _noFieldUntil = 0.0       ; no ground for a pending battle where the player was: not tried again before this
+Int _noFieldBattle = -1         ; the pending battle the tries below are counted for
+Int _noFieldTries = 0           ; tries in a row with the player about the same spot
+Int _noFieldGaveUp = -1         ; the pending battle not tried again while the player stays about that spot
+Float _noFieldX = 0.0           ; where the player stood at the last try
+Float _noFieldY = 0.0
 Float _goneSince = 0.0          ; since when the player has been away from the field
 Bool _waveBusy = false          ; reinforcements are being brought up (one wave at a time)
 Float _noReserveUntilA = 0.0    ; nowhere for side A's reserves to come from unseen: not asked again before this
@@ -221,7 +226,22 @@ Function HandlePendingBattleTriggered(Int pendingId)
         PendingPollActive = IntelEngine.GetPendingBattleCount() > 0
         Core.DebugMsg("Battle: the armies gathered at " + locName + " are drawn up - " + factionA + " vs " + factionB)
     Else
-        _noFieldUntil = Utility.GetCurrentRealTime() + 15.0
+        ; No ground where the player stands: tried again later, a little later each time, and after five tries with
+        ; the player about the same spot not here at all; the battle is then decided unseen when its time is up, as
+        ; when nobody comes. Somewhere else (3000 units on) the tries begin anew. (Solendar, 5 Dec 2026: sixteen tries
+        ; at Riften's city marker, every fifteen seconds, each one a search of up to 150 frames, all "nofield".)
+        If pendingId != _noFieldBattle || Math.abs(player.GetPositionX() - _noFieldX) + Math.abs(player.GetPositionY() - _noFieldY) > 3000.0
+            _noFieldBattle = pendingId
+            _noFieldTries = 0
+        EndIf
+        _noFieldTries += 1
+        _noFieldX = player.GetPositionX()
+        _noFieldY = player.GetPositionY()
+        If _noFieldTries >= 5
+            _noFieldGaveUp = pendingId
+            Core.DebugMsg("Battle: no ground near the player for the armies at " + locName + " after " + _noFieldTries + " tries: decided unseen when its time is up, unless the player goes elsewhere")
+        EndIf
+        _noFieldUntil = Utility.GetCurrentRealTime() + 15.0 * _noFieldTries
         ForgetBattleNames()
     EndIf
 EndFunction
@@ -525,6 +545,15 @@ Event OnUpdate()
     ; Phase A: armies gathered somewhere, waiting
     If PendingPollActive && !IntelEngine.IsBattleActive()
         Int triggeredId = IntelEngine.PollPendingBattles()
+        If triggeredId >= 0 && triggeredId == _noFieldGaveUp
+            Actor here = Game.GetPlayer()
+            If Math.abs(here.GetPositionX() - _noFieldX) + Math.abs(here.GetPositionY() - _noFieldY) > 3000.0
+                _noFieldGaveUp = -1         ; somewhere else now: tried again
+                _noFieldTries = 0
+            Else
+                triggeredId = -1
+            EndIf
+        EndIf
         If triggeredId >= 0 && Utility.GetCurrentRealTime() >= _noFieldUntil
             HandlePendingBattleTriggered(triggeredId)
             If IntelEngine.IsBattleActive()

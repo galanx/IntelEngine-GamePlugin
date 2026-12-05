@@ -2508,6 +2508,13 @@ Function OnDungeonMasterResponse(String response, Int success)
             If gossipSource == ""
                 gossipSource = Core.InformantLead(npc.GetDisplayName(), rumor, true)
             EndIf
+            ; The informant never heard it from the player: the player was not there to tell anybody anything (Faustus,
+            ; 4 Dec 2026: "the player told a rumor to a dismissed follower far away"). Taken as seen with their own eyes.
+            ; (Papyrus compares strings without regard to capitals.)
+            If gossipSource != "" && gossipSource == Game.GetPlayer().GetDisplayName()
+                Core.DebugMsg("Story DM: informant " + npc.GetDisplayName() + " was to have heard it from the player: told as seen")
+                gossipSource = ""
+            EndIf
             rumor = Core.InformantLead(npc.GetDisplayName(), rumor, false)
             ; Nothing is injected on the subject: the bare phrase used to read as the subject's own act.
             Core.InjectFact(npc, Core.FormatInformantFact(subjectName, rumor, gossipSource, npc.GetDisplayName()))
