@@ -2,7 +2,7 @@
 
 ## 4.1.0-alpha.1 — 2026-12-05, a test build for the community
 
-Everything since 4.0.4. Nothing was released in between: what was written up as 4.0.5 is part of this version. What players reported after 4.0.4, people who greet you, thanks that fit who gives them, and stories that come with your titles.
+Everything since 4.0.4: what players reported after it, people who greet you, thanks that fit who gives them, and stories that come with your titles.
 
 **This is an alpha.** Keep a copy of your save before you install it: a save played on 4.1 loses its open stories and its follower records if it is loaded on 4.0.4 again. Install the whole package over 4.0.4; settings carry over. If you already had IntelEngine, give `intel_story_dm` a timeout of 150 in SkyrimNet's model settings (see "Stories written by slower models arrive" below). Please report what you see, with `IntelEngine.log` and `SkyrimNet.log` from that session.
 
