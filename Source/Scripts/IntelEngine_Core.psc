@@ -1336,8 +1336,12 @@ EndFunction
 
 Bool Function ShouldReleaseLinger(Actor npc)
     {Single source of truth: should a lingering NPC be released?
-    Returns true when the player is far enough away (or NPC unloaded).}
+    Returns true when the player is far enough away (or NPC unloaded), or when the player told them to follow while
+    they lingered.}
     If !npc.Is3DLoaded()
+        return true
+    EndIf
+    If FollowOrderedWhileLingering(npc)
         return true
     EndIf
 
@@ -1355,6 +1359,44 @@ Bool Function ShouldReleaseLinger(Actor npc)
     return npc.GetParentCell() != player.GetParentCell()
 EndFunction
 
+Bool Function FollowOrderedWhileLingering(Actor npc)
+    {Was this lingering NPC told to follow the player since the linger began? SeverActions' follow (by its action or
+    its hotkey), a follower framework or the game's own "follow me" give a follow package, and the linger's sandbox
+    outranks it: the order was swallowed until the player walked away, and the sandbox had to be taken off by hand in
+    the dashboard (Goncalo, Discord 2026-12-05: "sometimes one wants for them to arrive and then to use a Sever follow
+    action"). The order is the player's word, so it ends the linger. Only a change counts: someone already following
+    when the linger was first looked at is held as before (a follower back from an errand still has their moment).
+    Intel_LingerFollowSeen: unset = not looked at yet, 0 = not following, 1 = following from the start, 2 = told to
+    follow since (sticky until released, so a watcher that does not release on it cannot lose it).}
+    If npc == None
+        Return false
+    EndIf
+    Int seen = StorageUtil.GetIntValue(npc, "Intel_LingerFollowSeen", -1)
+    Bool following = IsFollowingPlayer(npc)
+    If seen == 2
+        If following
+            Return true
+        EndIf
+        ; Dismissed again before the release came round: nothing to act on any more.
+        StorageUtil.SetIntValue(npc, "Intel_LingerFollowSeen", 0)
+        Return false
+    EndIf
+    If seen == -1
+        StorageUtil.SetIntValue(npc, "Intel_LingerFollowSeen", following as Int)
+        Return false
+    EndIf
+    If following && seen == 0
+        StorageUtil.SetIntValue(npc, "Intel_LingerFollowSeen", 2)
+        DebugMsg("Linger: " + npc.GetDisplayName() + " was told to follow the player -> released")
+        Return true
+    EndIf
+    If !following && seen == 1
+        ; A follower dismissed while lingering: a later follow order is a new one.
+        StorageUtil.SetIntValue(npc, "Intel_LingerFollowSeen", 0)
+    EndIf
+    Return false
+EndFunction
+
 Function ReleaseLinger(Actor npc)
     {Remove sandbox override and send NPC back where they belong.
     NPCs with schedule AI (eat, sleep, patrol) are trusted to handle themselves.
@@ -1363,6 +1405,7 @@ Function ReleaseLinger(Actor npc)
     Shared by Travel, StoryEngine, and NPCTasks.}
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalPurpose")
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalTopic")
+    StorageUtil.UnsetIntValue(npc, "Intel_LingerFollowSeen")
     DebugMsg("Linger release START: " + npc.GetDisplayName() + " [formID=" + npc.GetFormID() + ", 3Dloaded=" + npc.Is3DLoaded() + ", isTeammate=" + npc.IsPlayerTeammate() + "]")
     If FindSlotByActor(npc) >= 0
         ; A new IntelEngine task holds them, as its agent or as the person being fetched or escorted. Its

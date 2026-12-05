@@ -289,6 +289,7 @@ Function ClearLingerSlot(Actor target)
     StorageUtil.UnsetFloatValue(target, "Intel_LingerStart")
     StorageUtil.UnsetFormValue(target, "Intel_LingerDestRef")
     StorageUtil.UnsetIntValue(target, "Intel_LingerNoGreet")
+    StorageUtil.UnsetIntValue(target, "Intel_LingerFollowSeen")   ; Core.FollowOrderedWhileLingering
     StorageUtil.FormListRemove(self, "Intel_LingeringTargets", target, true)
 EndFunction
 
@@ -433,10 +434,17 @@ Function CheckLingeringTargets()
                 ; Phase 2: NPC sandboxing near player.
                 ; Release when player leaves proximity (same as Travel/StoryEngine), or when the visit has
                 ; run its time (see LingerVisitIsOver).
-                If Core.ShouldReleaseLinger(target) || LingerVisitIsOver(target)
+                ; Told to follow the player while lingering (SeverActions' follow, a follower framework): they go
+                ; with the player, so nobody is told they are heading back.
+                Bool toldToFollow = Core.FollowOrderedWhileLingering(target)
+                If toldToFollow || Core.ShouldReleaseLinger(target) || LingerVisitIsOver(target)
                     Core.ReleaseLinger(target)
-                    Core.SendTransientEvent(target, agent, target.GetDisplayName() + " is heading back.")
-                    Core.DebugMsg(target.GetDisplayName() + " visit over, heading home")
+                    If toldToFollow
+                        Core.DebugMsg(target.GetDisplayName() + " goes with the player now: the visit's linger is over")
+                    Else
+                        Core.SendTransientEvent(target, agent, target.GetDisplayName() + " is heading back.")
+                        Core.DebugMsg(target.GetDisplayName() + " visit over, heading home")
+                    EndIf
                     ClearLingerSlot(target)
                 EndIf
 

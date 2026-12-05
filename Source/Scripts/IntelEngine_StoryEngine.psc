@@ -3256,7 +3256,7 @@ Function CheckStoryLingerCleanup()
             EndIf
             ; Taken over: a new IntelEngine task, or the player recruited them (teammate, follower faction,
             ; SeverActions follow). The linger is over at once; "player far away" never comes true for a follower.
-            Bool takenOver = Core.FindSlotByAgent(npc) >= 0 || IntelEngine.StoryPartyHeld(npc)
+            Bool takenOver = Core.FindSlotByAgent(npc) >= 0 || IntelEngine.StoryPartyHeld(npc) || Core.FollowOrderedWhileLingering(npc)
 
             If timedOut || shouldRelease || takenOver
                 If StorageUtil.GetStringValue(npc, "Intel_SocHoldNarr", "") != ""

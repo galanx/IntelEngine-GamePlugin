@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.1 — in work (not released)
+
+**Fixed**
+
+- **A follow order ends the wait.** Someone who has just come to you (fetched for you, come to see you, back from an errand) lingers by you for a while, and that linger outranked every follow package: told to follow by SeverActions (its action or its hotkey), a follower framework or the game's own "follow me", they stayed where they were until you walked away, or until the linger was taken off by hand on the dashboard ("sometimes one wants for them to arrive and then to use a Sever follow action"). Now a follow order given while they linger ends it at once and they go with you, and nobody is told they are heading back. Someone who was already following you when they came keeps their moment with you as before.
+
 ## 4.1.0-alpha.1 — 2026-12-05, a test build for the community
 
 Everything since 4.0.4: what players reported after it, people who greet you, thanks that fit who gives them, and stories that come with your titles.
