@@ -6,7 +6,7 @@ description: >
   TRIGGER WORDS that indicate travel intent:
   "go to", "head to", "walk to", "travel to", "make your way to", "get to",
   "go home", "go back", "return to", "leave", "head out", "go outside",
-  "go upstairs", "go downstairs", "go inside", "step outside"
+  "go inside", "step outside"
 
   If the conversation does NOT contain one of these patterns (or similar), do NOT trigger this action.
   Simply MENTIONING a place name is NOT a travel command.
@@ -27,8 +27,6 @@ description: >
   - "outside" or "inside" — enter or exit current building
   - "the kitchen" or "the bedroom" or "the cellar" — rooms within current building.
     Told to go to bed, to your room or to rest: use "the bedroom" (the nearest bed is found, on whatever floor).
-  - "upstairs" or "downstairs" — ONLY when that very word was just said to you ("go upstairs").
-    Never choose it yourself to mean a bed, a room or a table: many buildings have one floor only.
   Nothing else from this category is valid. Do NOT improvise semantic keywords.
 
   B) NAMED SKYRIM LOCATIONS — any real location that exists in the game world.
@@ -68,7 +66,7 @@ parameterMapping:
     name: destination
     description: >
       Where to travel. Use ONLY:
-      - A semantic keyword from list A: "home", "upstairs", "downstairs", "outside", "inside",
+      - A semantic keyword from list A: "home", "outside", "inside",
         "the kitchen", "the bedroom", "the cellar", "<Name>'s house"
       - OR a real Skyrim place name copied EXACTLY from the game/context, in the game's language.
       - OR a named place from the list above (a room or spot someone named), by its name.
