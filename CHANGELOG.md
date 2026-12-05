@@ -4,7 +4,7 @@
 
 Everything since 4.0.4: what players reported after it, people who greet you, thanks that fit who gives them, and stories that come with your titles.
 
-**This is an alpha.** Keep a copy of your save before you install it: a save played on 4.1 loses its open stories and its follower records if it is loaded on 4.0.4 again. Install the whole package over 4.0.4; settings carry over. If you already had IntelEngine, give `intel_story_dm` a timeout of 150 in SkyrimNet's model settings (see "Stories written by slower models arrive" below). Please report what you see, with `IntelEngine.log` and `SkyrimNet.log` from that session.
+**A test build.** Install the whole package over 4.0.4; settings and saves carry over. If you already had IntelEngine, give `intel_story_dm` a timeout of 150 in SkyrimNet's model settings (see "Stories written by slower models arrive" below). Going back to 4.0.4 later works, but a save then drops the open stories and follower records 4.1 gave it. Please report what you see, with `IntelEngine.log` and `SkyrimNet.log` from that session.
 
 **New**
 
