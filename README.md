@@ -2,7 +2,7 @@
 ### NPC Autonomy, Faction Politics & Player-Driven Task Framework for SkyrimNet
 
 > [!IMPORTANT]
-> **Compatibility:** IntelEngine 4.1.0-alpha.1 is a test build. It was played on Skyrim SE 1.5.97, and run on a bare setup without a model on 1.6.640, 1.6.1170 and 1.7.104 (start, save and load, a story's hiding place, travel, a battle) and, as far as that goes without a headset, on VR 1.4.15; what was played and what was not is in the [changelog](CHANGELOG.md).
+> **Compatibility:** IntelEngine 4.1.0-alpha.2 is a test build. It was played on Skyrim SE 1.5.97, and run on a bare setup without a model on 1.6.640, 1.6.1170 and 1.7.104 (start, save and load, a story's hiding place, travel, a battle) and, as far as that goes without a headset, on VR 1.4.15; what was played and what was not is in the [changelog](CHANGELOG.md).
 >
 > IntelEngine 4.0.0 updates the DLL, the scripts and the plugin's SkyrimNet content. Like 3.8, it requires SkyrimNet Beta 27 or newer (its travel prompt uses the `get_place_names` decorator added in Beta 27); Beta 26 and earlier are incompatible. 4.0 was played on Skyrim SE 1.5.97, on a small test setup and on a full Nolvus load order; what was played and what was not is in the [changelog](CHANGELOG.md). The 3.6.0 runtime components were tested with official Beta 28.
 >

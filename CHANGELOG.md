@@ -1,10 +1,14 @@
 # Changelog
 
-## 4.1 — in work (not released)
+## 4.1.0-alpha.2 — 2026-12-05
+
+One fix on top of 4.1.0-alpha.1, from a report. Install over alpha 1 or 4.0.4; everything alpha 1 brought is in its own section below.
 
 **Fixed**
 
 - **A follow order ends the wait.** Someone who has just come to you (fetched for you, come to see you, back from an errand) lingers by you for a while, and that linger outranked every follow package: told to follow by SeverActions (its action or its hotkey), a follower framework or the game's own "follow me", they stayed where they were until you walked away, or until the linger was taken off by hand on the dashboard ("sometimes one wants for them to arrive and then to use a Sever follow action"). Now a follow order given while they linger ends it at once and they go with you, and nobody is told they are heading back. Someone who was already following you when they came keeps their moment with you as before.
+
+**What was tested.** Every offline check passes (74). On the small test setup (Skyrim SE 1.5.97, with SeverActions): someone fetched for the player, who had settled beside them, let go of the linger four seconds after SeverActions' follow mark was set and took the follower's way, with nothing said about heading back; someone who already had that mark when her linger began stayed. SeverActions' own follow cannot be started from outside the game, so its follow package taking over afterwards was not watched. On the version rig (a bare setup for each game version, no model connected), Skyrim 1.6.640, 1.6.1170 and 1.7.104 each loaded this build, planned a thief story, took it on by the test hook and put the stolen thing into the end table in the thief's home as the player walked in (0.13 ms of a frame, once), with no error and no crash.
 
 ## 4.1.0-alpha.1 — 2026-12-05, a test build for the community
 
