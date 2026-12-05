@@ -293,7 +293,7 @@ schema:
     - name: "Stories that come with your titles"
       path: "living_world.title_stories"
       type: "bool"
-      description: "Off unless you switch it on. On: once you lead one of Skyrim's guilds (Harbinger of the Companions, Arch-Mage, Guild Master, Listener) or are Thane of a hold, a story may come of it now and then: someone wants the weight of your office for a cause of their own, your own people bring you something you have to decide, two of your offices get in each other's way, people of a hold come to their Thane. Only after that guild's own questline is finished, never two such stories close together, and what you decide becomes known. It costs no extra model calls: the town's next story is simply written about it."
+      description: "Experimental, off unless you switch it on: the model that writes these stories may touch on quests of the game you have not finished yet. On: once you lead one of Skyrim's guilds (Harbinger of the Companions, Arch-Mage, Guild Master, Listener) or are Thane of a hold, a story may come of it now and then: someone wants the weight of your office for a cause of their own, your own people bring you something you have to decide, two of your offices get in each other's way, people of a hold come to their Thane. Only after that guild's own questline is finished, never two such stories close together, and what you decide becomes known. It costs no extra model calls: the town's next story is simply written about it."
       defaultValue: false
       category: "Living world"
 

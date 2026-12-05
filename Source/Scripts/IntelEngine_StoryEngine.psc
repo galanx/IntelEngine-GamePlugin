@@ -1354,6 +1354,17 @@ Function CompleteNPCSocialOutcome(Actor npc1, Actor npc2, String storyType, Stri
             Core.InjectFact(npc2, fact2)
         EndIf
         Core.SendStoryEvent("intel_social", npc1, npc2, npc1.GetDisplayName() + " met with " + npc2.GetDisplayName())
+        ; What each of them takes from it, kept as a memory of their own as well (low weight, within a daily limit).
+        ; A fact is a past-tense phrase without its subject: the person's name makes it a sentence in any language.
+        String kept1 = ""
+        String kept2 = ""
+        If fact1 != ""
+            kept1 = npc1.GetDisplayName() + " " + fact1
+        EndIf
+        If fact2 != ""
+            kept2 = npc2.GetDisplayName() + " " + fact2
+        EndIf
+        IntelEngine_Speech.RememberBetween(npc1, npc2, kept1, kept2, false)
     ElseIf storyType == "npc_gossip" && gossipContent != ""
         Core.InjectGossip(npc1, npc2, gossipContent)
         SpreadGossipOffScreen(npc1, npc2, gossipContent)

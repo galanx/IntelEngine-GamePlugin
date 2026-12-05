@@ -32,3 +32,8 @@ Function SocialSceneKinds(Bool scenes, Bool rumors) Global Native
 ; What became of an answer for a scene between two NPCs, written into IntelEngine.log (the log players post): kept,
 ; or left out and why. An answer that was paid for and left out is a defect to be found there.
 Function SceneAnswer(String what) Global Native
+
+; Not about a line either. A scene or a rumor between two NPCs, kept as a memory of each of them (SkyrimNet's own, of
+; low weight; no model is asked): the same two once a game day, one person twice, thirty a day in all. An empty text
+; keeps nothing for that side; never with the player or the dead.
+Function RememberBetween(Actor akA, Actor akB, String textA, String textB, Bool abRumor) Global Native

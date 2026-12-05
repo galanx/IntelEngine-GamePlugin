@@ -3377,6 +3377,10 @@ Function InjectGossip(Actor akGiver, Actor akReceiver, String gossipText)
 
     DebugMsg("Gossip: " + giverName + " told " + receiverName + ": " + gossipText)
     SendStoryEvent("intel_social", akGiver, akReceiver, giverName + " told " + receiverName + " a rumor: " + gossipText)
+    ; And a memory of each of them, of low weight: the list above keeps the last five, a memory stays and is recalled
+    ; when it fits (within a daily limit, so a rumor running through a town does not fill everyone's memory).
+    String kept = giverName + " told " + receiverName + " what was going round: " + gossipText
+    IntelEngine_Speech.RememberBetween(akGiver, akReceiver, kept, kept, true)
 EndFunction
 
 Function CleanExpiredFacts(Actor akNPC)
