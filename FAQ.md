@@ -156,6 +156,10 @@ Increase Interaction Interval (default 1.5 hours). Or toggle OFF `NPC Gossip` / 
 
 > **Updated 2026-10-19 (3.6.0 update):** MCM → Settings → NPC Social Life → raise NPC Interaction Interval (hours), or turn OFF NPC Gossip / NPC Interaction. The dashboard calls it Interaction Interval; default 1.5 hours, range 0.5–168.
 
+**Q: Someone passed on a secret I told them.**
+
+Whether they keep it is up to who they are: a loyal or discreet companion should keep it, while a gossip, a schemer or someone who holds a grudge against you may pass it on. The model that writes the gossip is told so, but a language model cannot reliably keep a secret, and weaker models spill things more often. If it bothers you, turn OFF NPC Gossip, or use a stronger model for the story prompts.
+
 **Q: Can I trigger NPC interactions manually?**
 
 Dashboard → Director tab → ~~NPC Social Director~~.
