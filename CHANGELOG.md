@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.1 — in work (not released)
+
+**Fixed**
+
+- **A greeting you walk away from lapses.** Someone who knows you reacts the moment they see you, and their line takes some seconds to be written and voiced. If you went out of the building (or into another room of its own) meanwhile, the speaking package walked them out after you through the door just to finish it, which looked like a teleport; and since you were elsewhere when the line was kept, it was not in the history, and they then denied having said it. Now they stay where they are, the greeting counts for nothing, and it is theirs to say the next time you meet.
+
 ## 4.1.0-alpha.2 — 2026-12-05
 
 One fix on top of 4.1.0-alpha.1, from a report. Install over alpha 1 or 4.0.4; everything alpha 1 brought is in its own section below.

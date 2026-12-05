@@ -399,6 +399,57 @@ Function GreetFamiliar(Actor npc)
         EndIf
     EndIf
     IntelEngine.LivingWorldOrderDone(dispatched)
+    If dispatched
+        GuardGreetingLine(npc, epoch)
+    EndIf
+EndFunction
+
+Bool Function SharesSpaceWithPlayer(Actor npc)
+    {The same room, or both out of doors in one world: where a line is heard, and where SkyrimNet keeps it.}
+    Actor player = Game.GetPlayer()
+    Cell here = npc.GetParentCell()
+    Cell there = player.GetParentCell()
+    If here == None || there == None
+        Return false
+    EndIf
+    If here == there
+        Return true
+    EndIf
+    Return !here.IsInterior() && !there.IsInterior() && npc.GetWorldSpace() == player.GetWorldSpace()
+EndFunction
+
+Function GuardGreetingLine(Actor npc, Int epoch)
+    {A greeting is said where the player is, or not at all. Its line is asked for at once and takes some seconds to be
+    written and voiced; a player who goes out of the house (or into another room of its own) meanwhile has gone, and
+    the greeting lapses. SkyrimNet's speaking package (TalkToPlayer) walks a speaker to whom they address, through the
+    door if it must: Hulda came out of the Bannered Mare after the user just to finish her greeting, and SkyrimNet had
+    already left the line out of the history because the player was elsewhere when it was kept, so she then denied
+    having said it (2026-12-05; the user: "the greeting should gracefully drop instead of making npcs follow through
+    cells just to greet me"). So, for as long as the line lasts (half a minute at most), that package is taken off them
+    whenever the player is not in their space: they stay where they are. The greeting stays theirs to say: the plugin
+    counts a line as their greeting only when it was said within the player's hearing (StampPresence).}
+    Float started = Utility.GetCurrentRealTime()
+    Bool lapsed = false
+    Bool over = false
+    While !over && epoch == greetingEpoch && !npc.IsDead()
+        Float elapsed = Utility.GetCurrentRealTime() - started
+        Bool pending = IntelEngine.IsNPCSpeechPending(npc)
+        Float sinceEnd = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+        If !SharesSpaceWithPlayer(npc)
+            SkyrimNetApi.UnregisterPackage(npc, "TalkToPlayer")
+            If !lapsed
+                lapsed = true
+                npc.ClearLookAt()
+                Debug.Trace("IntelEngine: Lives: " + npc.GetDisplayName() + "'s greeting lapses: the player has gone elsewhere")
+            EndIf
+        EndIf
+        ; Over when a line of theirs has ended since the asking and nothing more of theirs is on its way.
+        If elapsed > 30.0 || (!pending && sinceEnd >= 0.0 && sinceEnd < elapsed)
+            over = true
+        Else
+            Utility.Wait(0.5)
+        EndIf
+    EndWhile
 EndFunction
 
 Bool Function SayGreeting(Actor npc, Actor player, Int epoch, Int breathsAtMost)
