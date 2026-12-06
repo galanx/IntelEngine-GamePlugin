@@ -1,276 +1,287 @@
-# IntelEngine — FAQ
+# IntelEngine — FAQ (4.1)
 
-By Galanx 3/2026
+Answers for IntelEngine 4.1, gathered from the questions people ask most. Setting names are the ones IntelEngine shows on SkyrimNet's settings page (Plugin Configurations → IntelEngine), in the dashboard's Settings tab and in the MCM.
 
-> **New in 3.6.0:** convert before loading an old save with 3.6.0. The converter is a [separate download](https://github.com/galanx/IntelEngine-GamePlugin/releases/tag/save-converter-1); fresh games do not need conversion. Eligible SE/AE saves from IE 3.5.2 or earlier and VR 1.4.15 saves from VR-capable IE 3.5.1 or earlier are supported, with bounded real-fixture acceptance, not blanket old-save safety. See [IntelEngine 3.6.0 update](#intelengine-360-update) for instructions and limits.
+### What is IntelEngine?
 
-**Q: The converter says “no conversion needed” and creates no files. What now?**
-If a valid co-save has a STRV record but no IntelEngine rendered-cache targets, `fix` leaves the originals unchanged and returns exit code **2** without creating a backup or converted pair. This result is not a repair or blanket old-save safety clearance. An absent STRV can instead produce a verified byte-identical copy (exit **0**).
+An AI-driven dungeon master for SkyrimNet. SkyrimNet lets NPCs think and speak; IntelEngine lets them act, on their own feet across the whole world, and writes stories and quests around the people who are actually there. It reads your own load order, so NPCs and places from your other mods take part too.
 
-Original answers are preserved below; ~~struck text~~ is superseded by the dated update immediately after it, and dated notes qualify unverified claims.
+### What can NPCs do?
 
-> **Updated for 3.8.0: settings have one name everywhere.** The MCM, the dashboard and SkyrimNet's plugin settings page now use the same names. The answers below were written with the older MCM labels; this is what they are called now.
->
-> | In the answers below | Now |
-> |---|---|
-> | Action Confirmation Prompts | Ask before starting |
-> | Actions Followers Can Do, Skip Action for Followers | What followers can be asked to do |
-> | Go To Location, Fetch Person, Deliver Message, Escort Target, Search For Actor | Go somewhere, Fetch someone, Deliver a message, Escort someone, Search for someone |
-> | Schedule Meeting, Schedule Fetch, Schedule Delivery | Arrange a meeting, Fetch someone later, Deliver a message later |
-> | Check Interval | Check interval (game hours) |
-> | Long Absence | Long absence (days) |
-> | Max Travel Time | Longest journey (days) |
-> | Teleport When Stuck, Teleport on stuck/timeout | Move a stuck traveller along |
-> | Story Types (DM): Seek Player, Informant, Road Encounter, Message, Quest, Ambush, Faction Ambush, Stalker | Story types: Someone comes to see you, Someone brings a rumor, A meeting on the road, A message is delivered, Someone has work for you, An ambush, A faction's patrol hunts you, Someone follows you unseen |
-> | Quest Types: Combat, Rescue, Find Item, Faction Combat, Faction Rescue, Faction Battle | Quest kinds: Clear out enemies, Rescue someone, Find an item, Fight a faction's enemies, Rescue for a faction, Join a faction's battle |
-> | Quest Timeout | Quest expires after (days) |
-> | Interaction Interval, NPC Social Cooldown | Check interval (game hours) and Rest per NPC (game hours), under NPCs among themselves |
-> | NPC Interaction, NPC Gossip | Kind: one NPC goes to see another, Kind: gossip passed on |
-> | Max Concurrent Tasks | NPCs on a task at once |
-> | Default Wait Hours | Wait at a destination (game hours) |
-> | Hold Restrictions: Seek Player, Informant, ... | Hold Restrictions, each group headed by the story type's new name |
+In plain conversation any NPC can go somewhere ("wait for me at the Bannered Mare", "go upstairs"), fetch someone and walk them back to you, deliver a message, search for someone with you, or do any of it later ("at sunset", "tomorrow morning"). No teleporting: they walk, and they remember what they did.
 
-**Q: What is IntelEngine?**
+### And on their own?
 
-IntelEngine is a Skyrim mod that gives NPCs the ability to act independently in the game world. Instead of standing in one spot waiting for the player, NPCs can travel across the map, carry out tasks, remember what happened, and even pursue their own goals — all driven by AI via SkyrimNet.
+People you know get on with their lives while you are away and come to you when they have a real reason: a story of the town with a journal quest, a rumor, a message, someone who needs help. NPCs meet and gossip among themselves, followers you left behind live lives of their own, and the factions trade, spy and go to war.
 
-**Q: What does it actually do in-game?**
+### What do I need?
 
-You can give NPCs orders through natural conversation — things like "go find Ysolda and bring her here," "tell the Jarl I'll meet him at the inn at sunset," or "escort Adrianne to Dragonsreach." NPCs physically walk to their destination, ~~no teleporting~~. They calculate travel time, leave early enough to arrive on schedule, and wait naturally when they get there. Missed meetings and late arrivals are tracked and remembered.
+SkyrimNet Beta 27 or newer. For the dashboard and choice windows: Magelight UI 1.7.1+ (PrismaUI still works as a fallback); without Magelight, Papyrus MessageBox for the choice windows. SeverActions, SkyrimNet Relationships, Kinship and Fertility Mode are read when present.
 
-> **Updated 2026-10-19 (3.6.0 update):** Your NPCs normally walk, but they can teleport through doors or when they get stuck or take too long.
+### Where are the settings?
 
-**Q: Do NPCs do things on their own?**
+SkyrimNet's settings page (Plugin Configurations → IntelEngine), the dashboard's Settings tab and the MCM. They show the same settings under the same names, and they belong to your install, not to a save.
 
-Yes. A built-in Dungeon Master system generates dynamic events throughout your playthrough. NPCs will seek you out over unfinished business, ambush you over old grudges, spread gossip through realistic chains of people, offer you quests like rescues or dungeon clears, and even cross your path by coincidence while traveling on their own errands.
+## Setup, dashboard and logs
 
-**Q: Is there a political system?**
+### The dashboard won't open.
 
-Nine factions form alliances, negotiate trade deals, spy on each other, declare wars, and fight battles in the background. If you happen to be nearby when a battle kicks off, soldiers spawn and fight it out. Your standing with each faction rises and falls based on your choices and actions.
+Default hotkey: Shift+7, with Skyrim in focus and exactly those modifier keys. You need Magelight UI 1.7.1+ (or PrismaUI). Change the hotkey in the dashboard's Settings tab or on SkyrimNet's settings page, then click Save; the MCM has no hotkey option. An update or SkyrimNet's "changed defaults" prompt can reset the modifier: check it there first. It doesn't open while another menu is showing.
 
-**Q: Do NPCs remember what happens?**
+### I changed settings.yaml / factions.yaml and nothing changed.
 
-~~Every completed task, delivered message, failed meeting, and overheard rumor persists in an NPC's memory and shapes how they interact with you going forward. Betray someone and they hold a grudge. Be reliable and they trust you more.~~
+With Mod Organizer, the copy in Overwrite wins over the one in the mod folder. Edit that one, with the game closed, or better, change it in the dashboard.
 
-> **Updated 2026-10-19 (3.6.0 update):** Yes — NPCs remember tasks, messages, meetings and gossip, but some facts fade over time. How they react still depends on the AI.
+### Which logs do you need, and where are they?
 
-**Q: My followers keep leaving to do tasks. How do I stop this?**
+`IntelEngine.log` and `SkyrimNet.log` in Documents/My Games/Skyrim Special Edition/SKSE. Copy them before you start the game again: they are replaced at every start. For a script problem also `Papyrus.0.log` (Logs/Script, only with Papyrus logging on). SkyrimNet's web page (System → Log) shows which actions fired.
 
-MCM or Dashboard → Settings → Skip Action for Followers. Toggle ON for any actions you want blocked ~~(`Go To Location`, `Fetch Person`, `Deliver Message`, `Escort Target`)~~. ~~Followers will still talk, gossip, and interact — they just won't physically leave your side.~~
+### Is it safe to update?
 
-> **Updated for 3.8.0:** MCM or Dashboard → Settings → What followers can be asked to do (called Skip Action for Followers before 3.8): turn OFF each action you want blocked, including Search for someone and all three scheduling actions (Arrange a meeting, Fetch someone later, Deliver a message later). These default ON; your active followers can still talk to you, but aren't picked for autonomous stories or social events.
+Install the whole package over your current version; settings and saves carry over. Removing IntelEngine in the middle of a playthrough is not recommended: switch off what you don't want instead ("Stories", "NPCs visit and talk to each other", "Faction politics").
 
-**Q: Can I get a confirmation prompt instead of blocking entirely?**
+### My save is from 3.5.2 or older.
 
-Under Action Confirmation Prompts, set actions to `Followers Only`. You'll get ~~a yes/no popup before any follower departs~~ (this is the default for most actions).
+Run the save converter first, a separate download: https://github.com/galanx/IntelEngine-GamePlugin/releases/tag/save-converter-1
+Drop your .ess onto `Convert-IE-Save.bat` in File Explorer (not into the console window). It writes a converted copy and keeps your original. Each save once; fresh games and saves from 3.6 on need nothing.
 
-> **Updated 2026-10-19 (3.6.0 update):** MCM → Settings → Action Confirmation Prompts → Followers Only lets you choose Allow, Deny or Deny (Silent). Most actions default to Followers Only, Schedule Meeting defaults to Everyone, and any follower-skip toggle blocks the action without asking.
+## Stories and the story model
 
-**Q:Nothing is happening. No NPCs are approaching me.**
+### Nothing is happening / I never get a quest.
 
-Check that Story Engine is enabled in MCM → Settings. The default interval is 3 game hours — sleep or wait a bit. Also check that story types aren't all toggled off.
+- "Stories" on, and "How alive the world is" on Rumors or Lives.
+- Moments wait for a good time (arriving in a town or an inn, coming home, leaving a dungeon, waking up) and for time actually played: give it a while in one place. "How often something happens" sets the pace.
+- On 4.0.4 an old pending quest could block new ones: update to 4.1.
+- A weak or capped story model gives nothing (see below). IntelEngine.log lines starting with "Tales:" say why.
 
-**Q: Events happen too often / not often enough.**
+### Which model should write the stories?
 
-Adjust Check Interval (default 3 hours, range 0.5–168). Lower = more frequent.
+Whatever you give `intel_story_dm` in SkyrimNet's model settings. A story is one long, structured answer: use at least DeepSeek V3.2 (not a "flash" model); Claude Sonnet or Opus write the best stories. Small or flash models make stories that don't hang together, or none. Set its timeout to 150. With no model of its own, stories go through SkyrimNet's diary model.
 
-**Q: The same NPC keeps getting picked.**
+### I'm on Fateless and stories never come.
 
-Raise Long Absence (MCM → Settings → Story Tuning; default 3 days, range 1–14): an NPC who has just come to you is left alone for at least that long. For NPC-to-NPC activity, adjust NPC Social Cooldown instead.
+Fateless's dialogue model stops after about 1,000 tokens, too short for a story. Since 4.1 stories then go through the diary slot (`fateless/diary`) by themselves. To choose yourself, give `intel_story_dm` a Fateless model made for long text.
 
-> **Updated for 3.8.0:** the Story NPC Cooldown slider is gone. The game used the longer of it and Long Absence, so with the default of three days its 6 to 72 hours changed nothing.
+### IntelEngine ignores the model I set.
 
-**Q: I don't want hostile encounters (ambushes, stalkers).**
+Set it on `intel_story_dm` in SkyrimNet's model settings, save, and restart the game. Check there is no second settings.yaml in Overwrite with an old value.
 
-MCM → Story Types (DM) → toggle OFF `Ambush`, `Stalker`, or `Faction Ambush` individually.
+### Is this quest real?
 
-**Q: NPCs from other holds keep showing up.**
+A real one is in your journal, with a marker. Something an NPC promises in talk without a journal entry is roleplay. "Story type: someone has work for you" switches all new journal work on or off.
 
-MCM → Hold Restrictions → ~~set each story type to `Same Town` or `Same Hold`~~.
+## Visits
 
-> **Updated 2026-10-19 (3.6.0 update):** MCM → Hold Restrictions → choose Same town (everyone) or Same hold (everyone) for each listed story type you want kept local. The civilian-only and follower-exempt options let some NPCs travel farther.
+### People come at stupid times or from far away.
 
-**Q: Does IntelEngine conflict with SeverActions?**
+Since 4.0 someone only comes with a reason of their own and at a good moment. Tune it with:
+- "Interruptions at bad moments": Never, If urgent or Realistic (fights, talks, scenes, menus).
+- "Stories: how far NPCs travel": per story type, Same hold or Same town.
+- "Location Blocklist" for places they shouldn't be sent (modded homes, start rooms).
+- "How alive the world is" on Classic brings back 3.8's behaviour.
 
-~~No — they complement each other. We encourage using both. SeverActions features actions like `GiveItem` which pairs perfectly with IntelEngine's `find_item` quest — the NPC physically hands items and rewards to you and vice-versa. They share the same SkyrimNet action system with zero conflicts.~~
+### A visitor won't leave / keeps following me.
 
-> **Updated 2026-10-19 (3.6.0 update):** They can conflict if both offer the same travel, fetch, delivery or cancel actions — disable the duplicates in one mod. See the [compatibility guide](https://github.com/galanx/IntelEngine-GamePlugin/blob/main/README.md#compatibility) before using them together.
+A visit ends when you walk away ("Visit ends when you walk away (units)", default 800; lower it to make them let go sooner) or when the talk is over. A follow order from SeverActions or a follower mod ends their visit and they go with you. The dashboard's Tasks tab lists everyone running one of IntelEngine's packages: remove them there.
 
-**Q: Does it work with follower frameworks (AFT, NFF, etc.)?**
+### An NPC follows me and it isn't a visit.
 
-Yes. IntelEngine detects followers via the engine's `IsPlayerTeammate` flag, which all frameworks use. We recommend using SeverActions for managing followers.
+IntelEngine never puts follow packages on your followers; that is SeverActions or the follower's own mod. To see what controls an NPC, More Informative Console or "Who Is In Control" show the running package (IntelEngine's start with "IntelEngine_").
 
-> **Note 2026-10-19:** Follower detection depends on your framework marking the NPC as your active teammate; check your setup if the follower controls don't apply.
+### I don't want visitors in my home.
 
-**Q: How do I exclude a specific NPC?**
+"NPCs sent into your home": Allow all NPCs, Block civilians only, Allow followers only, Block all NPCs. Anyone who comes to your door knocks first, and you say whether they come in.
 
-Plugin Configurations → NPC Blocklist (comma-separated). Example: `Nazeem, Heimskr`
+### Can I turn off the greetings?
 
-**Q: How do I restrict events to specific NPCs only?**
+"People who know you greet you". Off, nobody greets you or joins you on their own.
 
-Add names to NPC Whitelist. When non-empty, only listed NPCs are eligible.
+### NPCs in my quests run off for stories.
 
-**Q: How do I block a location or faction?**
+"Quest NPCs may move": Never, If important or Freely. The target of an objective you have open never moves.
 
-Location Blocklist: `Whiterun, Solitude`
+## Followers and other mods
 
-Faction Blocklist: `CrimeFactionWhiterun` (append `:rank` to filter by max rank, e.g. `BanditFaction:0`)
+### My followers keep leaving to do tasks.
 
-**Q: I lost my config files.**
+"Tasks: what followers can be asked to do": switch off the tasks followers shouldn't take on. They still talk and gossip; they just don't leave your side. (A follower framework pulls a follower back to you, which breaks an errand: send them, then re-recruit them when they arrive.)
 
-Copy `settings.sample.yaml` or `factions.sample.yaml` from the mod folder and remove `.sample` from the filename.
+### Can I be asked first instead?
 
-**Q: Can I disable certain quest types?**
+"Tasks: ask before starting": Disabled, Followers only (the default for most tasks) or Everyone. You get a yes/no window before they set out.
 
-MCM or Dashboard → Quest Types → toggle OFF what you don't want (Combat, Rescue, Find Item, Faction Combat, Faction Rescue, Faction Battle).
+### Does it work with SeverActions?
 
-**Q: Can rescue targets die?**
+Yes. Both offer travel actions, so to avoid NPCs being sent twice, switch off SeverActions' travel action or IntelEngine's ("Go somewhere") on the dashboard's Actions tab. A SeverActions follow order ends an IntelEngine visitor's wait.
 
-~~Only if you enable Allow NPC Death (Rescue) (OFF by default).~~ ⚠️ This can permanently kill named NPCs and break other quests.
+### Follower frameworks (AFT, NFF, ...)?
 
-> **Updated 2026-10-19 (3.6.0 update):** MCM → Settings → Quest Types → Allow NPC death in rescue is OFF by default. Leave it OFF to protect rescue victims during the quest; other mods and what happens afterward can still put them at risk.
+Yes. Who travels with you is read from what they do (a follow order, a framework's own wait, a dismissal), so any framework works. Some followers bring a follow package of their own that only their mod can clear.
 
-**Q: How long do I have to complete a quest?**
+### Other AI mods with travel (Agency Engine, Narrative Engine)?
 
-Quest Timeout slider (default 1 day, max 30). After this, unfinished quests auto-expire.
+They can overlap with IntelEngine's travel and visits. Keep one mod in charge of each job, and switch the other's actions off.
 
-**Q: How do I see faction relations?**
+### Real Names Extended renames my NPCs.
 
-Dashboard (`Shift+7`) → **Politics** tab. Shows faction grid, active wars, standings, and events.
+Fixed since 3.6. Load order: Real Names Extended, then SkyrimNet, then IntelEngine.
 
-**Q: Can I trigger political events manually?**
+## Tasks and travel
 
-Dashboard → Director tab → ~~Political Director. Pick factions, event type, and dispatch.~~
+### The NPC said yes but never went.
 
-> **Updated 2026-10-19 (3.6.0 update):** Dashboard → Director → Political Event: pick both factions and the event type, add a description and a nonzero relation change, then click Dispatch Political Event.
+Check which action fired on SkyrimNet's web page (System → Log): the model may have chosen another action, or none ("why?" is not a yes). Old prompt overrides from earlier versions can steer it wrong: remove them. Keep PapyrusUtil and the other requirements up to date; a choice window needs Magelight UI or Papyrus MessageBox. Horses can't enter buildings.
 
-**Q: Can I add custom factions?**
+### It doesn't understand my place names.
 
-Edit `factions.yaml` in `SKSE/Plugins/SkyrimNet/config/plugins/IntelEngine/`. If missing, copy `factions.sample.yaml` and remove `.sample`. ~~Be sure to remove factions.yaml from MO2 overwrite folder if adding your own.~~ ~~Also make sure the faction EditorId actually exists in Skyrim.~~
+Named places and a few everyday words work in ten languages: kitchen, bed, outside, upstairs, downstairs, home, and the inn. A place the game doesn't name ("the old shack") can't be found; name a town, a building or a person instead.
 
-> **Updated 2026-10-19 (3.6.0 update):** Keep your custom factions — merge any MO2 Overwrite copy instead of deleting it, and check which copy your mod manager uses. Use a real faction EditorID for `skyrim_faction_id`; for example, `ImperialFaction` uses `CWImperialFaction`.
+### NPCs take forever to get somewhere.
 
-**Q: NPCs gossip and argue too much.**
+"Longest journey (days)" (default 1): a story NPC on the way that long is brought to the end of the journey.
 
-Increase Interaction Interval (default 1.5 hours). Or toggle OFF `NPC Gossip` / `NPC Interaction` ~~under Story Types~~.
+### An NPC is stuck, or a package won't go away.
 
-> **Updated 2026-10-19 (3.6.0 update):** MCM → Settings → NPC Social Life → raise NPC Interaction Interval (hours), or turn OFF NPC Gossip / NPC Interaction. The dashboard calls it Interaction Interval; default 1.5 hours, range 0.5–168.
+"Move a stuck traveller along" is on by default. The dashboard's Tasks tab lists every task and every NPC running one of IntelEngine's packages: cancel the task or remove the packages there. Carriage drivers and ferrymen are never sent anywhere.
 
-**Q: Someone passed on a secret I told them.**
+### A meeting I planned never happened.
 
-Whether they keep it is up to who they are: a loyal or discreet companion should keep it, while a gossip, a schemer or someone who holds a grudge against you may pass it on. The model that writes the gossip is told so, but a language model cannot reliably keep a secret, and weaker models spill things more often. If it bothers you, turn OFF NPC Gossip, or use a stronger model for the story prompts.
+Fixed in 4.1: a meeting is in your journal, its host sets out, and the marker appears once they are there.
 
-**Q: Can I trigger NPC interactions manually?**
+### NPCs talk in circles / the same action fires again and again.
 
-Dashboard → Director tab → ~~NPC Social Director~~.
+Give the action a cooldown in SkyrimNet's Action library, or switch it off on the dashboard's Actions tab. A smarter conversation model loops far less.
 
-> **Updated 2026-10-19 (3.6.0 update):** Dashboard → Director → NPC Social: choose two NPCs, pick Interaction or Gossip, and add the narration.
+### How many tasks at once, and how long do they wait?
 
-**Q: NPCs take forever to get somewhere.**
+"NPCs on a task at once" (1 to 5, default 5). "Wait for you at a meeting (game hours)" (default 5), "Wait at a destination (game hours)" (default 48).
 
-Lower Max Travel Time (default 1 day). NPCs exceeding this teleport or give up.
+## Stories, quests and gossip
 
-**Q: An NPC is stuck.**
+### What are "Stories that come with your titles"?
 
-~~Teleport When Stuck~~ is ON by default. Check Active Tasks in MCM to see and manage ~~all tasks~~.
+Once you lead the Companions, the College, the Thieves Guild or the Dark Brotherhood, or are made Thane, some of the town's stories come to you as that office: a matter to rule on, one guild asking you to use the other, a contract the Listener would rather not grant, a petition the jarl's court won't hear. Experimental and off by default, because the story model may touch on game quests you haven't finished.
 
-> **Updated 2026-10-19 (3.6.0 update):** MCM → Settings → Teleport on stuck/timeout is ON by default. Manage player tasks in MCM → Active Tasks, or inspect and remove stuck AI packages in Dashboard → Tasks.
+### Will a story spoil or break a vanilla quest?
 
-**Q: Too many NPCs doing tasks at once.**
+Stories never retell a quest of the game. Someone a running quest still needs isn't made the guilty one, places a quest needs are left out, and no faction war or attempt is made on a guild whose questline you haven't finished.
 
-Lower Max Concurrent Tasks (default 5, min 1).
+### I can't finish a quest: the person or item isn't there.
 
-**Q: What is Auto Dynamic Bio?**
+Since 4.0.4 a hidden item is always within reach and the marker follows it. If a target is still missing, report it with IntelEngine.log from that session.
 
-When enabled, NPC bios automatically rewrite after X dialogue lines per NPC — keeping their personality evolving based on conversations. Disabled by default.
+### Everyone keeps bringing up the same rumor.
 
-**Q: How do I enable it?**
+The talk of the day fades after a while. A rumor that belongs to an open story stays until the story is finished or runs out.
 
-MCM or Dashboard → Auto Dynamic Bio  → toggle ON. Set "Lines Before Update" (default 20, range 5–1000).
+### NPCs gossip and argue too much.
 
-**Q: How do I open the dashboard?**
+Under "NPCs among themselves": raise "Check interval (game hours)" (default 1.5) or "Rest per NPC (game hours)" (default 24), or switch off "Kind: gossip passed on" / "Kind: one NPC goes to see another".
 
-`Shift+7` (default). Change the hotkey in SkyrimNet → Plugin Configurations.
+### Someone passed on a secret I told them.
 
-Install [Magelight UI](https://github.com/Severause/MagelightUI) 1.7.1+ separately (recommended), or PrismaUI as a frozen fallback. Set `ui.host: auto|magelight|prismaui` in IntelEngine's `settings.yaml` and restart Skyrim to change preference. Neither host is required for gameplay. Magelight supports Escape close; PrismaUI retains X/hotkey close.
+Whether someone keeps your secret depends on who they are: a loyal friend keeps it, a gossip or someone with a grudge may not. Smaller models spill more often.
 
-**Q: Dashboard too small on 4K?**
+### Can I start things myself, or make my own quests?
 
-Increase UI Scale (recommended 1.5–2.0 for 4K).
+Dashboard → Director: send any story type to any NPC, have two NPCs meet or gossip, start a political event, or run any of IntelEngine's actions. A way to design your own quests is planned.
 
-**Q: How do I change which AI model IntelEngine uses?**
+## Factions and war
 
-Dashboard or SkyrimNet Web UI → Plugin Configurations → IntelEngine → LLM Overrides. Leave empty to use the default model.
+### How do I see the factions?
 
-**Q: NPCs keep wanting to repeatedly travel somewhere on their own**
+Dashboard → Politics: wars, relations, your standing with each faction, recent events. A faction bound by its own unfinished questline shows "Held by its own story".
 
-If it happens consecutively, the llm might be too eager to make them travel if the previous location hasn't been found. You can configure action cooldowns to prevent this behavior in SkyrimNet → Actions Library or if you like, try to change the action description to have stricter rules in SkyrimNet → Custom Actions → GoToLocation (or the action of your choice), or you can disable it entirely.
+### Soldiers or assassins attack me.
 
-> **Note 2026-10-19:** For repeated travel orders, check for duplicate actions first; the story and social cooldown sliders are for autonomous events.
+That is the war reaching you: a faction's patrol, an ambush, or an infiltrator in another faction's colours (on purpose). Switch off "Story type: a faction's patrol hunts you" and "Story type: an ambush", or "Faction politics" altogether.
 
-**Q: I changed the intel_story_dm model and now stories stopped working**
+### The Stormcloaks "surrendered" but Ulfric still holds half of Skyrim.
 
-IntelEngine DM prompts are long and complex, which means, you need a smart model with longer context who can output proper JSON. I personally use opus, but you may also use deepseek 3.2 or any other smarter model, except 8b models. Thinking models would also do great.
+Fixed in 4.1: while the game's own civil war is undecided, nobody can end it; a surrender between the two sides is a ceasefire, and an old record of one is put right on the next load. Battles now gather in open country, not inside a city.
 
-> **Note 2026-10-19:** Treat those model suggestions as personal recommendations; check that yours returns only JSON, with no extra thinking text or markdown.
+### How do I stand well with a faction?
 
-**Q: VR: IntelEngine.dll failed to open address library file**
+By what you do: fight for them, help their people, no crimes in their hold. A faction you stand well with calls on you, and battles are fought on a field you can join.
 
-Check whether **Light Limit Fix VR** is installed; disabling it fixed this error for users. Also make sure **VR Address Library** is installed (not the SE/AE version) and that it wins any conflicts for `SKSE/Plugins/version-1-4-15-0.csv` in MO2's Data tab. This workaround does not establish the cause of every address-library error.
+### My custom factions are gone or don't load.
 
-**Q: Can I migrate a save from IntelEngine 3.5.2 or earlier to 3.6.0?**
+Put your own file in `SKSE/Plugins/SkyrimNet/config/plugins/IntelEngine/factions.d/` (for example `zz_my_changes.yaml`); files there load in name order, and a faction with an existing id replaces it. The EditorID must exist in your game, spelled exactly (the College is `CollegeofWinterholdFaction`). A `soldier_template` is an NPC EditorID as in xEdit or the Creation Kit; a wrong one gives bandits. IntelEngine.log says which faction files it read.
 
-Use the release's save converter **before loading the old save with 3.6.0**. See the [migration instructions](#intelengine-360-update) for supported runtimes, bounded acceptance and limits. **Never load a converted save with 3.5.2 or earlier.**
+### Are political events real?
 
-## IntelEngine 3.6.0 update
+Battles, patrols and raids happen in the world, and you can join a battle; the rest (trade, spying, quarrels) is news people talk about.
 
-**Q: Who maintains IntelEngine?**
+### Is there one political history per save?
 
-Galanx is IntelEngine's original author.
-PhospheneOD (Gerkinfeltser on GitHub) maintains it now, with Galanx's go-ahead: the game files in the official [GamePlugin](https://github.com/galanx/IntelEngine-GamePlugin) repository, and the native plugin (the DLL) in a private repository. Every GamePlugin release ships the DLL.
-For bugs, use the [issue-reporting callout below](#have-issues-report-them-here).
+One per playthrough: all its saves share it. Loading an earlier save removes the political events that came after it.
 
-IntelEngine 3.6.0 declares SkyrimNet Beta 25 as its minimum and was tested with official Beta 28. 3.7.0 and later (including 3.8.0) require SkyrimNet Beta 27 or newer. VR 1.4.15 should work and was partly tested.
+## Crashes, versions and downloads
 
-**Q: What changes after Galanx's 3.5.2?**
+### Is this crash IntelEngine's?
 
-This release adds the following changes after 3.5.2:
+Look at the crash log's call stack: if IntelEngine.dll is in it, it may be ours; if it is only mentioned further down, usually not. Either way, send the crash log with IntelEngine.log and SkyrimNet.log from that session, before starting the game again.
 
-- **NPC names and memories:** fixes how memories are saved so they don't corrupt stored NPC names.
-- **Script fixes:** corrects script checks and keeps the scripts talking properly to the native plugin.
-- **Story NPC selection:** matches story NPCs against the current candidates instead of searching the whole world.
-- **NPC social safety:** makes background NPC activity safer around loading saves; the 1.5.97 crash report on the original IntelEngine repo remains open and is not confirmed fixed.
-- **Save converter:** supports eligible legacy saves; see the migration instructions below. Convert before loading the old save.
+### ChatGPT / Claude says IntelEngine breaks my game.
 
-See the [Game changelog](https://github.com/galanx/IntelEngine-GamePlugin/blob/main/CHANGELOG.md) for details.
+Please post the logs themselves: an AI's summary can't be checked, and it often guesses. With the logs we can see what really happened.
 
-**Q: Can I switch a playthrough from IntelEngine 3.5.2 or earlier to 3.6.0?**
+### Which game versions?
 
-Yes, for eligible saves on the supported conversion runtimes — **convert before loading the old save with 3.6.0**. One real 3.5.2 save per qualified SE/AE runtime and one real 3.5.1 VR fixture passed bounded acceptance; older versions are format-gated, not separately tested. Starting a fresh game? You do not need conversion.
+Played on Skyrim SE 1.5.97; run on 1.6.640, 1.6.1170 and 1.7.104; VR 1.4.15 starts (not fully tested). Use the matching SKSE and Address Library; on VR the VR Address Library, or the DLL can't start. On 1.7, use the 1.7 build of Papyrus MessageBox if you need it.
 
-The converter is not part of the mod package. Download `IntelEngine-SaveConverter.zip` from https://github.com/galanx/IntelEngine-GamePlugin/releases/tag/save-converter-1 and unzip it anywhere.
+### Windows says the download has a virus.
 
-1. Close Skyrim.
-2. Back up your save's matching `.ess` and `.skse` files and keep them together in the same folder; back up IntelEngine and SkyrimNet's extra data too if you might roll back.
-3. Keep the unzipped files together, then drag your `.ess` onto `Convert-IE-Save.bat` — leave its matching `.skse` beside the save.
-4. Once conversion succeeds, install this release's full package and load the new `_IEconverted` save, keeping its matching `_IEconverted.skse` alongside it.
+A false positive; it happened before with the old save converter. If Defender blocks the download, report the file to Microsoft as a false positive.
 
-If the converter says the save path is not allowed (Reparse path rejected), your save folder is a link or junction (for example My Games moved to another drive, or OneDrive): copy the .ess and .skse pair to a normal folder such as Desktop\IE-convert and drag the .ess from there.
+## Conversations, actions and the Director
 
-Tested conversion runtimes: **1.6.1170, 1.7.104 and VR 1.4.15 / SKSEVR 2.0.12**. Skyrim 1.5.97 / SKSE64 2.0.20 conversion: untested. VR conversion is for eligible saves from VR-capable **IE 3.5.1 or earlier**, not IE 3.5.2, which disabled VR. A populated IE 3.5.1 VR save passed conversion of 14 facts, gossip and task-history caches; caches, stored names and one generated bio survived two cold reloads and a roughly 21-minute soak. Displayed-name qualification remains partial: one unloaded NPC reported a generic role despite retaining its stored name and memory. An earlier fixture passed task recovery/progression; active-task deadline drift remains untested. This is not general old-save safety or full VR acceptance.
+### NPCs act before they finish talking.
 
-**Do not skip conversion:** an unconverted VR copy restored/progressed its Travel task, but three original facts caches read back empty, another only as a header, and both original rendered histories were empty despite some raw history remaining. One earlier process crashed with cause unproven; the evidence does not establish that it read the unconverted pair. Task recovery does not prove an unconverted load is safe.
+SkyrimNet picks actions in parallel with the line. Its embedded actions (in SkyrimNet's conversation settings) keep the action in step with what is said; or turn on "Tasks: ask before starting" so nobody sets out before you have heard them.
 
-Skyrim SE **1.5.x**: untested.
+### I said "follow me" and they travelled somewhere.
 
-The converter refuses saves it cannot qualify and cannot recover already-lost names. Originals stay untouched. Do not load an incomplete converted pair, mix original/converted companions or convert the same save again. **Never load a converted save with 3.5.2 or earlier.**
+That is the conversation model picking IntelEngine's travel action. Give it a cooldown in SkyrimNet's Action library, switch it off for followers ("Tasks: what followers can be asked to do"), or use a stronger action model. Vanilla background chatter can trigger actions too: STFU blocks it.
 
-**Why did an earlier converter reject a save because of another mod?** The updated converter validates IntelEngine's rendered-cache targets and the co-save framing, not other mods' text or serialization IDs. Other plugins' blocks and non-cache keys and values pass through byte-for-byte, even with duplicate unrelated IDs or control characters. It still refuses ambiguous cache targets, duplicate PapyrusUtil owners or STRV records, and truncated data. This does not repair other mods' data.
+### SkyrimNet's quick toggle is off but IntelEngine still acts.
 
-For Skyrim **1.6.1170**, accepted SKSE64 builds are **2.2.6, 2.2.7 and 2.2.8**. Other runtime gates are unchanged; the [SKSE release history](https://github.com/ianpatt/skse64/blob/v2.2.8/skse64_whatsnew.txt) documents the shared runtime.
+That toggle stops SkyrimNet's own calls, not plugins'. Switch off "Stories" (and "NPCs visit and talk to each other"), or set "Interruptions at bad moments" to Never during scenes.
 
-Windows SmartScreen may warn because the tool is unsigned: choose More info → Run anyway.
+### How do I use the Director?
 
-### Have issues? Report them here
+Dashboard → Director. Type the NPC's exact name (one living person, not a generic name), pick what should happen, and send it. For a story the NPC walks to you and offers it.
 
-**[IntelEngine GamePlugin issues](https://github.com/galanx/IntelEngine-GamePlugin/issues)** — include your Skyrim, SKSE, SkyrimNet and IntelEngine versions, what you did, and relevant logs with personal information removed.
+### Can I delete a gossip or a memory?
+
+Memories are SkyrimNet's: edit or delete them on SkyrimNet's web page under History → Memories. Since 4.1 scenes and rumors between NPCs are kept there as light memories; the talk of the day fades by itself.
+
+### What is "Refresh an NPC's profile after much talk"?
+
+Off by default. On, an NPC's bio is rewritten after "Lines before a profile refresh" (default 20) lines of talk. For more control, leave it off and use SkyrimNet's own "update dynamic bio" button.
+
+## Downloads and cost
+
+### Where do I get IntelEngine?
+
+From the GitHub releases (the zip under "Assets", not the green "Code" button) or the SkyrimNet plugin hub. One package has everything. Install it over the old version; if a new version seems not to load, look for old IntelEngine files in Overwrite (the first line of IntelEngine.log says which version loaded).
+
+### How much does it cost in tokens?
+
+Writing a story is the biggest call: one long request per story, a few per game day at most at "Normal" pace. NPC scenes and politics send smaller requests at their own intervals. Slow them down or switch them off in the settings to spend less.
+
+### What can I ask NPCs to do?
+
+Go somewhere, fetch one person, escort someone, deliver a message, search for someone, and the same later ("Arrange a meeting", "Fetch someone later", "Deliver a message later"). The dashboard's Actions tab lists them all.
+
+## Help
+
+### Something's wrong. Where do I report it?
+
+In the IntelEngine thread on the Fateless AI Discord, or here on GitHub: https://github.com/galanx/IntelEngine-GamePlugin/issues
+Please add:
+- what you did and what you expected
+- your IntelEngine version (first line of IntelEngine.log) and game version
+- `IntelEngine.log` and `SkyrimNet.log` from the session it happened in (Documents/My Games/Skyrim Special Edition/SKSE). IntelEngine.log is replaced every time the game starts, so copy it before restarting.
+
+Every report helps: most fixes in 4.1 started as a report.
