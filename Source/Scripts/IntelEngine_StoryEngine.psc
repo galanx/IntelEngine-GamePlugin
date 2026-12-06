@@ -62,6 +62,12 @@ Float Property LivingWorldLifeDays = 7.0 Auto Hidden
 ; "Skipped time counts toward the pace". False: waiting, sleeping and fast travel do not bring the next moment sooner
 ; (the DLL counts time actually played as well); true: the game's clock alone counts.
 Bool Property LivingWorldSkippedTime = false Auto Hidden
+; "Stories that come with your titles" (4.1). False, as it is unless switched on: nothing about the guilds the player
+; leads is read or told. True: now and then the town's next story comes of an office (SKSE/src/Titles.h).
+Bool Property LivingWorldTitleStories = false Auto Hidden
+; "People who know you greet you", kept as its opposite: a property added to a script comes up false on a save made
+; before it existed, whatever is written here, and greetings are on unless the player switches them off.
+Bool Property LivingWorldNoGreetings = false Auto Hidden
 String Property ExcludedTypesConfig = "" Auto Hidden
 Bool Property AllowStuckTeleport = true Auto Hidden
 Int Property DangerZonePolicy = 1 Auto Hidden
@@ -294,6 +300,7 @@ Int Property QUEST_OBJECTIVE_ID = 0 AutoReadOnly
 Function StartScheduler()
     ; 4.0: the player arriving somewhere that suits a moment (a town, an inn, home, out of a dungeon, waking up)
     RegisterForModEvent("IntelEngine_Seam", "OnLivingWorldSeam")
+    RegisterForModEvent("IntelEngine_DoorKnock", "OnDoorKnock")
     PushLivingWorldSettings()
     ; StoryEngine asks for the shared game-time timer for Story, NPC and Politics (Core.RequestGameTimeTick
     ; keeps the soonest of its, Schedule's and Battle's requests). Always register the timer even if Story DM is disabled — other systems may be active.
@@ -936,7 +943,8 @@ Bool SeamApproved = false
 
 Function PushLivingWorldSettings()
     IntelEngine.SetLivingWorldSettings(LivingWorldLevel, LivingWorldInterruptions, LivingWorldQuestNpcs, LivingWorldPacing, \
-        LivingWorldWaitDays, LivingWorldLifeDays, LivingWorldSkippedTime)
+        LivingWorldWaitDays, LivingWorldLifeDays, LivingWorldSkippedTime, !LivingWorldNoGreetings)
+    IntelEngine.ArcTitleStories(LivingWorldTitleStories)
 EndFunction
 
 Function SetLivingWorldSetting(String settingKey, Float value)
@@ -961,6 +969,10 @@ Function SetLivingWorldSetting(String settingKey, Float value)
         LivingWorldLifeDays = value
     ElseIf settingKey == "livingWorldSkippedTime"
         LivingWorldSkippedTime = value > 0.5
+    ElseIf settingKey == "livingWorldTitleStories"
+        LivingWorldTitleStories = value > 0.5
+    ElseIf settingKey == "livingWorldGreetings"
+        LivingWorldNoGreetings = value <= 0.5
     EndIf
     PushLivingWorldSettings()
 EndFunction
@@ -1161,6 +1173,8 @@ Function TickNPCInteractions()
     LastNPCTickTime = currentTime
     NPCTickPending = true
     IntelEngine.MarkSystemPending("npcInteraction", currentTime)
+    ; Which of the two kinds is switched on: the request asks only for a kind that may be used.
+    IntelEngine_Speech.SocialSceneKinds(TypeNPCInteractionEnabled, TypeNPCGossipEnabled)
 
     ; Async path: snapshot on main thread (fast), build context+JSON on worker thread,
     ; OnNPCDMContextReady fires the LLM call once the prepared JSON is ready.
@@ -1192,11 +1206,13 @@ Function OnNPCInteractionResponse(String response, Int success)
 
     If success != 1
         Debug.Trace("[IntelEngine] StoryEngine: NPC DM LLM response failed")
+        IntelEngine_Speech.SceneAnswer("none came back")
         return
     EndIf
 
     If !ParseShouldAct(response)
         Core.DebugMsg("NPC DM: rejected (no compelling interaction)")
+        IntelEngine_Speech.SceneAnswer("the model found nothing worth a scene")
         return
     EndIf
 
@@ -1206,16 +1222,19 @@ Function OnNPCInteractionResponse(String response, Int success)
     String narration = ExtractJsonField(response, "narration")
 
     If storyType == "" || npc1Name == "" || npc2Name == ""
+        IntelEngine_Speech.SceneAnswer("left out: it names no kind of scene or not two people")
         return
     EndIf
 
     ; Per-type toggle filter
     If storyType == "npc_interaction" && !TypeNPCInteractionEnabled
         Core.DebugMsg("NPC DM: npc_interaction disabled via MCM toggle")
+        IntelEngine_Speech.SceneAnswer("left out: a scene, and scenes are switched off (" + npc1Name + " + " + npc2Name + ")")
         return
     EndIf
     If storyType == "npc_gossip" && !TypeNPCGossipEnabled
         Core.DebugMsg("NPC DM: npc_gossip disabled via MCM toggle")
+        IntelEngine_Speech.SceneAnswer("left out: a rumor, and rumors are switched off (" + npc1Name + " + " + npc2Name + ")")
         return
     EndIf
 
@@ -1228,10 +1247,12 @@ Function OnNPCInteractionResponse(String response, Int success)
     EndIf
     If npc1 == None || npc1.IsDead() || npc1.IsDisabled()
         Core.DebugMsg("NPC DM: dropped - unresolved, dead or disabled for '" + npc1Name + "'")
+        IntelEngine_Speech.SceneAnswer("left out: '" + npc1Name + "' is not one of those offered, or is dead or gone (" + npc1Name + " + " + npc2Name + ")")
         return
     EndIf
     If npc2 == None || npc2.IsDead() || npc2.IsDisabled()
         Core.DebugMsg("NPC DM: dropped - unresolved, dead or disabled for '" + npc2Name + "'")
+        IntelEngine_Speech.SceneAnswer("left out: '" + npc2Name + "' is not one of those offered, or is dead or gone (" + npc1Name + " + " + npc2Name + ")")
         return
     EndIf
 
@@ -1241,10 +1262,12 @@ Function OnNPCInteractionResponse(String response, Int success)
     ; Jenassa for the player (2026-11-18).
     If IntelEngine.QuestInvolves(npc1) || IntelEngine.QuestInvolves(npc2) || StorageUtil.GetIntValue(npc1, "Intel_RoadVenture", 0) > 0 || StorageUtil.GetIntValue(npc2, "Intel_RoadVenture", 0) > 0
         Core.DebugMsg("NPC DM: dropped - " + npc1.GetDisplayName() + " or " + npc2.GetDisplayName() + " is on a quest's errand")
+        IntelEngine_Speech.SceneAnswer("left out: a quest or story has a part for one of them (" + npc1.GetDisplayName() + " + " + npc2.GetDisplayName() + ")")
         Return
     EndIf
     If !CheckNPCSocialCooldown(npc1) || !CheckNPCSocialCooldown(npc2)
         Core.DebugMsg("NPC DM: " + npc1.GetDisplayName() + " or " + npc2.GetDisplayName() + " on social cooldown")
+        IntelEngine_Speech.SceneAnswer("left out: one of them had a scene too lately (" + npc1.GetDisplayName() + " + " + npc2.GetDisplayName() + ")")
         return
     EndIf
     ; Both passed — now stamp both
@@ -1277,6 +1300,11 @@ Function OnNPCInteractionResponse(String response, Int success)
             dashboardText = gossipContent
         EndIf
     EndIf
+    If storyType == "npc_gossip" && gossipContent == ""
+        IntelEngine_Speech.SceneAnswer("kept as a meeting, its rumor was not usable: no subject, or nothing said of them (" + npc1.GetDisplayName() + " + " + npc2.GetDisplayName() + ")")
+    Else
+        IntelEngine_Speech.SceneAnswer("kept, " + storyType + ": " + npc1.GetDisplayName() + " + " + npc2.GetDisplayName())
+    EndIf
     AddNPCSocialLog(storyType, npc1.GetDisplayName(), npc2.GetDisplayName(), dashboardText, npc1, logDetail)
 
     ; Dispatch based on visibility. NPC Social dispatch is independent of IsActive.
@@ -1292,13 +1320,13 @@ Function OnNPCInteractionResponse(String response, Int success)
             ; They keep each other company while the scene is spoken, instead of each carrying on with their
             ; day at once (and with their heads turned toward each other for good).
             HoldAfterScene(npc1, npc2)
-        ElseIf npc1.GetDistance(npc2) > SOCIAL_HOLD_PAIR_DISTANCE && !IsNPCStoryActive && !npc1.IsPlayerTeammate() && !npc2.IsPlayerTeammate()
+        ElseIf npc1.GetDistance(npc2) > SOCIAL_HOLD_PAIR_DISTANCE && !IsNPCStoryActive && !IntelEngine.StoryPartyHeld(npc1) && !IntelEngine.StoryPartyHeld(npc2)
             ; Same cell but far apart and out of earshot: one walks to the other
             DispatchNPCSocial(npc1, npc2, narration, storyType, npc1, npc2, fact1, fact2, gossipContent)
         Else
             HoldSocialScene(npc1, npc2, npc1, npc2, narration, storyType, fact1, fact2, gossipContent)
         EndIf
-    ElseIf (npc1Visible || npc2Visible) && !IsNPCStoryActive && !npc1.IsPlayerTeammate() && !npc2.IsPlayerTeammate()
+    ElseIf (npc1Visible || npc2Visible) && !IsNPCStoryActive && !IntelEngine.StoryPartyHeld(npc1) && !IntelEngine.StoryPartyHeld(npc2)
         ; One visible -- dispatch the off-screen NPC to walk over
         If npc2Visible
             DispatchNPCSocial(npc1, npc2, narration, storyType, npc1, npc2, fact1, fact2, gossipContent)
@@ -1326,6 +1354,17 @@ Function CompleteNPCSocialOutcome(Actor npc1, Actor npc2, String storyType, Stri
             Core.InjectFact(npc2, fact2)
         EndIf
         Core.SendStoryEvent("intel_social", npc1, npc2, npc1.GetDisplayName() + " met with " + npc2.GetDisplayName())
+        ; What each of them takes from it, kept as a memory of their own as well (low weight, within a daily limit).
+        ; A fact is a past-tense phrase without its subject: the person's name makes it a sentence in any language.
+        String kept1 = ""
+        String kept2 = ""
+        If fact1 != ""
+            kept1 = npc1.GetDisplayName() + " " + fact1
+        EndIf
+        If fact2 != ""
+            kept2 = npc2.GetDisplayName() + " " + fact2
+        EndIf
+        IntelEngine_Speech.RememberBetween(npc1, npc2, kept1, kept2, false)
     ElseIf storyType == "npc_gossip" && gossipContent != ""
         Core.InjectGossip(npc1, npc2, gossipContent)
         SpreadGossipOffScreen(npc1, npc2, gossipContent)
@@ -1342,7 +1381,7 @@ Bool Function DispatchNPCSocial(Actor npc, Actor target, String narration, Strin
     ; Not someone who is already in a task (as its agent or as the one being fetched), in another story
     ; role, with the player, or never sent on errands: they got a second slot and a jog override on top of
     ; what they were doing. The meeting then counts as having happened off-screen, as with no free slot.
-    If slot >= 0 && (Core.FindSlotByActor(npc) >= 0 || HoldsActor(npc) || Core.IsFollowingPlayer(npc) || Core.IsUnsuitableTaskAgent(npc) || IntelEngine.QuestInvolves(npc))
+    If slot >= 0 && (Core.FindSlotByActor(npc) >= 0 || HoldsActor(npc) || IntelEngine.StoryPartyHeld(npc) || Core.IsUnsuitableTaskAgent(npc) || IntelEngine.QuestInvolves(npc))
         Core.DebugMsg("NPC Social: " + npc.GetDisplayName() + " is not free to walk over")
         Core.ReleaseSlotClaim(slot)
         slot = -1
@@ -1567,7 +1606,7 @@ Function HoldForScene(Actor who, Actor partner)
     If StorageUtil.FormListFind(player, "Intel_StoryLingerActors", who as Form) >= 0
         return      ; lingering already (a visitor with the player, a held scene): that release covers them
     EndIf
-    If HoldsActor(who) || Core.IsFollowingPlayer(who) || Core.FindSlotByActor(who) >= 0
+    If HoldsActor(who) || IntelEngine.StoryPartyHeld(who) || Core.FindSlotByActor(who) >= 0
         ; In a task, another story role or the player's company: their package is not covered by ours.
         ; Only the glance at the other one ends.
         who.ClearLookAt()
@@ -2013,7 +2052,7 @@ Bool Function DispatchQuestOffer(Actor giver, Int questId)
     String why = ""
     If IsActive || ArrivalHandling
         why = "another story visitor is on the way"
-    ElseIf giver.IsDead() || giver.IsInCombat() || giver.IsPlayerTeammate() || narration == ""
+    ElseIf giver.IsDead() || giver.IsInCombat() || IntelEngine.StoryPartyHeld(giver) || narration == ""
         why = "they cannot come now"
     ElseIf IntelEngine.IsHighStatusNPC(giver) || IntelEngine.IsJarl(giver)
         why = "a high-status NPC does not travel"
@@ -2052,7 +2091,7 @@ Bool Function DispatchArcOffer(Actor asker, Int arcId)
     String why = ""
     If IsActive || ArrivalHandling
         why = "another story visitor is on the way"
-    ElseIf asker.IsDead() || asker.IsInCombat() || asker.IsPlayerTeammate() || narration == ""
+    ElseIf asker.IsDead() || asker.IsInCombat() || IntelEngine.StoryPartyHeld(asker) || narration == ""
         why = "they cannot come now"
     ElseIf IntelEngine.IsHighStatusNPC(asker) || IntelEngine.IsJarl(asker)
         why = "a high-status NPC does not travel"
@@ -2093,7 +2132,7 @@ Bool Function DispatchArcVisit(Actor who, Int arcId, String narration)
     String why = ""
     If IsActive || ArrivalHandling
         why = "another story visitor is on the way"
-    ElseIf who.IsDead() || who.IsInCombat() || who.IsPlayerTeammate()
+    ElseIf who.IsDead() || who.IsInCombat() || IntelEngine.StoryPartyHeld(who)
         why = "they cannot come now"
     ElseIf IntelEngine.IsHighStatusNPC(who) || IntelEngine.IsJarl(who)
         why = "a high-status NPC does not travel"
@@ -2129,7 +2168,7 @@ Bool Function DispatchArcStalk(Actor who, Int arcId, String narration)
     String why = ""
     If IsActive || ArrivalHandling
         why = "another story visitor is on the way"
-    ElseIf who.IsDead() || who.IsInCombat() || who.IsPlayerTeammate()
+    ElseIf who.IsDead() || who.IsInCombat() || IntelEngine.StoryPartyHeld(who)
         why = "they cannot come now"
     ElseIf IntelEngine.IsHighStatusNPC(who) || IntelEngine.IsJarl(who)
         why = "a high-status NPC does not trail anyone"
@@ -2355,6 +2394,10 @@ Function OnDungeonMasterResponse(String response, Int success)
         EndIf
         ; 4.0: someone in a running quest moves only as "Quest NPCs may move" allows, and the target of
         ; an objective the player has open never does (the LLM may ignore the candidate's Quest line).
+        If IntelEngine.StoryPartyHeld(npc)
+            RejectStory(typeWithSub, npcName, narration, "NPC has joined the party or is waiting")
+            return
+        EndIf
         If !IntelEngine.LivingWorldMayMove(npc, storyType)
             Core.DebugMsg("Story DM: " + npc.GetDisplayName() + " rejected - held by a running quest for " + storyType)
             RejectStory(typeWithSub, npcName, narration, "held by a running quest")
@@ -2476,6 +2519,13 @@ Function OnDungeonMasterResponse(String response, Int success)
             If gossipSource == ""
                 gossipSource = Core.InformantLead(npc.GetDisplayName(), rumor, true)
             EndIf
+            ; The informant never heard it from the player: the player was not there to tell anybody anything (Faustus,
+            ; 4 Dec 2026: "the player told a rumor to a dismissed follower far away"). Taken as seen with their own eyes.
+            ; (Papyrus compares strings without regard to capitals.)
+            If gossipSource != "" && gossipSource == Game.GetPlayer().GetDisplayName()
+                Core.DebugMsg("Story DM: informant " + npc.GetDisplayName() + " was to have heard it from the player: told as seen")
+                gossipSource = ""
+            EndIf
             rumor = Core.InformantLead(npc.GetDisplayName(), rumor, false)
             ; Nothing is injected on the subject: the bare phrase used to read as the subject's own act.
             Core.InjectFact(npc, Core.FormatInformantFact(subjectName, rumor, gossipSource, npc.GetDisplayName()))
@@ -2539,8 +2589,17 @@ EndFunction
 ; DISPATCH (unified -- handles both player-targeted and NPC-targeted)
 ; =============================================================================
 
+String _dispatchRefusal = ""
+
+String Function LastDispatchRefusal()
+    {Why the last DispatchToTarget did not go out: "agent" (a driver or ferryman, or held by a scene or a quest),
+    "slots" (no free task slot), "door" (not let in at the player's door: the player's own answer); "" when it went.}
+    Return _dispatchRefusal
+EndFunction
+
 Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String slotTaskType, String taskOrigin = "Story engine")
     Actor player = Game.GetPlayer()
+    _dispatchRefusal = ""
     ; The people of the game's carriages and ferries, and anyone a scene or the player's own quest holds right now,
     ; are never sent anywhere. The dialogue actions had this rule; the dungeon master's dispatches did not, and a cart
     ; driver sent to the player stood beside his cart with a walk package nobody could take off.
@@ -2548,45 +2607,37 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
         If npc != None
             Core.DebugMsg("Story: " + npc.GetDisplayName() + " is not sent anywhere (a driver or ferryman, or held by a scene or a quest)")
         EndIf
+        _dispatchRefusal = "agent"
         return false
     EndIf
 
     ; === Player home knocking prompt ===
-    If target == player && !IsNPCToNPCType() && IntelEngine.IsPlayerInOwnHome()
+    ; Not for someone who is in the house already (a guest: they were announced as knocking and then moved out to the
+    ; front door from the room the player was standing in), and not for one of the household (a spouse, a housecarl,
+    ; a follower): IntelEngine.KnocksAtPlayersDoor.
+    Bool letIn = false
+    If target == player && !IsNPCToNPCType() && IntelEngine.KnocksAtPlayersDoor(npc)
         ObjectReference exteriorDoor = IntelEngine.GetPlayerHomeExteriorDoor()
-        ; Not for someone who is in the house already (a spouse, a housecarl, a guest): they were announced
-        ; as knocking and then moved out to the front door from the room the player was standing in.
-        If exteriorDoor != None && npc.GetParentCell() != player.GetParentCell()
-            String npcName = npc.GetDisplayName()
-            String playerName = player.GetDisplayName()
-
+        If exteriorDoor != None
             ; NPC stays at their origin (unloaded/far away) — player never sees them.
             ; The prompt fires before MoveTo, slot allocation, or package application.
-            String knockResult = Core.ShowChoice(npcName, "At the door", npcName + " is knocking at your door.", \
-                "Let them in", "Send them away", "Ignore", 30.0)
+            String knockResult = AskAtTheDoor(npc)
 
+            npc.MoveTo(exteriorDoor, 0.0, 0.0, 0.0, false)
             If knockResult == "Let them in"
                 ; Unlock player's home door for NPC entry (player cell, not NPC's home)
                 Cell playerCell = player.GetParentCell()
                 If playerCell != None
                     IntelEngine.SetHomeDoorAccessForCell(playerCell.GetFormID(), true)
                 EndIf
-                npc.MoveTo(exteriorDoor, 0.0, 0.0, 0.0, false)
+                letIn = true
                 ; Fall through to normal dispatch below
-            ElseIf knockResult == "Send them away"
-                npc.MoveTo(exteriorDoor, 0.0, 0.0, 0.0, false)
-                Core.InjectFact(npc, "went to visit " + playerName + " at home but was turned away at the door")
-                Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door but was told to go away")
+            Else ; "Send them away", "Ignore" or "TIMED_OUT"
+                TurnedFromTheDoor(npc, player, knockResult == "Send them away")
+                _dispatchRefusal = "door"
                 ActiveStoryType = ""
                 ; They stand at the door with no task behind them. One with a routine walks back on their own;
                 ; one without (sandbox-only AI) stayed on the doorstep for good: those are sent home.
-                Core.ReleaseLinger(npc)
-                return false
-            Else ; "Ignore" or "TIMED_OUT"
-                npc.MoveTo(exteriorDoor, 0.0, 0.0, 0.0, false)
-                Core.InjectFact(npc, "went to visit " + playerName + " at home but nobody answered the door")
-                Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door but got no answer")
-                ActiveStoryType = ""
                 Core.ReleaseLinger(npc)
                 return false
             EndIf
@@ -2596,6 +2647,7 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
     Int slot = Core.ClaimFreeAgentSlot()
     If slot < 0
         Debug.Trace("[IntelEngine] StoryEngine: No free slots for dispatch")
+        _dispatchRefusal = "slots"
         ; For NPC targets, log event (facts already injected by caller)
         If target != player
             AddRecentStoryEvent(ActiveStoryType + ": " + BuildInteractionSummary(npc, narration, target))
@@ -2616,11 +2668,26 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
     ActiveStoryNPC = npc
     DispatchGeneration += 1
     Int claimedGeneration = DispatchGeneration
+    ; Asked at the door once: the house is open to them for this visit (HeldAtPlayersDoor).
+    DoorNPC = None
+    DoorPhase = 0
+    DoorAsking = false
+    If letIn
+        DoorNPC = npc
+        DoorPhase = 3
+    EndIf
     ArrivalHandling = false
     NearPlayerSince = -1.0
     LastStretchSince = -1.0
     LastPollRealTime = -1.0
     LastStretchRetry = 0
+    WordAheadAt = -1.0
+    WordAheadNPC = None
+    StandingBy = None
+    StorageUtil.UnsetFloatValue(npc, "Intel_WordAheadAt")
+    StorageUtil.UnsetStringValue(npc, "Intel_WordAsked")
+    StorageUtil.UnsetIntValue(npc, "Intel_VisitStands")
+    StorageUtil.UnsetFloatValue(npc, "Intel_VisitStoodTalking")
     ActiveNarration = narration
     IsActive = true
     Core.DebugMsg("[diag:story-active] " + npc.GetDisplayName() + " at=" + Utility.GetCurrentRealTime())
@@ -2750,7 +2817,7 @@ Function PlaceRoadEncounter(Actor npc, String narration, String destination)
     ; Try to resolve a real destination for travel
     ObjectReference destMarker = None
     If destination != ""
-        destMarker = IntelEngine.ResolveAnyDestination(npc, destination)
+        destMarker = Core.TravelStandIn(npc, IntelEngine.ResolveAnyDestination(npc, destination))   ; never linked to a reference its cell frees
     EndIf
 
     ; Clear existing packages so travel override takes priority
@@ -2804,7 +2871,7 @@ Function CheckRoadEncounterProximity()
             ; Stale entry -- remove
             StorageUtil.IntListRemoveAt(player, "Intel_FakeEncounterNPCs", i)
             i -= 1
-        ElseIf Core.FindSlotByAgent(npc) >= 0 || Core.IsFollowingPlayer(npc)
+        ElseIf Core.FindSlotByAgent(npc) >= 0 || IntelEngine.StoryPartyHeld(npc)
             ; Given a new task, or recruited by the player: the encounter is over for them. Resuming would put a
             ; priority-100 walk override on a follower, and a day later the stranded-encounter pass would strip
             ; their packages and teleport them to their editor location.
@@ -3020,9 +3087,18 @@ Function FinishArrivalWithLinger(Actor arrivedNPC, ObjectReference lingerTarget)
     If lingerTarget != None && lingerTarget != Game.GetPlayer() as ObjectReference
         sandboxRef = lingerTarget
     EndIf
-    PO3_SKSEFunctions.SetLinkedRef(arrivedNPC, sandboxRef, Core.IntelEngine_TravelTarget)
-    ActorUtil.AddPackageOverride(arrivedNPC, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
-    arrivedNPC.EvaluatePackage()
+    ; Someone who came to speak with the player stands where they arrived for as long as the talk lasts (StandAt);
+    ; CheckStoryLingerCleanup lets them idle about once it is over. (Ranking the sandbox below SkyrimNet's talk
+    ; package, 30, was tried the same day: that package took a visitor from 242 units to 333 in mid-sentence.)
+    Bool stands = sandboxRef == arrivedNPC as ObjectReference && StandAt(arrivedNPC)
+    If stands
+        StorageUtil.SetIntValue(arrivedNPC, "Intel_VisitStands", 1)
+    Else
+        StorageUtil.UnsetIntValue(arrivedNPC, "Intel_VisitStands")
+        PO3_SKSEFunctions.SetLinkedRef(arrivedNPC, sandboxRef, Core.IntelEngine_TravelTarget)
+        ActorUtil.AddPackageOverride(arrivedNPC, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
+        arrivedNPC.EvaluatePackage()
+    EndIf
     ; Ensure building access: if NPC is inside an interior, unlock door + remove trespass
     Core.EnsureBuildingAccess(arrivedNPC)
     StartStoryLinger(arrivedNPC)
@@ -3073,6 +3149,30 @@ Function CheckStoryLingerCleanup()
                 EndIf
             EndIf
 
+            ; A line that was asked of a visitor and never came: asked for again, when nobody else is speaking.
+            ; SkyrimNet gives one speaker the floor at a time and drops a line that has not had it within fifteen
+            ; seconds, without a word to anyone ("intent expired after 15.0s", seen 2026-12-03: Idolaf walked up while
+            ; Adrianne was telling the guard something, stood in front of the player and never spoke). Three times at
+            ; most; a line that is being written or said is left alone.
+            String owedWords = StorageUtil.GetStringValue(npc, "Intel_WordAsked", "")
+            If owedWords != ""
+                Float owed = IntelEngine_Speech.LineOwedSeconds(npc)
+                If owed < 0.0
+                    StorageUtil.UnsetStringValue(npc, "Intel_WordAsked")   ; heard (or nothing can be known)
+                ElseIf owed > 22.0 && npc.Is3DLoaded() && npc.GetDistance(player) <= 600.0 && !IntelEngine.IsNPCSpeechPending(npc) && !IntelEngine_Speech.FloorBusy(npc) && !IntelEngine.ArcTalkWithAnother(npc)
+                    Int tries = StorageUtil.GetIntValue(npc, "Intel_WordAskedTries", 0) + 1
+                    If tries > 3
+                        StorageUtil.UnsetStringValue(npc, "Intel_WordAsked")
+                    Else
+                        StorageUtil.SetIntValue(npc, "Intel_WordAskedTries", tries)
+                        npc.SetLookAt(player)
+                        Core.SendTaskNarration(npc, owedWords, player)
+                        IntelEngine_Speech.NoteLineAsked(npc)
+                        Core.DebugMsg("Story: " + npc.GetDisplayName() + " has not said what they came to say (" + (owed as Int) + " s, the line was dropped): asked again (" + tries + ")")
+                    EndIf
+                EndIf
+            EndIf
+
             ; Deferred rescue narration: fire when victim reaches the player
             String pendingNarration = StorageUtil.GetStringValue(npc, "Intel_RescueNarration", "")
             If pendingNarration != ""
@@ -3094,6 +3194,25 @@ Function CheckStoryLingerCleanup()
             Float lingerStart = StorageUtil.GetFloatValue(npc, "Intel_StoryLingerStart", 0.0)
             Float elapsed = AccumulateLingerElapsed(npc, "Intel_StoryLingerStart", "Intel_StoryLingerElapsed")
             Bool timedOut = lingerStart > 0.0 && elapsed > LINGER_TIMEOUT_SECONDS
+            ; A visitor who stands where they arrived (StandAt) is at ease once the talk is over: nothing of theirs on
+            ; its way or being said, and nothing between them and the player for half a minute. Then the sandbox, as
+            ; a visit always had it. Out of the player's sight they are let go at once.
+            If StorageUtil.GetIntValue(npc, "Intel_VisitStands") == 1
+                Bool inTalk = IntelEngine.IsNPCSpeechPending(npc) || IntelEngine_Speech.LineOwedSeconds(npc) >= 0.0 || Core.IsTalkingWithPlayer(npc)
+                If inTalk
+                    StorageUtil.SetFloatValue(npc, "Intel_VisitStoodTalking", elapsed)
+                EndIf
+                Float sinceTalk = elapsed - StorageUtil.GetFloatValue(npc, "Intel_VisitStoodTalking", 0.0)
+                If !npc.Is3DLoaded() || (!inTalk && sinceTalk > 30.0)
+                    StorageUtil.UnsetIntValue(npc, "Intel_VisitStands")
+                    StorageUtil.UnsetFloatValue(npc, "Intel_VisitStoodTalking")
+                    PO3_SKSEFunctions.SetLinkedRef(npc, npc as ObjectReference, Core.IntelEngine_TravelTarget)
+                    ActorUtil.AddPackageOverride(npc, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
+                    ActorUtil.RemovePackageOverride(npc, Core.TravelPackage_Walk)
+                    npc.EvaluatePackage()
+                    Core.DebugMsg("Story: " + npc.GetDisplayName() + " is at ease: the talk is over")
+                EndIf
+            EndIf
             ; Pauses count at most 6 s above, so waiting/sleeping needs a game-time limit too.
             Float lingerGameStart = StorageUtil.GetFloatValue(npc, "Intel_StoryLingerGameStart", 0.0)
             Float lingerNowGame = Utility.GetCurrentGameTime()
@@ -3137,7 +3256,7 @@ Function CheckStoryLingerCleanup()
             EndIf
             ; Taken over: a new IntelEngine task, or the player recruited them (teammate, follower faction,
             ; SeverActions follow). The linger is over at once; "player far away" never comes true for a follower.
-            Bool takenOver = Core.FindSlotByAgent(npc) >= 0 || Core.IsFollowingPlayer(npc)
+            Bool takenOver = Core.FindSlotByAgent(npc) >= 0 || IntelEngine.StoryPartyHeld(npc) || Core.FollowOrderedWhileLingering(npc)
 
             If timedOut || shouldRelease || takenOver
                 If StorageUtil.GetStringValue(npc, "Intel_SocHoldNarr", "") != ""
@@ -3316,7 +3435,7 @@ Function CleanupStrandedEncounters()
         Actor npc = Game.GetForm(formId) as Actor
         If npc != None
             Float encounterTime = StorageUtil.GetFloatValue(npc, "Intel_FakeEncounterTime", 0.0)
-            If Core.FindSlotByAgent(npc) >= 0 || Core.IsFollowingPlayer(npc)
+            If Core.FindSlotByAgent(npc) >= 0 || IntelEngine.StoryPartyHeld(npc)
                 ; On a task or with the player now: forget the encounter, send nobody home.
                 ForgetLingerActor(npc)
             ElseIf encounterTime > 0.0 && (currentTime - encounterTime) > 1.0
@@ -3436,6 +3555,11 @@ Function CheckStoryNPCArrival()
 
     ; === Not in front of the people the story is about ===
     If arrivalTarget == player && HeldBackByCompany(storyNPC, claimedGeneration, storyType)
+        return
+    EndIf
+
+    ; === Nobody walks into the player's home unasked ===
+    If arrivalTarget == player && HeldAtPlayersDoor(storyNPC, player, claimedGeneration, storyType)
         return
     EndIf
 
@@ -3608,9 +3732,13 @@ Function CheckStoryNPCArrival()
         return
     EndIf
 
-    ; Pause arrival during combat (don't greet while fighting)
+    ; Pause arrival during combat (don't greet while fighting), and do not walk into a fighting player either: at
+    ; their side the visitor stands by until it is over.
     If arrivalTarget == player && player.IsInCombat()
         NearPlayerSince = -1.0
+        If storyNPC.Is3DLoaded() && player.Is3DLoaded() && storyNPC.GetDistance(player) <= 450.0
+            StandBy(storyNPC)
+        EndIf
         return
     EndIf
 
@@ -3690,6 +3818,40 @@ Function CheckStoryNPCArrival()
         NearPlayerSince = 0.0
     Else
         NearPlayerSince += delta
+    EndIf
+    ; Standing by at the player's side: at every look they are asked whether the word is theirs now. The player
+    ; moved on meanwhile: they follow again.
+    If StandingBy == storyNPC
+        ; (A little farther than "near": the sandbox they stand by in lets them shift a step or two.)
+        Bool stillBy = nearPlayer || (arrivalTarget == player && storyNPC.Is3DLoaded() && dist > 0.0 && dist <= 500.0 && Math.Abs(storyNPC.GetPositionZ() - player.GetPositionZ()) <= 150.0)
+        Bool theirTurn = false
+        If stillBy
+            ; Asked at every look whether the word is theirs now (WaitsTheirTurn keeps the time they have waited).
+            If WaitsTheirTurn(storyNPC, claimedGeneration, storyType)
+                return
+            EndIf
+            If !StillOwns(storyNPC, claimedGeneration, storyType)
+                return
+            EndIf
+            theirTurn = true
+        EndIf
+        ; The word is theirs: they step up to the player and speak from there, not from the spot they waited on (the
+        ; user, 2026-12-03, of Adrianne speaking from behind the guard, 340 units off: "She spoke from too far away").
+        ; Or the player moved on: they follow again.
+        StandByOver(storyNPC, theirTurn)
+        If !StillOwns(storyNPC, claimedGeneration, storyType)
+            return
+        EndIf
+    EndIf
+    ; A word ahead: their line is asked for while they are still walking up (SayAhead).
+    If arrivalTarget == player && WordAheadAt < 0.0 && SpeaksAhead(storyType) && dist > 0.0
+        Float ahead = IntelEngine_Speech.WordAheadDistance(storyNPC, player)
+        If ahead > 0.0 && dist <= ahead && !IntelEngine.ArcTalkWithAnother(storyNPC)
+            SayAhead(storyNPC, storyType, dist)
+            If !StillOwns(storyNPC, claimedGeneration, storyType)
+                return
+            EndIf
+        EndIf
     EndIf
     If nearPlayer && NearPlayerSince >= 15.0 && StillOwns(storyNPC, claimedGeneration, storyType)
         Core.DebugMsg("[diag:fix5][diag:arrival] " + storyNPC.GetDisplayName() + " near-player fallback path=350 " + IntelEngine.DescribeDistance(storyNPC, arrivalTarget))
@@ -3900,9 +4062,19 @@ Function OnStoryNPCArrived()
         ArrivalHandling = false
         return
     EndIf
-    If WaitsTheirTurn(claimedNPC, claimedGeneration, claimedType)
+    ; (Whoever was asked for their line on the way has the word already: they do not wait for a turn.)
+    Bool saidAhead = SaidAhead(claimedNPC)
+    If !saidAhead && WaitsTheirTurn(claimedNPC, claimedGeneration, claimedType)
+        ; (true: asked from inside the arrival, whose latch would otherwise read as "no longer theirs".)
+        If IsActive && StillOwns(claimedNPC, claimedGeneration, claimedType, true)
+            StandBy(claimedNPC)
+        EndIf
         ArrivalHandling = false
         return
+    EndIf
+    StandingBy = None
+    If !saidAhead
+        StorageUtil.UnsetFloatValue(claimedNPC, "Intel_WordAheadAt")
     EndIf
     If ActiveStoryType == "message" || ActiveStoryType == "quest"
         IsActive = false
@@ -3947,7 +4119,9 @@ Function OnStoryNPCArrived()
         If ActiveStoryType != "informant"
             StorageUtil.UnsetStringValue(ActiveStoryNPC, "Intel_ArrivalTopic")
         EndIf
-        Core.SendTaskNarration(ActiveStoryNPC, ActiveNarration, Game.GetPlayer())
+        If !saidAhead
+            AskLine(ActiveStoryNPC, ActiveNarration)
+        EndIf
         ; 4.0 quests: a giver who came to offer a quest the engine planned; the keeper makes the offer once their
         ; first line is said (IntelEngine_Quests.OnGiverArrived).
         Int questOffered = StorageUtil.GetIntValue(ActiveStoryNPC, "Intel_QuestOffer", 0)
@@ -4050,7 +4224,9 @@ Function OnMessageArrived()
     Else
         fullNarration = ActiveNarration
     EndIf
-    Core.SendTaskNarration(messenger, fullNarration, Game.GetPlayer())
+    If !SaidAhead(messenger)
+        AskLine(messenger, fullNarration)
+    EndIf
     String messageSource = senderName
     If messageSource == ""
         messageSource = messenger.GetDisplayName()
@@ -5042,7 +5218,7 @@ Function OnQuestNPCArrived()
     String choice = ""
     ; Couriers, followers, and faction quest couriers can't guide.
     ; Faction couriers are local guards/soldiers — already at the location.
-    Bool canGuide = isDirect && !ActiveStoryNPC.IsPlayerTeammate() && QuestAlliedFaction == ""
+    Bool canGuide = isDirect && !IntelEngine.StoryPartyHeld(ActiveStoryNPC) && QuestAlliedFaction == ""
     If canGuide
         choice = Core.ShowChoice(ActiveStoryNPC.GetDisplayName(), "Quest offer", questPromptText, "Lead the way", "I'll go alone", "Not interested")
     Else
@@ -6727,13 +6903,18 @@ Bool Function ShouldAbortForDangerZone(Actor npc, Actor player, String storyType
     return false
 EndFunction
 
+Bool Function HomeSettingKeepsOut(Actor npc)
+    {The setting "NPCs sent into your home": is this one of those it keeps out?}
+    return PlayerHomePolicy == 3 || \
+       (PlayerHomePolicy == 2 && !IntelEngine.IsPotentialFollower(npc)) || \
+       (PlayerHomePolicy == 1 && IntelEngine.IsCivilianClass(npc))
+EndFunction
+
 Bool Function ShouldAbortForPlayerHome(Actor npc, Actor player, String storyType, String logSuffix, Int claimedGeneration)
     If !IntelEngine.IsPlayerInOwnHome()
         return false
     EndIf
-    If PlayerHomePolicy == 3 || \
-       (PlayerHomePolicy == 2 && !IntelEngine.IsPotentialFollower(npc)) || \
-       (PlayerHomePolicy == 1 && IntelEngine.IsCivilianClass(npc))
+    If HomeSettingKeepsOut(npc)
         Core.DebugMsg("Story: aborting " + storyType + " for " + npc.GetDisplayName() + " -- player home policy" + logSuffix)
         Core.SendTaskNarration(npc, "decided not to bother " + player.GetDisplayName() + " at home and turned back", player)
         If StillOwns(npc, claimedGeneration, storyType)
@@ -6882,6 +7063,9 @@ Function CleanupStoryDispatch()
     LastStretchSince = -1.0
     LastPollRealTime = -1.0
     LastStretchRetry = 0
+    WordAheadAt = -1.0
+    WordAheadNPC = None
+    StandingBy = None
     IntelEngine.ClearSystemPending("storyDM")
     ClearPending()
     ; Re-arm game-time scheduling so TickScheduler keeps firing, especially when
@@ -6951,6 +7135,322 @@ Bool Function LetsItBe(Actor npc)
     EndIf
     DeferStory(npc, DispatchGeneration, ActiveStoryType)
     Return true
+EndFunction
+
+; ---------------------------------------------------------------------------------------------- at the player's door
+; Nobody walks into the player's home unasked. Whoever sets out while the player is at home knocks before they are
+; seen at all (DispatchToTarget). Whoever was on the way already when the player went home used to follow them in
+; through the front door: Commander Caius, a stranger with a request, came into Breezehome twenty seconds behind the
+; player ("just barged into Breezehome without knocking while I was there", 2026-12-03). They go to the door instead
+; and knock, and the player says whether they come in.
+
+Actor DoorNPC               ; the visitor this is about
+Int DoorPhase = 0           ; 0 nothing, 1 on the way to the door, 2 knocking (the choice is open), 3 let in
+Float DoorSince = 0.0       ; real seconds: since when they have been on the way to the door, or knocking
+Float DoorWalk = 0.0        ; real seconds the way to the door is given
+Bool DoorAsking = false     ; the choice is open, or waits its turn behind another window (OnDoorKnock)
+
+String Function AskAtTheDoor(Actor npc)
+    {This visitor stands at the door of the home the player is in: whether they come in is the player's word. Returns
+    "Let them in", "Send them away", "Ignore" or "TIMED_OUT".}
+    String npcName = npc.GetDisplayName()
+    Return Core.ShowChoice(npcName, "At the door", npcName + " is knocking at your door.", \
+        "Let them in", "Send them away", "Ignore", 30.0)
+EndFunction
+
+Function TurnedFromTheDoor(Actor npc, Actor player, Bool sentAway)
+    {What a visitor who was not let in knows afterwards: told to go, or nobody answered.}
+    String npcName = npc.GetDisplayName()
+    String playerName = player.GetDisplayName()
+    If sentAway
+        Core.InjectFact(npc, "went to visit " + playerName + " at home but was turned away at the door")
+        Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door but was told to go away")
+    Else
+        Core.InjectFact(npc, "went to visit " + playerName + " at home but nobody answered the door")
+        Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door but got no answer")
+    EndIf
+EndFunction
+
+Bool Function HeldAtPlayersDoor(Actor npc, Actor player, Int claimedGeneration, String storyType)
+    {True while this visitor, on the way to the player with something to say, stays outside the player's home: on the
+    way to its front door, or knocking there. Asked at every look of the arrival monitor, before anything that would
+    bring them nearer or set them down beside the player.}
+    If npc == None || !(storyType == "seek_player" || storyType == "informant" || storyType == "quest" || storyType == "message")
+        Return false
+    EndIf
+    If DoorNPC != npc
+        DoorNPC = None
+        DoorPhase = 0
+    EndIf
+    If DoorPhase == 3
+        Return false   ; let in: the house is open to them for this visit
+    EndIf
+    Float now = Utility.GetCurrentRealTime()
+    If DoorPhase == 2
+        ; The choice is open, or its event is on the way. (Not after a restart of the game or five minutes: that
+        ; choice is gone, and they knock again. A choice waits a minute behind a menu, two behind another window,
+        ; and stays up for half a minute.)
+        Bool fresh = now >= DoorSince && now - DoorSince < 300.0
+        If fresh && (DoorAsking || now - DoorSince < 20.0)
+            Return true
+        EndIf
+        DoorAsking = false
+        DoorPhase = 1
+        DoorSince = now
+        DoorWalk = 0.0
+    EndIf
+    If !IntelEngine.KnocksAtPlayersDoor(npc)
+        If DoorPhase == 1
+            ; The player came out of the house while they were on the way to its door: they go to the player again.
+            DoorNPC = None
+            DoorPhase = 0
+            Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " need not knock after all (the player is no longer indoors at home)")
+            ReapplyTravelPackage(npc)
+        EndIf
+        Return false
+    EndIf
+    ObjectReference frontDoor = IntelEngine.GetPlayerHomeExteriorDoor()
+    If frontDoor == None || HomeSettingKeepsOut(npc)
+        ; A home with no door to the outside: as before. One the setting "NPCs sent into your home" keeps out does
+        ; not knock either: they turn back (ShouldAbortForPlayerHome, further down the same look).
+        If DoorPhase == 1
+            DoorNPC = None
+            DoorPhase = 0
+            ReapplyTravelPackage(npc)
+        EndIf
+        Return false
+    EndIf
+    If DoorPhase == 0
+        ; The way to the door at a walk. Outside the house nothing is in the player's view, and an NPC whose place is
+        ; not loaded is only roughly where the game says: the time is what counts, not the steps. Where the game
+        ; cannot say how far off they are, it is as far as the nearest they had come to the player, who went in by
+        ; that door.
+        Float way = StorageUtil.GetFloatValue(npc, "Intel_WalkStartDist", 3000.0)
+        If !npc.IsInInterior() && npc.GetWorldSpace() != None && npc.GetWorldSpace() == frontDoor.GetWorldSpace()
+            way = npc.GetDistance(frontDoor)
+        EndIf
+        DoorNPC = npc
+        DoorPhase = 1
+        DoorSince = now
+        DoorWalk = way / 90.0
+        If DoorWalk < 4.0
+            DoorWalk = 4.0
+        ElseIf DoorWalk > 40.0
+            DoorWalk = 40.0
+        EndIf
+        NearPlayerSince = -1.0
+        PO3_SKSEFunctions.SetLinkedRef(npc, frontDoor, Core.IntelEngine_TravelTarget)
+        npc.EvaluatePackage()
+        Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " does not walk into the player's home: to the front door first (" + (way as Int) + " units, " + (DoorWalk as Int) + " s)")
+        Return true
+    EndIf
+    If now < DoorSince
+        DoorSince = now   ; the game was restarted meanwhile
+    EndIf
+    If now - DoorSince < DoorWalk
+        Return true
+    EndIf
+    ; At the door. (Set there if the way took them longer: the player is indoors and sees nothing of it.)
+    DoorPhase = 2
+    DoorSince = now
+    If npc.GetParentCell() != frontDoor.GetParentCell() || npc.GetDistance(frontDoor) > 300.0
+        npc.MoveTo(frontDoor, 0.0, 0.0, 0.0, false)
+    EndIf
+    Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " knocks at the door of the player's home")
+    ; Asked in a stack of its own: the choice may stay open for half a minute (longer behind a menu), and this look
+    ; of the monitor is one of several things its tick does.
+    RegisterForModEvent("IntelEngine_DoorKnock", "OnDoorKnock")
+    SendModEvent("IntelEngine_DoorKnock")
+    Return true
+EndFunction
+
+Event OnDoorKnock(String eventName, String strArg, Float numArg, Form sender)
+    {The visitor stands at the player's front door (HeldAtPlayersDoor): the player says whether they come in.}
+    Actor npc = DoorNPC
+    Int claimedGeneration = DispatchGeneration
+    String storyType = ActiveStoryType
+    If npc == None || DoorPhase != 2 || DoorAsking || !IsActive || ActiveStoryNPC != npc
+        Return
+    EndIf
+    Actor player = Game.GetPlayer()
+    DoorAsking = true
+    String answer = AskAtTheDoor(npc)
+    DoorAsking = false
+    If !StillOwns(npc, claimedGeneration, storyType) || DoorNPC != npc || DoorPhase != 2
+        Return
+    EndIf
+    If answer == "Let them in"
+        DoorPhase = 3
+        Cell home = player.GetParentCell()
+        If home != None && home.IsInterior()
+            IntelEngine.SetHomeDoorAccessForCell(home.GetFormID(), true)
+        EndIf
+        Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " is let in")
+        ; They stand at the door, and their way leads to the player again. The game may bring them through it by
+        ; itself; one it has not brought in after three seconds (the time a door takes) is set down inside it, where
+        ; the door sets down everybody who comes through.
+        ReapplyTravelPackage(npc)
+        Float waited = 0.0
+        While waited < 3.0 && StillOwns(npc, claimedGeneration, storyType) && npc.GetParentCell() != player.GetParentCell()
+            Utility.Wait(0.5)
+            waited += 0.5
+        EndWhile
+        If !StillOwns(npc, claimedGeneration, storyType)
+            Return
+        EndIf
+        If player.IsInInterior() && npc.GetParentCell() != player.GetParentCell()
+            If Core.PlaceForUnseenArrival(npc, player)
+                ; Prevent the travel timeout from firing while they walk the last stretch (as after every placing).
+                StorageUtil.UnsetFloatValue(npc, "Intel_TaskStartTime")
+                LastStretchSince = 0.0
+                ReapplyTravelPackage(npc)
+            EndIf
+        Else
+            Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " came in through the door (" + waited + " s)")
+        EndIf
+        Return
+    EndIf
+    DoorNPC = None
+    DoorPhase = 0
+    TurnedFromTheDoor(npc, player, answer == "Send them away")
+    Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " is not let in (" + answer + "): what they bring keeps until the two next meet")
+    DeferStory(npc, claimedGeneration, storyType)
+EndEvent
+
+Float WordAheadAt = -1.0   ; real seconds: when the active visitor's line was asked for while they were still walking up (< 0: not)
+Actor WordAheadNPC         ; ... and of whom
+Actor StandingBy           ; the active visitor stands by at the player's side (their travel package points at themselves)
+
+Bool Function SpeaksAhead(String storyType)
+    {The visits whose first line is one narration at the arrival: that line can be asked for on the way.}
+    Return storyType == "seek_player" || storyType == "informant" || storyType == "message"
+EndFunction
+
+String Function ArrivalWords(Actor npc, String storyType)
+    {What a visitor is told to say on reaching the player.}
+    If storyType == "message"
+        String senderName = StorageUtil.GetStringValue(npc, "Intel_MessageSender")
+        If senderName != "" && senderName != npc.GetDisplayName()
+            Return "delivered a message from " + senderName + ": " + StorageUtil.GetStringValue(npc, "Intel_MessageContent")
+        EndIf
+    EndIf
+    Return ActiveNarration
+EndFunction
+
+Function AskLine(Actor npc, String words)
+    {A visitor is told what to say to the player. What the line takes until it is heard is measured (it decides how
+    far out the next visitor is asked), and a line that never comes is asked for again (CheckStoryLingerCleanup).}
+    Core.SendTaskNarration(npc, words, Game.GetPlayer())
+    IntelEngine_Speech.NoteLineAsked(npc)
+    StorageUtil.SetStringValue(npc, "Intel_WordAsked", words)
+    StorageUtil.SetIntValue(npc, "Intel_WordAskedTries", 0)
+EndFunction
+
+Function SayAhead(Actor npc, String storyType, Float dist)
+    {Their line is asked for while they are still walking up, so that it is heard as they arrive. It used to be asked
+    for when they had arrived, and they stood in front of the player in silence for as long as a line takes: twelve
+    seconds, measured (the user, 2026-12-03: "spoke too late, like waiting for the arrival first ... make them
+    initiate speech before waiting for arrival so that when they arrive it is already there"). They keep walking:
+    the travel package outranks SkyrimNet's talk package.}
+    WordAheadAt = Utility.GetCurrentRealTime()
+    WordAheadNPC = npc
+    StorageUtil.SetFloatValue(npc, "Intel_WordAheadAt", WordAheadAt)
+    npc.SetLookAt(Game.GetPlayer())
+    If storyType != "message"
+        ; Bio section "Why I came to find <player>" (7200_intel_arrival_purpose); cleared by Core.ReleaseLinger.
+        StorageUtil.SetStringValue(npc, "Intel_ArrivalPurpose", ActiveNarration)
+        If storyType != "informant"
+            StorageUtil.UnsetStringValue(npc, "Intel_ArrivalTopic")
+        EndIf
+    EndIf
+    AskLine(npc, ArrivalWords(npc, storyType))
+    Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " is asked for their line " + (dist as Int) + " units out, so that it is heard as they arrive")
+EndFunction
+
+Bool Function SaidAhead(Actor npc)
+    {The line of this visitor was asked for on their way and is on its way or was said: it is not asked for again at
+    the arrival. Not after a load (nothing is owed any more), and not when it never came.}
+    If npc == None || WordAheadNPC != npc || WordAheadAt < 0.0
+        Return false
+    EndIf
+    Float age = Utility.GetCurrentRealTime() - WordAheadAt
+    If age < 0.0 || age > 90.0
+        Return false
+    EndIf
+    ; (SkyrimNet drops a line that has not had the floor within fifteen seconds; one that got it late is being
+    ; written for a few seconds more. Owed for longer than that, it is not coming.)
+    Float owed = IntelEngine_Speech.LineOwedSeconds(npc)
+    If (owed >= 0.0 && owed < 20.0) || IntelEngine.IsNPCSpeechPending(npc)
+        Return true
+    EndIf
+    Float spoke = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+    Return spoke >= 0.0 && spoke <= age + 0.5
+EndFunction
+
+Bool Function StandAt(Actor npc)
+    {They stand on the spot they are on, looking at the player: their walk package, pointed at a marker of their own
+    set down at their feet. The sandbox that used to follow an arrival is the game's "idle around here": it walked a
+    visitor off to the nearest brazier or bench in the middle of what they had come to say, and they said the rest
+    from there (measured 2026-12-03: Idolaf's first word as he stopped at 200 units, the rest from 339; the user:
+    "She spoke from too far away"). False when no marker can be had: the caller falls back on the sandbox.}
+    ObjectReference spot = Core.PlaceMarkerOf(npc)
+    If npc == None || spot == None
+        Return false
+    EndIf
+    spot.MoveTo(npc)
+    PO3_SKSEFunctions.SetLinkedRef(npc, spot, Core.IntelEngine_TravelTarget)
+    ActorUtil.AddPackageOverride(npc, Core.TravelPackage_Walk, Core.PRIORITY_TRAVEL, 1)
+    ActorUtil.RemovePackageOverride(npc, Core.TravelPackage_Jog)
+    ActorUtil.RemovePackageOverride(npc, Core.SandboxNearPlayerPackage)
+    npc.EvaluatePackage()
+    npc.SetLookAt(Game.GetPlayer())
+    Return true
+EndFunction
+
+Function StandBy(Actor npc)
+    {A visitor who has reached the player and may not speak yet (somebody else has the word, or the player is in a
+    fight) stands where they are, looking at the player. Their travel package kept them walking at the player all
+    the while: "got bugged running against the player" (the user, 2026-12-03).}
+    If npc == None || StandingBy == npc
+        Return
+    EndIf
+    StandingBy = npc
+    ; A sandbox around the spot they stand on, and the travel packages off: while they wait they may idle a few
+    ; steps off (at a brazier, 340 units away, in the test), and they step up when the word is theirs (StandByOver).
+    ; What did not hold them, all played 2026-12-03: the walk package pointed at themselves (Adrianne went on from
+    ; 215 units to 44 and stood in the player's face); and the walk package pointed at a marker at their feet, which
+    ; holds an arrived visitor (StandAt) but had Idolaf pacing between 44 and 137 units while he waited.
+    PO3_SKSEFunctions.SetLinkedRef(npc, npc as ObjectReference, Core.IntelEngine_TravelTarget)
+    ActorUtil.AddPackageOverride(npc, Core.SandboxNearPlayerPackage, Core.PRIORITY_TRAVEL, 1)
+    ActorUtil.RemovePackageOverride(npc, Core.TravelPackage_Walk)
+    ActorUtil.RemovePackageOverride(npc, Core.TravelPackage_Jog)
+    npc.EvaluatePackage()
+    npc.SetLookAt(Game.GetPlayer())
+    Core.DebugMsg("Story: " + npc.GetDisplayName() + " stands by at the player's side")
+EndFunction
+
+Function StandByOver(Actor npc, Bool steppingUp = false)
+    {They walk again: up to the player because the word is theirs now (steppingUp), or after a player who moved on
+    while they stood by.}
+    If npc == None || StandingBy != npc
+        Return
+    EndIf
+    StandingBy = None
+    ; (Standing near for a while is not having arrived: they walk the last steps first.)
+    NearPlayerSince = -1.0
+    ActorUtil.RemovePackageOverride(npc, Core.SandboxNearPlayerPackage)
+    ReapplyTravelPackage(npc)
+    ; The arrival is watched closely again. That watch fires once, and it did when they first reached the player: left
+    ; to the three-second look alone they would be in the player's face before anyone noticed.
+    Int slot = Core.FindSlotByAgent(npc)
+    If slot >= 0 && !IsNPCToNPCType()
+        IntelEngine.ArmProximityArrival(slot, npc as ObjectReference, Game.GetPlayer() as ObjectReference, Self, "IntelEngine_StoryEngine", "OnProximityArrived")
+    EndIf
+    If steppingUp
+        Core.DebugMsg("Story: " + npc.GetDisplayName() + " steps up to the player: the word is theirs")
+    Else
+        Core.DebugMsg("Story: " + npc.GetDisplayName() + " follows again (the player moved on)")
+    EndIf
 EndFunction
 
 Actor TurnWaitNPC          ; the visitor standing by until somebody else's talk with the player is over

@@ -188,6 +188,8 @@ label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it 
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Gjak i prishun: {1} thotë se {2} ka ba hile në zare. {3} të lut me e zgjidhë punën me {4}, në nji mënyrë a në tjetrën. Shpërblimi: {5} flori.
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1} të lut me zbulue kush e vrau {2} e me e qitë në shesh me prova. Shpërblimi: {3} flori.
 label	{1} Reward: {2} gold.	{1} Shpërblimi: {2} flori.
+label	{1} Reward: {2} gold and a lesson in their craft.	{1} Shpërblimi: {2} flori dhe nji mësim në zanatin e vet.
+label	{1} Reward: {2} gold and something of their trade.	{1} Shpërblimi: {2} flori dhe diçka prej zanatit të vet.
 label	Settle it with {1} here and now, with your fists?	Me e zgjidhë me {1} ktu e tash, me grushta?
 label	{1} stole {2}. What will you do with {3}?	{1} vodhi {2}. Çka ke me ba me {3}?
 label	How will you settle it between {1} and {2}?	Qysh ke me e zgjidhë punën mes {1} e {2}?
@@ -223,6 +225,10 @@ label	{1} tells you about trouble near {2}.	{1} të tregon për nji telash afër
 label	You gave {1} {2} gold.	I dhe {1} {2} flori.
 label	{1} gave you {2} (2).	{1} të dha {2} (2).
 label	{1} gave you {2} gold.	{1} të dha {2} flori.
+label	{1} showed you something of their craft ({2}).	{1} të tregoi diçka prej zanatit të vet ({2}).
+label	{1} gave you something of their trade.	{1} të dha diçka prej zanatit të vet.
+label	What you did taught you something: {1}.	Ajo që bane të mësoi diçka: {1}.
+label	You have two active stories. This offer will still be here later.	Ke dy histori të hapuna. Kjo ofertë ka me të pritë.
 label	{1} gave you {2}.	{1} të dha {2}.
 label	Someone gave you {1}.	Dikush të dha {1}.
 label	Informant dispatch refused: {1}.	Dërgimi i informatorit u refuzue: {1}.
@@ -241,6 +247,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1} e {2}: {3} filloi.
 label	{1} has no task to cancel.	{1} s'ka punë me anulue.
 label	{1} is already busy ({2}). Cancel it first.	{1} ka tashma nji punë ({2}). Anuloje ma parë.
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	{1} s'mundet me u nisë tash: asht karrocier a lundërtar, ose e mban nji skenë a nji kuest.
+label	{1} cannot be sent now: no free task slot.	{1} s'mundet me u nisë tash: s'ka vend të lirë për detyra.
 label	{1} sets out ({2}).	{1} niset ({2}).
 label	{1}'s task cancelled.	Puna e {1} u anulue.
 label	{1}'s task was cancelled.	Puna e {1} u anulue.

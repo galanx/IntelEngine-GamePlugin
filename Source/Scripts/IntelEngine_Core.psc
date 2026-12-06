@@ -1336,8 +1336,12 @@ EndFunction
 
 Bool Function ShouldReleaseLinger(Actor npc)
     {Single source of truth: should a lingering NPC be released?
-    Returns true when the player is far enough away (or NPC unloaded).}
+    Returns true when the player is far enough away (or NPC unloaded), or when the player told them to follow while
+    they lingered.}
     If !npc.Is3DLoaded()
+        return true
+    EndIf
+    If FollowOrderedWhileLingering(npc)
         return true
     EndIf
 
@@ -1355,6 +1359,44 @@ Bool Function ShouldReleaseLinger(Actor npc)
     return npc.GetParentCell() != player.GetParentCell()
 EndFunction
 
+Bool Function FollowOrderedWhileLingering(Actor npc)
+    {Was this lingering NPC told to follow the player since the linger began? SeverActions' follow (by its action or
+    its hotkey), a follower framework or the game's own "follow me" give a follow package, and the linger's sandbox
+    outranks it: the order was swallowed until the player walked away, and the sandbox had to be taken off by hand in
+    the dashboard (Goncalo, Discord 2026-12-05: "sometimes one wants for them to arrive and then to use a Sever follow
+    action"). The order is the player's word, so it ends the linger. Only a change counts: someone already following
+    when the linger was first looked at is held as before (a follower back from an errand still has their moment).
+    Intel_LingerFollowSeen: unset = not looked at yet, 0 = not following, 1 = following from the start, 2 = told to
+    follow since (sticky until released, so a watcher that does not release on it cannot lose it).}
+    If npc == None
+        Return false
+    EndIf
+    Int seen = StorageUtil.GetIntValue(npc, "Intel_LingerFollowSeen", -1)
+    Bool following = IsFollowingPlayer(npc)
+    If seen == 2
+        If following
+            Return true
+        EndIf
+        ; Dismissed again before the release came round: nothing to act on any more.
+        StorageUtil.SetIntValue(npc, "Intel_LingerFollowSeen", 0)
+        Return false
+    EndIf
+    If seen == -1
+        StorageUtil.SetIntValue(npc, "Intel_LingerFollowSeen", following as Int)
+        Return false
+    EndIf
+    If following && seen == 0
+        StorageUtil.SetIntValue(npc, "Intel_LingerFollowSeen", 2)
+        DebugMsg("Linger: " + npc.GetDisplayName() + " was told to follow the player -> released")
+        Return true
+    EndIf
+    If !following && seen == 1
+        ; A follower dismissed while lingering: a later follow order is a new one.
+        StorageUtil.SetIntValue(npc, "Intel_LingerFollowSeen", 0)
+    EndIf
+    Return false
+EndFunction
+
 Function ReleaseLinger(Actor npc)
     {Remove sandbox override and send NPC back where they belong.
     NPCs with schedule AI (eat, sleep, patrol) are trusted to handle themselves.
@@ -1363,6 +1405,7 @@ Function ReleaseLinger(Actor npc)
     Shared by Travel, StoryEngine, and NPCTasks.}
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalPurpose")
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalTopic")
+    StorageUtil.UnsetIntValue(npc, "Intel_LingerFollowSeen")
     DebugMsg("Linger release START: " + npc.GetDisplayName() + " [formID=" + npc.GetFormID() + ", 3Dloaded=" + npc.Is3DLoaded() + ", isTeammate=" + npc.IsPlayerTeammate() + "]")
     If FindSlotByActor(npc) >= 0
         ; A new IntelEngine task holds them, as its agent or as the person being fetched or escorted. Its
@@ -1878,6 +1921,15 @@ Bool Function OwnsPackagesOf(Actor npc)
         If phase == 0 || phase == 1 || Utility.GetCurrentGameTime() - StorageUtil.GetFloatValue(npc, "Intel_RoadVentureAt", 0.0) < 0.1
             Return true
         EndIf
+    EndIf
+    ; Somebody who knows the player and walks over to greet them, or stays with them a while after (IntelEngine_Lives),
+    ; has our walk or sandbox package with no slot behind it. Theirs for as long as a greeting can last (eighteen
+    ; seconds of walking, two minutes of company: well under the hour's twentieth counted here); a mark left behind
+    ; by a greeting that never ended stops counting, and the sweep takes the package as it would any other.
+    Float greetingAt = StorageUtil.GetFloatValue(npc, "Intel_GreetingAt", -1.0)
+    Float greetingNow = Utility.GetCurrentGameTime()
+    If greetingAt >= 0.0 && greetingNow >= greetingAt && greetingNow - greetingAt < 0.05
+        Return true
     EndIf
     Return false
 EndFunction
@@ -2588,7 +2640,7 @@ Bool Function PlaceForUnseenArrival(Actor npc, ObjectReference dest)
         If wayIn == None
             Return false
         EndIf
-        npc.MoveTo(wayIn)
+        SetAtDoor(npc, wayIn)
         DebugMsg(npc.GetDisplayName() + " placed at the door of the player's cell to walk in")
         Return true
     EndIf
@@ -2965,7 +3017,7 @@ Function TeleportBehindPlayer(Actor npc, Float distance = 2000.0)
     If distance > 500.0 && player.IsInInterior()
         ObjectReference wayIn = WayIntoPlayerCell()
         If wayIn != None
-            npc.MoveTo(wayIn)
+            SetAtDoor(npc, wayIn)
             DebugMsg(npc.GetDisplayName() + " placed at a door of the player's cell (indoors, instead of " + distance + " units behind)")
             Return
         EndIf
@@ -2974,6 +3026,13 @@ Function TeleportBehindPlayer(Actor npc, Float distance = 2000.0)
     Float[] offset = IntelEngine.GetOffsetBehind(player, distance)
     npc.MoveTo(player, offset[0], offset[1], 0.0, false)
     DebugMsg(npc.GetDisplayName() + " teleported behind player at " + distance + " units")
+EndFunction
+
+Function SetAtDoor(Actor npc, ObjectReference wayIn)
+    {At a door of an interior as if they had just come in through it: on the spot where the door sets down those who
+    come through. The door itself can stand in the wall, beyond the floor, and whoever was put on it dropped through
+    the world (Commander Caius on Breezehome's front door, 2026-12-03).}
+    npc.MoveTo(wayIn, IntelEngine.DoorLandingOffset(wayIn, 0), IntelEngine.DoorLandingOffset(wayIn, 1), IntelEngine.DoorLandingOffset(wayIn, 2))
 EndFunction
 
 ObjectReference Function WayIntoPlayerCell()
@@ -3181,7 +3240,35 @@ ObjectReference Function ResolveTravelTarget(Actor akNPC, String destination)
             Return marker
         EndIf
     EndIf
-    Return IntelEngine.ResolveAnyDestination(akNPC, destination)
+    Return TravelStandIn(akNPC, IntelEngine.ResolveAnyDestination(akNPC, destination))
+EndFunction
+
+ObjectReference Function TravelStandIn(Actor akNPC, ObjectReference dest)
+    {What a travel package may be linked to. A door, a person, or a marker of the mod's own, as it is. Anything else
+    (a chair, a bed, a table, a stove: a reference of its cell, which the game unloads and frees when the player has
+    gone, while the NPC is still on the way and linked to it) is stood in for by the NPC's own persistent marker, set
+    down on it. Linked to a chair upstairs in the Bannered Mare, Hulda crashed the game in its own travel code once the
+    player had left the inn (2026-12-05, the test profile: an access violation reading the freed chair).}
+    If dest == None || akNPC == None || (dest as Actor) != None || (dest.GetBaseObject() as Door) != None
+        Return dest
+    EndIf
+    ObjectReference own = StorageUtil.GetFormValue(akNPC, "Intel_TravelStandIn") as ObjectReference
+    If dest == own || dest == StorageUtil.GetFormValue(akNPC, "Intel_PlaceMarker") as ObjectReference
+        Return dest
+    EndIf
+    If own == None || own.IsDeleted()
+        Form xmarker = Game.GetFormFromFile(0x0000003B, "Skyrim.esm")
+        If xmarker == None
+            Return dest
+        EndIf
+        own = Game.GetPlayer().PlaceAtMe(xmarker, 1, true, false)
+        If own == None
+            Return dest
+        EndIf
+        StorageUtil.SetFormValue(akNPC, "Intel_TravelStandIn", own)
+    EndIf
+    own.MoveTo(dest)
+    Return own
 EndFunction
 
 ObjectReference Function PlaceMarkerOf(Actor akNPC)
@@ -3333,6 +3420,10 @@ Function InjectGossip(Actor akGiver, Actor akReceiver, String gossipText)
 
     DebugMsg("Gossip: " + giverName + " told " + receiverName + ": " + gossipText)
     SendStoryEvent("intel_social", akGiver, akReceiver, giverName + " told " + receiverName + " a rumor: " + gossipText)
+    ; And a memory of each of them, of low weight: the list above keeps the last five, a memory stays and is recalled
+    ; when it fits (within a daily limit, so a rumor running through a town does not fill everyone's memory).
+    String kept = giverName + " told " + receiverName + " what was going round: " + gossipText
+    IntelEngine_Speech.RememberBetween(akGiver, akReceiver, kept, kept, true)
 EndFunction
 
 Function CleanExpiredFacts(Actor akNPC)
@@ -4129,7 +4220,7 @@ Event OnDashboardSetting(String eventName, String strArg, Float numArg, Form sen
         SetReleaseDistance(numArg)
     ElseIf strArg == "livingWorldLevel" || strArg == "livingWorldInterruptions" || strArg == "livingWorldQuestNpcs" || \
            strArg == "livingWorldPacing" || strArg == "livingWorldWaitDays" || strArg == "livingWorldLifeDays" || \
-           strArg == "livingWorldSkippedTime"
+           strArg == "livingWorldSkippedTime" || strArg == "livingWorldTitleStories" || strArg == "livingWorldGreetings"
         If StoryEngine
             StoryEngine.SetLivingWorldSetting(strArg, numArg)
         EndIf
@@ -4332,6 +4423,18 @@ EndFunction
 ; =============================================================================
 ; DIRECTOR MODE: Story Dispatch
 ; =============================================================================
+Function SayNotSent(Actor npc)
+    {An order from the dashboard to send someone to the player did not go out: said on screen, with the reason. (Not
+    when they were turned away at the player's own door: that was the player's answer.)}
+    String why = StoryEngine.LastDispatchRefusal()
+    If why == "agent"
+        NotifyPlayer(npc.GetDisplayName() + " cannot be sent now: a driver or ferryman, or held by a scene or a quest.")
+    ElseIf why == "slots"
+        NotifyPlayer(npc.GetDisplayName() + " cannot be sent now: no free task slot.")
+    EndIf
+    DebugMsg("Director: " + npc.GetDisplayName() + " did not set out (" + why + ")")
+EndFunction
+
 String Function UntagName(String name)
     Int tagAt = StringUtil.Find(name, " [")
     If tagAt > 0
@@ -4550,16 +4653,26 @@ Event OnDashboardDispatchStory(String eventName, String strArg, Float numArg, Fo
     ; Route through StoryEngine's actual type handlers (identical to automatic dispatch)
     ; Director skips cooldown/MCM checks intentionally — it's a manual DM override
     Int g = StoryEngine.DispatchGeneration
-    ; 4.0: a moment the player gets all the same, counted for the living world's pacing and rotation
-    IntelEngine.LivingWorldMomentDispatched(npc, storyType)
+    ; 4.0: a moment the player gets all the same, counted for the living world's pacing and rotation. Someone sent
+    ; straight to the player (seek_player, informant) is counted once they have really set out: the order was counted
+    ; before it was tried, and when it did not go out it had cost the pacing a moment and said nothing on screen.
+    If storyType != "seek_player" && storyType != "informant"
+        IntelEngine.LivingWorldMomentDispatched(npc, storyType)
+    EndIf
     If storyType == "seek_player"
         String seekFact = narration
         If StringUtil.Find(narration, Game.GetPlayer().GetDisplayName()) < 0
             seekFact = "set out to find " + Game.GetPlayer().GetDisplayName() + " -- " + narration
         EndIf
-        InjectFact(npc, seekFact)
         StoryEngine.ActiveStoryType = storyType
-        StoryEngine.DispatchToTarget(npc, Game.GetPlayer(), narration, "story", "Director")
+        If StoryEngine.DispatchToTarget(npc, Game.GetPlayer(), narration, "story", "Director")
+            ; What they know of it is theirs once they have set out: it was told them before the order was tried,
+            ; and a carriage driver who was never sent "had set out to find" the player.
+            InjectFact(npc, seekFact)
+            IntelEngine.LivingWorldMomentDispatched(npc, storyType)
+        Else
+            SayNotSent(npc)
+        EndIf
 
     ElseIf storyType == "informant"
         String fSubject = StoryEngine.ExtractJsonField(response, "subject")
@@ -4570,12 +4683,18 @@ Event OnDashboardDispatchStory(String eventName, String strArg, Float numArg, Fo
                 fSender = InformantLead(npc.GetDisplayName(), fRumor, true)
             EndIf
             fRumor = InformantLead(npc.GetDisplayName(), fRumor, false)
-            InjectFact(npc, FormatInformantFact(fSubject, fRumor, fSender, npc.GetDisplayName()))
             narration = InformantNarration(npc.GetDisplayName(), Game.GetPlayer().GetDisplayName(), fSender, fRumor)
         EndIf
         StoryEngine.ActiveStoryType = "informant"
         SetInformantTopic(npc, fSubject)
-        StoryEngine.DispatchToTarget(npc, Game.GetPlayer(), narration, "story", "Director")
+        If StoryEngine.DispatchToTarget(npc, Game.GetPlayer(), narration, "story", "Director")
+            If fSubject != "" && fRumor != ""
+                InjectFact(npc, FormatInformantFact(fSubject, fRumor, fSender, npc.GetDisplayName()))
+            EndIf
+            IntelEngine.LivingWorldMomentDispatched(npc, storyType)
+        Else
+            SayNotSent(npc)
+        EndIf
 
     ElseIf storyType == "ambush" || storyType == "stalker"
         StoryEngine.HandleAmbushStalkerDispatch(npc, narration, response, storyType, "Director")
@@ -5128,6 +5247,8 @@ String Function BuildConfigJson()
         json += ",\"livingWorldWaitDays\":" + StoryEngine.LivingWorldWaitDays
         json += ",\"livingWorldLifeDays\":" + StoryEngine.LivingWorldLifeDays
         json += ",\"livingWorldSkippedTime\":" + BoolToJson(StoryEngine.LivingWorldSkippedTime)
+        json += ",\"livingWorldTitleStories\":" + BoolToJson(StoryEngine.LivingWorldTitleStories)
+        json += ",\"livingWorldGreetings\":" + BoolToJson(!StoryEngine.LivingWorldNoGreetings)
         json += ",\"maxTravelDays\":" + StoryEngine.MaxTravelDaysConfig
         json += ",\"allowStuckTeleport\":" + BoolToJson(StoryEngine.AllowStuckTeleport)
         json += ",\"dangerZonePolicy\":" + StoryEngine.DangerZonePolicy
@@ -5183,7 +5304,7 @@ String Function BuildConfigJson()
     Else
         json += ",\"longAbsenceDays\":3,\"maxTravelDays\":1,\"allowStuckTeleport\":true"
         json += ",\"livingWorldLevel\":2,\"livingWorldInterruptions\":1,\"livingWorldQuestNpcs\":1,\"livingWorldPacing\":1"
-        json += ",\"livingWorldWaitDays\":30,\"livingWorldLifeDays\":7,\"livingWorldSkippedTime\":false"
+        json += ",\"livingWorldWaitDays\":30,\"livingWorldLifeDays\":7,\"livingWorldSkippedTime\":false,\"livingWorldTitleStories\":false,\"livingWorldGreetings\":true"
         json += ",\"dangerZonePolicy\":1,\"playerHomePolicy\":0"
         json += ",\"holdPolicySeekPlayer\":1,\"holdPolicyInformant\":6,\"holdPolicyRoadEncounter\":0"
         json += ",\"holdPolicyAmbush\":1,\"holdPolicyStalker\":1,\"holdPolicyMessage\":2,\"holdPolicyQuest\":0"

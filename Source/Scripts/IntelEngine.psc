@@ -187,6 +187,9 @@ ObjectReference Function GetDoorDestinationRef(ObjectReference akDoor) Global Na
 
 ; Check if a door leads to exterior
 Bool Function IsDoorExterior(ObjectReference akDoor) Global Native
+; Where someone who has just come through this door stands, as an offset from the door (aiAxis 0 = x, 1 = y, 2 = z).
+; 0 when it is not known: the door's own place is then all there is.
+Float Function DoorLandingOffset(ObjectReference akDoor, Int aiAxis) Global Native
 
 ; Check if a door leads up (destination Z > current Z)
 Bool Function IsDoorUpward(ObjectReference akDoor) Global Native
@@ -466,6 +469,10 @@ Bool Function HasNearbyDungeonEntrance(ObjectReference akQuestLocation) Global N
 ; Used by Story Engine for knocking prompt.
 Bool Function IsPlayerInOwnHome() Global Native
 
+; Whether this visitor stops at the player's front door and knocks: the player is indoors in a home of their own, the
+; visitor is not inside it and is not of the household (the party, a spouse, a housecarl, someone who sleeps there).
+Bool Function KnocksAtPlayersDoor(Actor akVisitor) Global Native
+
 ; Get the exterior-side door reference for the player's current home.
 ; Returns the door outside the home for MoveTo teleport targets.
 ObjectReference Function GetPlayerHomeExteriorDoor() Global Native
@@ -582,7 +589,7 @@ Bool Function LivingWorldMayDeliver(Int seam, Bool urgent) Global Native
 ; 0 Never, 1 If urgent, 2 Realistic; quest NPCs 0 Never, 1 If important, 2 Freely; pacing 0 Calm,
 ; 1 Normal, 2 Lively; then the days a follower told to wait keeps waiting and the days before a follower left
 ; behind starts a life of their own.
-Function SetLivingWorldSettings(Int level, Int interruptions, Int questNpcs, Int pacing, Float waitDays, Float lifeDays, Bool skippedTimeCounts) Global Native
+Function SetLivingWorldSettings(Int level, Int interruptions, Int questNpcs, Int pacing, Float waitDays, Float lifeDays, Bool skippedTimeCounts, Bool greetings) Global Native
 
 ; 4.0 living world: a story moment really started with this NPC (counted for pacing and rotation). Not for rejections.
 Function LivingWorldMomentDispatched(Actor npc, String storyType) Global Native
@@ -735,6 +742,8 @@ Bool Function ArcSpiritRest(Int id) Global Native
 ; bard; None at a bad moment), and what they bring up unasked (counted as told; "" when nothing is worth a word).
 Actor Function RumorPublican() Global Native
 String Function RumorBringUp(Actor akTeller) Global Native
+; Whether what RumorBringUp gave them was really said: only then is it told, and theirs to remember.
+Function RumorBroughtUp(Actor akTeller, Bool abSpoken) Global Native
 ; Test hook: something goes round the hold the player is in (with akLead: trouble, and they are the one to go to).
 Int Function RumorDebugNote(String asText, Actor akLead, Float afWeight) Global Native
 ; Test hook: the faction editor's DLL side without the dashboard (FactionEditor.cpp); IntelEngine.log tells.
@@ -797,6 +806,18 @@ Function ArcDebugCosts(Actor who) Global Native
 Function ArcEarshot(Float units) Global Native
 ; The "Stories" switch: off, no new story of the town begins (ArcBridge::Pace); those open go on to their end.
 Function ArcStoriesOn(Bool on) Global Native
+; The setting "Stories that come with your titles" (4.1): off, nothing about a title is read, dealt or told.
+Function ArcTitleStories(Bool on) Global Native
+; The holds whose present jarl counts the player a Thane (a bit each: Eastmarch, Falkreath, Haafingar, Hjaalmarch,
+; the Pale, the Reach, the Rift, Whiterun, Winterhold), read by IntelEngine_Arcs.ThaneMask.
+Function ArcThaneOf(Int holds) Global Native
+; Test hook: the next story's asker thanks with a lesson (1) or goods (2) when they have one to give.
+Function ArcDebugThanks(Int kind) Global Native
+; Test hook: the next story comes of a title when the facts allow it (5 a Thane's matter, 1 a petition).
+Function ArcDebugTitle(Int lean) Global Native
+; Test hook: the next story has a part for someone the player has not met (the player's own reference = whoever is
+; dealt, anyone else = that person); none takes it back.
+Function ArcDebugNewFace(Actor akWho) Global Native
 ; The story-type switches that are OFF, as bits: 1 ambush, 2 stalker, 4 rescue, 8 quest, 16 clear out enemies,
 ; 32 find an item. They hold inside a story of the town and for the engine's own quests too (ArcBridge.h).
 Function ArcStorySwitches(Int off) Global Native
@@ -851,6 +872,7 @@ Function LivingWorldOrderDone(Bool ok) Global Native
 String Function LivingWorldDescribe(Actor npc) Global Native
 ; May this kind of story moment move this NPC? ("Quest NPCs may move"; the target of an objective the
 ; player has open never moves; "message" always may, the sender stays and a courier goes)
+Bool Function StoryPartyHeld(Actor npc) Global Native
 Bool Function LivingWorldMayMove(Actor npc, String storyType) Global Native
 ; Held by the game right now, at every level of the living world: in a scene, or the target of an objective the
 ; player has open. Such a person takes no task and is sent nowhere.
@@ -1055,6 +1077,8 @@ Bool Function IsNPCSpeechPending(Actor akActor) Global Native
 
 ; Seconds since this NPC's last generated line stopped playing; -1 when none was heard since the game loaded.
 Float Function GetSecondsSinceNPCSpoke(Actor akActor) Global Native
+; (A visitor's line asked for on the way: IntelEngine_Speech.psc. This script holds as many global functions as the
+; game can link; new natives go into a script of their own.)
 
 ; Seconds since the player last said a line (typed, spoken, or picked in the game's own dialogue menu), as
 ; SkyrimNet reports it; -1 when none since the game loaded. SkyrimNet names no addressee for a typed or spoken

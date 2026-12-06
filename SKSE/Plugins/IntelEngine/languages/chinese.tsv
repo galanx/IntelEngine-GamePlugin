@@ -188,6 +188,8 @@ label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it 
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	積怨：{1}說{2}擲骰子時出老千。{3}請你無論如何把與{4}的事了結。報酬：{5}金幣。
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1}請你查明是誰殺了{2}，並拿出證據指認兇手。報酬：{3}金幣。
 label	{1} Reward: {2} gold.	{1} 報酬：{2}金幣。
+label	{1} Reward: {2} gold and a lesson in their craft.	{1} 報酬：{2}金幣，外加一堂本行的指點。
+label	{1} Reward: {2} gold and something of their trade.	{1} 報酬：{2}金幣，外加一些本行的貨品。
 label	Settle it with {1} here and now, with your fists?	此時此地，和{1}用拳頭了結？
 label	{1} stole {2}. What will you do with {3}?	{1}偷了{2}。你要怎麼處置{3}？
 label	How will you settle it between {1} and {2}?	你要怎麼了結{1}和{2}之間的事？
@@ -223,6 +225,10 @@ label	{1} tells you about trouble near {2}.	{1}向你說起{2}附近出了麻煩
 label	You gave {1} {2} gold.	你付給{1} {2}金幣。
 label	{1} gave you {2} (2).	{1}給了你{2}（2）。
 label	{1} gave you {2} gold.	{1}給了你{2}金幣。
+label	{1} showed you something of their craft ({2}).	{1}向你傳授了一些本行的訣竅（{2}）。
+label	{1} gave you something of their trade.	{1}給了你一些本行的貨品。
+label	What you did taught you something: {1}.	這番經歷讓你有所長進：{1}。
+label	You have two active stories. This offer will still be here later.	你已有兩個進行中的故事。這個請求之後仍然有效。
 label	{1} gave you {2}.	{1}給了你{2}。
 label	Someone gave you {1}.	有人給了你{1}。
 label	Informant dispatch refused: {1}.	線人派遣遭拒：{1}。
@@ -241,6 +247,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1}與{2}：{3}已開始。
 label	{1} has no task to cancel.	{1}沒有可取消的任務。
 label	{1} is already busy ({2}). Cancel it first.	{1}已有任務在身（{2}）。請先取消。
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	現在無法派遣{1}：對方是車夫或船夫，或正被某個場景或任務佔用。
+label	{1} cannot be sent now: no free task slot.	現在無法派遣{1}：沒有空閒的任務欄位。
 label	{1} sets out ({2}).	{1}出發了（{2}）。
 label	{1}'s task cancelled.	{1}的任務已取消。
 label	{1}'s task was cancelled.	{1}的任務已取消。

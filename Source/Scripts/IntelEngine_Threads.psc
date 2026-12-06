@@ -95,7 +95,7 @@ Function Resume()
 EndFunction
 
 Int Function OpenMeeting(Actor owner, ObjectReference destination, Float days)
-    {A meeting the player agreed to: "Meet <owner> at <place>", the marker on the meeting spot.}
+    {A meeting the player agreed to: "Meet <owner> at <place>" in the journal, with a marker on the host when due.}
     If !Enabled() || owner == None || destination == None
         Return 0
     EndIf
@@ -164,7 +164,9 @@ Function Show(Int id)
         marker = other
     EndIf
     ReferenceAlias targetAlias = GetAlias(slot * 4 + ALIAS_TARGET) as ReferenceAlias
-    If marker != None
+    If IsScheduledMeeting(id, owner)
+        UpdateMeetingMarker(id, owner, Game.GetPlayer())
+    ElseIf marker != None
         targetAlias.ForceRefTo(marker)
     Else
         targetAlias.Clear()
@@ -191,6 +193,38 @@ Function Show(Int id)
     HideSlot(slot)
     SetObjectiveDisplayed(slot * 10 + objective, true, true)
     SetActive(true)
+EndFunction
+
+Bool Function IsScheduledMeeting(Int id, Actor owner)
+    Return owner != None && StorageUtil.GetIntValue(owner, "Intel_StorylineScheduled", 0) == id
+EndFunction
+
+Function UpdateMeetingMarker(Int id, Actor owner, Actor player)
+    Int slot = IntelEngine.StorylineField(id, "slot")
+    If slot < 0 || slot >= SLOTS
+        Return
+    EndIf
+    ReferenceAlias marker = GetAlias(slot * 4 + ALIAS_TARGET) as ReferenceAlias
+    IntelEngine_Schedule schedule = Core().Schedule
+    Float due = 0.0
+    If schedule != None
+        due = schedule.GetMeetingDue(owner)
+    EndIf
+    If due <= 0.0
+        due = StorageUtil.GetFloatValue(owner, "Intel_MeetingTime", 0.0)
+    EndIf
+    Cell hostCell = owner.GetParentCell()
+    Cell playerCell = player.GetParentCell()
+    ; Skyrim routes a marker in another interior through a door. Keep the journal objective there, without a map target.
+    Bool visible = due > 0.0 && Utility.GetCurrentGameTime() >= due && owner.Is3DLoaded() && hostCell != None && playerCell != None \
+        && (hostCell == playerCell || (!hostCell.IsInterior() && !playerCell.IsInterior() && owner.GetWorldSpace() == player.GetWorldSpace()))
+    If visible
+        If marker.GetReference() != owner
+            marker.ForceRefTo(owner)
+        EndIf
+    ElseIf marker.GetReference() != None
+        marker.Clear()
+    EndIf
 EndFunction
 
 ObjectReference Function NameHolder(Int slot, Form item)
@@ -301,7 +335,8 @@ Function OnMeetingOutcome(Actor npc, String outcome)
     If npc == None
         Return
     EndIf
-    Int id = IntelEngine.StorylineOpenIdFor(npc)
+    ; Settle the appointment owned by this travel task, even if the host has other storylines.
+    Int id = StorageUtil.GetIntValue(npc, "Intel_StorylineScheduled", 0)
     If id <= 0 || IntelEngine.StorylineField(id, "kind") != KIND_MEETING
         Return
     EndIf
@@ -309,7 +344,7 @@ Function OnMeetingOutcome(Actor npc, String outcome)
         Report(id, EV_NOSHOW)
     ElseIf outcome == "npc_late"
         Report(id, EV_FELLTHROUGH)
-    Else
+    ElseIf outcome == "success" || outcome == "npc_arrived_late" || outcome == "player_late" || outcome == "player_slightly_late"
         Report(id, EV_MET)
     EndIf
 EndFunction
@@ -370,7 +405,9 @@ Function WatchOne(Int id, Actor player)
     If kind == KIND_MEETING
         ; A meeting the meeting system runs is reported by Core.StoreMeetingOutcome (OnMeetingOutcome). Any other
         ; meeting counts as kept when the player is with them at the spot.
-        If StorageUtil.GetIntValue(owner, "Intel_StorylineScheduled", 0) != id && Near(player, owner, 400.0) && target != None && Near(player, target, 1500.0)
+        If IsScheduledMeeting(id, owner)
+            UpdateMeetingMarker(id, owner, player)
+        ElseIf Near(player, owner, 400.0) && target != None && Near(player, target, 1500.0)
             Report(id, EV_MET)
         EndIf
         Return

@@ -133,6 +133,7 @@ Function Begin()
     RegisterForModEvent("ostim_thread_start", "OnOtherSceneStart")
     RegisterForModEvent("ostim_thread_end", "OnOtherSceneEnd")
     RegisterForModEvent("IntelEngine_ArcOffer", "OnArcOffer")
+    RegisterForModEvent("IntelEngine_ArcPrivateWord", "OnPrivateWord")
     RegisterForModEvent("IntelEngine_ArcUntie", "OnArcUntie")
     RegisterForModEvent("IntelEngine_ArcClue", "OnArcClue")
     RegisterForModEvent("IntelEngine_ArcSpirit", "OnArcSpirit")
@@ -226,6 +227,20 @@ Function BringUpRumor(Bool now)
         Return
     EndIf
     Actor teller = IntelEngine.RumorPublican()
+    ; Whoever keeps the place has to stand within earshot (SkyrimNet's own distance): a player who has just come in
+    ; may still be at the door. Looked for a minute, for as long as the player stays.
+    Cell here = player.GetParentCell()
+    Int tries = 0
+    While teller == None && !now && tries < 12
+        Utility.Wait(5.0)
+        tries += 1
+        If player.GetParentCell() != here || player.IsInCombat()
+            Return
+        EndIf
+        If !Utility.IsInMenuMode()
+            teller = IntelEngine.RumorPublican()
+        EndIf
+    EndWhile
     If teller == None
         Return
     EndIf
@@ -236,6 +251,27 @@ Function BringUpRumor(Bool now)
     StorageUtil.SetFloatValue(self, "Intel_RumorBroughtUp", day)
     Core().SendTaskNarration(teller, "has heard something and passes it on to " + player.GetDisplayName() + " unasked, in their own words, as hearsay: " + word, player)
     Core().DebugMsg("Arcs: " + teller.GetDisplayName() + " brings up the talk of the day: " + word)
+    ; Told is what was said. A line that never came (not voiced, the model silent) is nobody's memory and is not
+    ; counted: Keerava "remembered" passing on something she had never said. It is tried again in an hour.
+    Bool said = SaidWithin(teller, 30.0)
+    IntelEngine.RumorBroughtUp(teller, said)
+    If !said
+        StorageUtil.SetFloatValue(self, "Intel_RumorBroughtUp", day - 5.0 / 24.0)
+    EndIf
+EndFunction
+
+Bool Function SaidWithin(Actor npc, Float most)
+    {After they were given something to say: has their line begun within this long (queued, being voiced or heard)?}
+    Float waited = 0.0
+    While waited < most && npc != None && npc.Is3DLoaded()
+        Float since = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+        If Quests().Speaking(npc) || (since >= 0.0 && since <= waited + 0.5)
+            Return true
+        EndIf
+        Utility.Wait(0.5)
+        waited += 0.5
+    EndWhile
+    Return false
 EndFunction
 
 Bool Function DebugHunt(Actor asker)
@@ -244,6 +280,34 @@ Bool Function DebugHunt(Actor asker)
     Bool ok = IntelEngine.ArcRequestHunt(asker)
     Core().DebugMsg("Arcs: a hunt asked for " + asker.GetDisplayName() + ": " + ok)
     Return ok
+EndFunction
+
+Function DebugSkill(String skill)
+    {Test hook: where the player stands in a skill, as the game counts it (level, experience toward the next).}
+    ActorValueInfo info = ActorValueInfo.GetActorValueInfoByName(skill)
+    If info == None
+        Core().DebugMsg("Arcs: skill " + skill + ": the game knows none by that name")
+        Return
+    EndIf
+    Int level = Game.GetPlayer().GetBaseActorValue(skill) as Int
+    Core().DebugMsg("Arcs: skill " + skill + ": level " + level + ", experience " + info.GetSkillExperience() + " of " + info.GetExperienceForLevel(level) + " (improve " + info.GetSkillImproveMult() + " x level^curve + " + info.GetSkillImproveOffset() + ")")
+EndFunction
+
+Function DebugTitle(Int lean)
+    {Test hook: the next story comes of a title when the facts allow it: 5 a Thane's matter, 1 a petition.}
+    IntelEngine.ArcDebugTitle(lean)
+EndFunction
+
+Function DebugNewFace(Actor akWho)
+    {Test hook: the next story has a part for someone the player has not met, whatever was told lately. The player's
+    own reference (0x14): whoever is dealt; anyone else: that person, wherever they are.}
+    IntelEngine.ArcDebugNewFace(akWho)
+EndFunction
+
+Function DebugThanks(Int kind)
+    {Test hook: the next story's asker thanks with a lesson in their craft (1) or goods of their trade (2), when they
+    have one to give; a test's own tale too.}
+    IntelEngine.ArcDebugThanks(kind)
 EndFunction
 
 Bool Function DebugTale(Actor asker)
@@ -441,6 +505,19 @@ Event OnArcUntie(String eventName, String strArg, Float numArg, Form sender)
     WatchCaptives()
 EndEvent
 
+Event OnPrivateWord(String eventName, String strArg, Float numArg, Form sender)
+    Actor asker = sender as Actor
+    Int id = numArg as Int
+    Actor player = Game.GetPlayer()
+    If asker == None || !Enabled() || IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead() || asker.IsInCombat()
+        Return
+    EndIf
+    Cell room = player.GetParentCell()
+    If room != None && room.IsInterior() && asker.GetParentCell() == room && asker.Is3DLoaded() && !IntelEngine.ArcTalkWithAnother(asker)
+        Core().SendTaskNarration(asker, "wants a quiet word with " + player.GetDisplayName() + ". Ask briefly to speak in private and leave the subject unspoken.", player)
+    EndIf
+EndEvent
+
 Event OnArcOffer(String eventName, String strArg, Float numArg, Form sender)
     {The director planned an arc (ArcBridge::PlanFor): its asker comes to the player as a story visitor; a murder's
     victim dies now, out of sight.}
@@ -588,10 +665,22 @@ Event OnAskerArrived(Form askerForm, Int id)
         Return
     EndIf
     Float beganAt = Utility.GetCurrentRealTime()
-    ; Let them have their say first: the popup never cuts a line off.
-    Utility.Wait(2.0)
-    Quests().WaitForTheirSay(asker, 30.0)
-    If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead() || asker.IsInCombat()
+    ; Let them have their say first: the popup never cuts a line off. (Asked for on their way, it may be half said,
+    ; and the player may have answered it already.)
+    Float ahead = Quests().WordAheadOf(asker)
+    If ahead >= 0.0
+        beganAt = ahead
+        Quests().WaitForTheirSayFrom(asker, ahead, 30.0)
+    Else
+        Utility.Wait(2.0)
+        Quests().WaitForTheirSay(asker, 30.0)
+    EndIf
+    If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead()
+        Return
+    EndIf
+    If asker.IsInCombat() || !asker.Is3DLoaded() || asker.GetDistance(player) > 1000.0
+        IntelEngine.ArcOfferDeferred(id)
+        Core().StoryEngine.VisitOver(asker)
         Return
     EndIf
     If !CaptiveGone(id)
@@ -616,7 +705,13 @@ Event OnAskerArrived(Form askerForm, Int id)
     ; The player may answer in their own words: a yes or a no said to the one who asked is taken as said, and the
     ; window comes only when nothing was said or nothing was decided.
     Int spoken = SpokenAnswer(id, asker, beganAt)
-    If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead() || asker.IsInCombat()
+    If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead()
+        Return
+    EndIf
+    Quests().WaitForSilence(asker, 15.0)
+    If asker.IsInCombat() || !asker.Is3DLoaded() || asker.GetDistance(player) > 1000.0 || (spoken == 0 && IntelEngine.ArcTalkWithAnother(asker))
+        IntelEngine.ArcOfferDeferred(id)
+        Core().StoryEngine.VisitOver(asker)
         Return
     EndIf
     String choice = ""
@@ -631,7 +726,21 @@ Event OnAskerArrived(Form askerForm, Int id)
         Return
     EndIf
     Bool stays = false
-    If choice == "I'll do it" && IntelEngine.ArcAccept(id)
+    If choice != "I'll do it" && choice != "Not now"
+        IntelEngine.ArcOfferDeferred(id)
+        Core().StoryEngine.VisitOver(asker)
+        Return
+    EndIf
+    If choice == "I'll do it"
+        If !IntelEngine.ArcAccept(id)
+            ; Two stories are open (the only reason left once the offer still stands): said, and the offer waits.
+            If IntelEngine.ArcField(id, "phase") == PHASE_PLANNED
+                Core().NotifyPlayer("You have two active stories. This offer will still be here later.")
+                IntelEngine.ArcOfferDeferred(id)
+            EndIf
+            Core().StoryEngine.VisitOver(asker)
+            Return
+        EndIf
         If spoken == 0
             Core().SendTaskNarration(asker, "was told that " + player.GetDisplayName() + " will do it", player)
         EndIf
@@ -1516,6 +1625,62 @@ Function TellHearts()
     EndWhile
 EndFunction
 
+Bool Function ThaneIn(Int forImperial, Int forSons, Int holdLocation, Keyword owner)
+    {Whether the hold's present jarl counts the player a Thane. The game keeps it as the pardon a Thane is owed by a
+    jarl of each side (1 owed, 2 used; FavorJarlsMakeFriendsScript), and who holds the hold on the hold's location
+    (CWOwner: 1 the Empire, 2 the Stormcloaks). A hold that has changed hands has a jarl who never named the player.}
+    Location hold = Game.GetFormFromFile(holdLocation, "Skyrim.esm") as Location
+    Int side = 0
+    If hold != None && owner != None
+        side = hold.GetKeywordData(owner) as Int
+    EndIf
+    If side == 1
+        Return forImperial >= 1
+    ElseIf side == 2
+        Return forSons >= 1
+    EndIf
+    Return forImperial >= 1 || forSons >= 1
+EndFunction
+
+Int Function ThaneMask()
+    {A bit per hold whose Thane the player is, in the order IntelEngine.ArcThaneOf names. 0 when the game's own
+    bookkeeping is not to be had.}
+    FavorJarlsMakeFriendsScript jarls = Game.GetFormFromFile(0x00087E24, "Skyrim.esm") as FavorJarlsMakeFriendsScript
+    If jarls == None
+        Return 0
+    EndIf
+    Keyword owner = Game.GetFormFromFile(0x0002A456, "Skyrim.esm") as Keyword
+    Int holds = 0
+    If ThaneIn(jarls.EastmarchImpGetOutofJail, jarls.EastmarchSonsGetOutofJail, 0x0001676A, owner)
+        holds += 1
+    EndIf
+    If ThaneIn(jarls.FalkreathImpGetOutofJail, jarls.FalkreathSonsGetOutofJail, 0x0001676F, owner)
+        holds += 2
+    EndIf
+    If ThaneIn(jarls.HaafingarImpGetOutofJail, jarls.HaafingarSonsGetOutofJail, 0x00016770, owner)
+        holds += 4
+    EndIf
+    If ThaneIn(jarls.HjaalmarchImpGetOutofJail, jarls.HjaalmarchSonsGetOutofJail, 0x0001676E, owner)
+        holds += 8
+    EndIf
+    If ThaneIn(jarls.PaleImpGetOutofJail, jarls.PaleSonsGetOutofJail, 0x0001676D, owner)
+        holds += 16
+    EndIf
+    If ThaneIn(jarls.ReachImpGetOutofJail, jarls.ReachSonsGetOutofJail, 0x00016769, owner)
+        holds += 32
+    EndIf
+    If ThaneIn(jarls.RiftImpGetoutofJail, jarls.RiftSonsGetOutofJail, 0x0001676C, owner)
+        holds += 64
+    EndIf
+    If ThaneIn(jarls.WhiterunImpGetOutofJail, jarls.WhiterunSonsGetOutofJail, 0x00016772, owner)
+        holds += 128
+    EndIf
+    If ThaneIn(jarls.WinterholdImpGetOutofJail, jarls.WinterholdSonsGetOutofJail, 0x0001676B, owner)
+        holds += 256
+    EndIf
+    Return holds
+EndFunction
+
 Function Watch()
     TellHearts()
     ; How far speech carries is SkyrimNet's setting (and whisper mode changes it): told to the engine on the first look
@@ -1528,6 +1693,12 @@ Function Watch()
         ; So do the switches for each kind of moment: what is switched off there is not in a story either.
         IntelEngine_StoryEngine story = Core().StoryEngine
         If story != None
+            ; And "Stories that come with your titles" (the DLL forgets it when the game is started anew). Whose Thane
+            ; the player is, is read only with it on.
+            IntelEngine.ArcTitleStories(story.LivingWorldTitleStories)
+            If story.LivingWorldTitleStories
+                IntelEngine.ArcThaneOf(ThaneMask())
+            EndIf
             Int off = 0
             If !story.TypeAmbushEnabled
                 off += 1
@@ -1580,7 +1751,7 @@ EndFunction
 Function StartLinger(Int id)
     Actor who = IntelEngine.ArcForm(id, "who") as Actor
     IntelEngine_Core c = Core()
-    If who == None || c == None || who.IsDead() || who.IsInCombat() || who.IsPlayerTeammate() || who.GetCurrentScene() != None
+    If who == None || c == None || who.IsDead() || who.IsInCombat() || IntelEngine.StoryPartyHeld(who) || who.GetCurrentScene() != None
         ; In a scene of the game (a preacher's sermon, a bard's song): the scene keeps them where they belong.
         If who != None && c != None
             c.DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " is not held back (in a scene, a fight or following)")
@@ -1588,7 +1759,7 @@ Function StartLinger(Int id)
         IntelEngine.ArcLingerOver(id)
         Return
     EndIf
-    If c.FindSlotByActor(who) >= 0 || c.IsFollowingPlayer(who)
+    If c.FindSlotByActor(who) >= 0
         ; An errand of IntelEngine's, or following the player: their own packages already keep them right.
         IntelEngine.ArcLingerOver(id)
         Return
@@ -1782,6 +1953,8 @@ Function Ended(Int id, Int ending, Quest jq)
     If stage > 0
         jq.SetStage(stage)
     EndIf
+    ; What the player learned by doing it (nothing for a story turned down, left lying or lost: the DLL says).
+    GiveExperience(id)
     Core().DebugMsg("Arcs: #" + id + " ended " + ending)
 EndFunction
 
@@ -1801,9 +1974,34 @@ EndFunction
 
 Function OfferChoiceNow(Int id, Quest jq, Int node)
     {The node's person is right here and has just talked with the player: the player decides. With three answers a
-    first popup asks whether to decide now (a popup holds three buttons at most); with two, "Not now" is the third.}
+    first popup asks whether to decide now (a popup holds three buttons at most); with two, "Not now" is the third.
+    On a talk step that could not be read the answers are the player's own lines (what they may say or ask next),
+    never what the other person did.}
     Actor who = IntelEngine.ArcForm(id, "who") as Actor
     If who == None
+        Return
+    EndIf
+    ; A talk the engine settled by its own reading (nothing said matched a prepared outcome, so the nearest was
+    ; named): no window. The person says what it comes to, and only then does it count, so that the journal never
+    ; tells what nobody said.
+    Int voiced = IntelEngine.ArcField(id, "voiceturn")
+    If voiced >= 0
+        String comes = IntelEngine.ArcText(id, "outcome" + voiced)
+        If comes != ""
+            Quests().WaitForSilence(who, 10.0)
+            Core().SendTaskNarration(who, "comes to the point with " + Game.GetPlayer().GetDisplayName() + " at last. What comes of their talk: " + comes, Game.GetPlayer())
+            Quests().WaitForTheirSay(who, 15.0)
+        EndIf
+        If IntelEngine.ArcField(id, "node") != node || IntelEngine.ArcField(id, "phase") != PHASE_OPEN
+            Return
+        EndIf
+        If !IntelEngine.ArcAnswer(id, voiced)
+            Return
+        EndIf
+        Int moved = Math.LogicalAnd(IntelEngine.ArcAdvance(id), 16777215)
+        If moved != 0
+            Settle(id, moved, jq)
+        EndIf
         Return
     EndIf
     Quests().WaitForSilence(who, 15.0)
@@ -1859,14 +2057,22 @@ Function OfferChoiceNow(Int id, Quest jq, Int node)
     If IntelEngine.ArcField(id, "node") != node || IntelEngine.ArcField(id, "phase") != PHASE_OPEN
         Return
     EndIf
-    IntelEngine.ArcAnswer(id, picked)
-    If picked < 0
+    ; A talk step's window offered what the player may say: what comes of the line picked, for the narration below
+    ; (empty on a decision step). Read before the answer moves the story on.
+    String came = ""
+    If picked >= 0
+        came = IntelEngine.ArcText(id, "outcome" + picked)
+    EndIf
+    If !IntelEngine.ArcAnswer(id, picked) || picked < 0
         Return
     EndIf
     Int r = IntelEngine.ArcAdvance(id)
     Int change = Math.LogicalAnd(r, 16777215)
-    ; One line for them to react to: an effect brings its own (taken by the guard, paid), else the decision itself.
-    If Math.LogicalAnd(Math.RightShift(change, 16), 15) == 0
+    ; One line for them to react to: an effect brings its own (taken by the guard, paid), else the decision itself;
+    ; in a talk, the player's own line and what it brings them to, so that their next words are that.
+    If came != ""
+        Core().SendTaskNarration(who, "is told by " + Game.GetPlayer().GetDisplayName() + ": \"" + choice + "\" What comes of it: " + came, Game.GetPlayer())
+    ElseIf Math.LogicalAnd(Math.RightShift(change, 16), 15) == 0
         Core().SendTaskNarration(who, "hears the decision of " + Game.GetPlayer().GetDisplayName() + ": " + choice, Game.GetPlayer())
     EndIf
     If change != 0
@@ -1960,6 +2166,7 @@ Function DoEffect(Int id, Int effect, Int role)
         Else
             Core().SendTaskNarration(target, "got it back, having already paid " + player.GetDisplayName() + " the " + gold + " gold promised", player)
         EndIf
+        GiveThanks(id, target)
     ElseIf effect == EFFECT_PLAYERPAYS && target != None
         ; A tale's own price, else the reward's worth (a feud bought off).
         Int price = IntelEngine.ArcField(id, "price")
@@ -2143,6 +2350,220 @@ Function PlaceClues(Int id)
         EndIf
         k += 1
     EndWhile
+EndFunction
+
+; ----------------------------------------------------------------------------------------------- thanks and experience
+
+String Function SkillOf(Int index)
+    {The game's own name of a skill (ActorValueInfo), by the DLL's index (Rewards.h, kSkills).}
+    If index == 0
+        Return "OneHanded"
+    ElseIf index == 1
+        Return "TwoHanded"
+    ElseIf index == 2
+        Return "Marksman"
+    ElseIf index == 3
+        Return "Block"
+    ElseIf index == 4
+        Return "Smithing"
+    ElseIf index == 5
+        Return "HeavyArmor"
+    ElseIf index == 6
+        Return "LightArmor"
+    ElseIf index == 7
+        Return "Pickpocket"
+    ElseIf index == 8
+        Return "Lockpicking"
+    ElseIf index == 9
+        Return "Sneak"
+    ElseIf index == 10
+        Return "Alchemy"
+    ElseIf index == 11
+        Return "Speechcraft"
+    ElseIf index == 12
+        Return "Alteration"
+    ElseIf index == 13
+        Return "Conjuration"
+    ElseIf index == 14
+        Return "Destruction"
+    ElseIf index == 15
+        Return "Illusion"
+    ElseIf index == 16
+        Return "Restoration"
+    ElseIf index == 17
+        Return "Enchanting"
+    EndIf
+    Return ""
+EndFunction
+
+String Function FightingSkill()
+    {The skill the player fights with right now: by what is in their right hand (a blade, a great weapon, a bow, a
+    spell's school), else the best of the fighting skills.}
+    Actor player = Game.GetPlayer()
+    Int held = player.GetEquippedItemType(1)
+    If held >= 1 && held <= 4
+        Return "OneHanded"
+    ElseIf held == 5 || held == 6
+        Return "TwoHanded"
+    ElseIf held == 7 || held == 12
+        Return "Marksman"
+    ElseIf held == 9
+        Spell cast = player.GetEquippedSpell(1)
+        If cast != None && cast.GetNumEffects() > 0
+            String school = cast.GetNthEffectMagicEffect(0).GetAssociatedSkill()
+            If school == "Destruction" || school == "Conjuration" || school == "Illusion" || school == "Alteration" || school == "Restoration"
+                Return school
+            EndIf
+        EndIf
+    EndIf
+    String best = "OneHanded"
+    Float most = player.GetBaseActorValue("OneHanded")
+    If player.GetBaseActorValue("TwoHanded") > most
+        best = "TwoHanded"
+        most = player.GetBaseActorValue("TwoHanded")
+    EndIf
+    If player.GetBaseActorValue("Marksman") > most
+        best = "Marksman"
+        most = player.GetBaseActorValue("Marksman")
+    EndIf
+    If player.GetBaseActorValue("Destruction") > most
+        best = "Destruction"
+        most = player.GetBaseActorValue("Destruction")
+    EndIf
+    If player.GetBaseActorValue("Conjuration") > most
+        best = "Conjuration"
+    EndIf
+    Return best
+EndFunction
+
+String Function Learn(String skill, Float part)
+    {The player gains this part of what the skill's next level takes, as the game itself counts experience (a level
+    gained shows as it always does). Returns the skill's name as the game shows it, "" when nothing was given.}
+    If skill == "" || part <= 0.0
+        Return ""
+    EndIf
+    ActorValueInfo info = ActorValueInfo.GetActorValueInfoByName(skill)
+    If info == None || !info.IsSkill()
+        Return ""
+    EndIf
+    Int level = Game.GetPlayer().GetBaseActorValue(skill) as Int
+    If level >= 100
+        Return ""   ; nothing left to learn there
+    EndIf
+    Float needed = info.GetExperienceForLevel(level)
+    If needed <= 0.0
+        Return ""
+    EndIf
+    ; The game takes what it is handed as so much use of the skill: times the skill's own use factor, plus its offset
+    ; (Speech 0.36: half a level handed over plainly arrived as less than a fifth of one, measured 2026-12-03). So
+    ; the part of a level wanted is turned back into use.
+    Float give = needed * part
+    Float factor = info.GetSkillUseMult()
+    If factor > 0.0
+        give = (give - info.GetSkillOffsetMult()) / factor
+    EndIf
+    If give <= 0.0
+        Return ""
+    EndIf
+    info.AddSkillExperience(give)
+    Return info.GetName()
+EndFunction
+
+Function GiveThanks(Int id, Actor giver)
+    {What the one who asked gives besides the gold (the DLL dealt it when the story was written: IntelEngine Rewards.h):
+    a lesson in their craft, or goods of their trade from the game's own lists.}
+    ThankWith(IntelEngine.ArcField(id, "reward"), IntelEngine.ArcField(id, "rewardwhat"), giver, "Arcs: #" + id)
+EndFunction
+
+Function ThankWith(Int kind, Int what, Actor giver, String tag)
+    {A lesson (kind 1: the skill's index + 1) or goods of a trade (kind 2: which), from the giver's hands. A story's
+    thanks and those of the mod's own quests (IntelEngine_Quests) are given here.}
+    If kind <= 0 || what <= 0 || giver == None || giver.IsDead()
+        Return
+    EndIf
+    Actor player = Game.GetPlayer()
+    If kind == 1
+        String learned = Learn(SkillOf(what - 1), 0.5)
+        If learned != ""
+            Core().NotifyPlayer(giver.GetDisplayName() + " showed you something of their craft (" + learned + ").")
+            Core().SendTaskNarration(giver, "took the time to show " + player.GetDisplayName() + " something of their craft, as thanks", player)
+        EndIf
+        Core().DebugMsg(tag + " " + giver.GetDisplayName() + " gives a lesson in " + SkillOf(what - 1) + " (" + learned + ")")
+    ElseIf kind == 2
+        ; The game's own lists (Skyrim.esm): LItemPotionAll, LItemScroll50Skill, LItemJewelryAll, LItemArrowsAll,
+        ; LItemFoodInnCommon, LItemGems, LItemPotionRestoreHealth.
+        Int list = 0
+        Int count = 1
+        If what == 1
+            list = 0x000E3E99
+            count = 2
+        ElseIf what == 2
+            list = 0x000A44C9
+            count = 2
+        ElseIf what == 3
+            list = 0x000876A5
+        ElseIf what == 4
+            list = 0x00068839
+            count = 3
+        ElseIf what == 5
+            list = 0x00098E5F
+            count = 3
+        ElseIf what == 6
+            list = 0x00068525
+        ElseIf what == 7
+            list = 0x0003A16A
+            count = 2
+        EndIf
+        Form goods = None
+        If list != 0
+            goods = Game.GetFormFromFile(list, "Skyrim.esm")
+        EndIf
+        If goods != None
+            player.AddItem(goods, count, false)
+            Core().NotifyPlayer(giver.GetDisplayName() + " gave you something of their trade.")
+            Core().SendTaskNarration(giver, "gave " + player.GetDisplayName() + " something of their own trade, as thanks", player)
+        EndIf
+        Core().DebugMsg(tag + " " + giver.GetDisplayName() + " gives goods of their trade (" + what + ")")
+    EndIf
+EndFunction
+
+Function GiveExperience(Int id)
+    {What the player learned by living a story through (the DLL counts the steps they really did: "11=32;254=25", a
+    skill's index and hundredths of a level; 254 is the skill they fight with).}
+    LearnFrom(IntelEngine.ArcText(id, "xp"), "Arcs: #" + id)
+EndFunction
+
+Function LearnFrom(String told, String tag)
+    {"11=32;254=25": a skill's index and hundredths of a level. A story's experience and that of the mod's own quests.}
+    If told == ""
+        Return
+    EndIf
+    String[] shares = StringUtil.Split(told, ";")
+    String names = ""
+    Int i = 0
+    While i < shares.Length
+        String[] pair = StringUtil.Split(shares[i], "=")
+        If pair.Length == 2
+            Int index = pair[0] as Int
+            String skill = SkillOf(index)
+            If index == 254
+                skill = FightingSkill()
+            EndIf
+            Float part = (pair[1] as Int) as Float
+            String learned = Learn(skill, part / 100.0)
+            If learned != ""
+                If names != ""
+                    names += ", "
+                EndIf
+                names += learned
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    If names != ""
+        Core().NotifyPlayer("What you did taught you something: " + names + ".")
+    EndIf
+    Core().DebugMsg(tag + " experience: " + told + " -> " + names)
 EndFunction
 
 Function GiveRemedy(Int id, Int site, Actor giver)

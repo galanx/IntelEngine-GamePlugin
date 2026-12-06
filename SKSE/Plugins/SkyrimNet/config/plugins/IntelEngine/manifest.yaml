@@ -1,12 +1,14 @@
 plugin:
   name: IntelEngine
-  version: "4.0.4"
+  version: "4.1.0"
   description: "NPC task & story automation engine"
   icon: "\U0001F9E0"
 
 variants:
   - name: intel_story_dm
     description: "Story Dungeon Master decisions — uses base OpenRouter config unless overridden below"
+    defaults:
+      timeout: 150
 
 schema:
   fields:
@@ -278,6 +280,20 @@ schema:
       path: "living_world.skipped_time_counts"
       type: "bool"
       description: "Off: waiting, sleeping and fast travel do not bring the next moment sooner. It also takes time actually played: eight minutes between two moments, four minutes in a town before a story of its own begins there, twenty minutes between two such stories. On: the game's clock alone counts: skip a day and a day's worth of moments is due."
+      defaultValue: false
+      category: "Living world"
+
+    - name: "People who know you greet you"
+      path: "living_world.greetings"
+      type: "bool"
+      description: "On: someone you have a history with who notices you may say a word to you, by how long it has been and what you are to each other, and when you sit by yourself for a while somebody may come over. Off: nobody greets you or joins you on their own; stories and visitors who come with a reason are not affected."
+      defaultValue: true
+      category: "Living world"
+
+    - name: "Stories that come with your titles"
+      path: "living_world.title_stories"
+      type: "bool"
+      description: "Experimental, off unless you switch it on: the model that writes these stories may touch on quests of the game you have not finished yet. On: once you lead one of Skyrim's guilds (Harbinger of the Companions, Arch-Mage, Guild Master, Listener) or are Thane of a hold, a story may come of it now and then: someone wants the weight of your office for a cause of their own, your own people bring you something you have to decide, two of your offices get in each other's way, people of a hold come to their Thane. Only after that guild's own questline is finished, never two such stories close together, and what you decide becomes known. It costs no extra model calls: the town's next story is simply written about it."
       defaultValue: false
       category: "Living world"
 
@@ -762,7 +778,7 @@ schema:
       path: "llm.timeout"
       type: "int"
       description: "Override request timeout in seconds. Set to 0 to use the base config value."
-      defaultValue: 0
+      defaultValue: 150
       min: 0
-      max: 120
+      max: 150
       category: "LLM Overrides"

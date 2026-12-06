@@ -188,6 +188,8 @@ label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it 
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Böses Blut: {1} behauptet, {2} habe beim Würfeln betrogen. {3} bittet Euch, die Sache mit {4} so oder so zu regeln. Belohnung: {5} Gold.
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1} bittet Euch herauszufinden, wer {2} getötet hat, und den Täter mit Beweisen zu benennen. Belohnung: {3} Gold.
 label	{1} Reward: {2} gold.	{1} Belohnung: {2} Gold.
+label	{1} Reward: {2} gold and a lesson in their craft.	{1} Belohnung: {2} Gold und eine Lektion im eigenen Handwerk.
+label	{1} Reward: {2} gold and something of their trade.	{1} Belohnung: {2} Gold und etwas aus dem eigenen Gewerbe.
 label	Settle it with {1} here and now, with your fists?	Die Sache mit {1} hier und jetzt mit den Fäusten austragen?
 label	{1} stole {2}. What will you do with {3}?	{1} hat {2} gestohlen. Was tut Ihr mit {3}?
 label	How will you settle it between {1} and {2}?	Wie regelt Ihr die Sache zwischen {1} und {2}?
@@ -223,6 +225,10 @@ label	{1} tells you about trouble near {2}.	{1} erzählt Euch von Ärger nahe {2
 label	You gave {1} {2} gold.	Ihr habt {1} {2} Gold gegeben.
 label	{1} gave you {2} (2).	{1} hat Euch {2} (2) gegeben.
 label	{1} gave you {2} gold.	{1} hat Euch {2} Gold gegeben.
+label	{1} showed you something of their craft ({2}).	{1} hat Euch etwas vom eigenen Handwerk gezeigt ({2}).
+label	{1} gave you something of their trade.	{1} hat Euch etwas aus dem eigenen Gewerbe gegeben.
+label	What you did taught you something: {1}.	Was Ihr getan habt, hat Euch etwas gelehrt: {1}.
+label	You have two active stories. This offer will still be here later.	Ihr habt bereits zwei laufende Geschichten. Dieses Angebot bleibt bestehen.
 label	{1} gave you {2}.	{1} hat Euch {2} gegeben.
 label	Someone gave you {1}.	Jemand hat Euch {1} gegeben.
 label	Informant dispatch refused: {1}.	Informanten-Entsendung abgelehnt: {1}.
@@ -241,6 +247,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1} und {2}: {3} gestartet.
 label	{1} has no task to cancel.	{1} hat keine Aufgabe, die abgebrochen werden könnte.
 label	{1} is already busy ({2}). Cancel it first.	{1} hat bereits eine Aufgabe ({2}). Brecht sie zuerst ab.
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	{1} kann jetzt nicht geschickt werden: Kutscher oder Fährmann, oder durch eine Szene oder eine Quest gebunden.
+label	{1} cannot be sent now: no free task slot.	{1} kann jetzt nicht geschickt werden: kein freier Aufgabenplatz.
 label	{1} sets out ({2}).	{1} bricht auf ({2}).
 label	{1}'s task cancelled.	Aufgabe von {1} abgebrochen.
 label	{1}'s task was cancelled.	Aufgabe von {1} abgebrochen.

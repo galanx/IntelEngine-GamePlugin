@@ -1,0 +1,9 @@
+{# In the lists others pick a speaker from (the "short_inline" profile: the GameMaster's Available Characters, the speaker and target selectors). One line where there is something to know of where this person stands to the one they know: a word unsaid since the two met again, another floor, right beside (Greetings::Note). Empty for most. #}
+{% if render_mode == "short_inline" %}
+{% if actorUUID and isValidActor(actorUUID) %}
+{% set intelNote = get_intelengine_presence_note(actorUUID) %}
+{% if intelNote != "" %}
+{{ intelNote }}
+{% endif %}
+{% endif %}
+{% endif %}

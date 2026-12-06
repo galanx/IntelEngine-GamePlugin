@@ -188,6 +188,8 @@ label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it 
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Vieille rancune : {1} affirme que {2} a triché aux dés. {3} vous demande de régler l'affaire avec {4}, d'une façon ou d'une autre. Récompense : {5} pièces d'or.
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1} vous demande de découvrir qui a tué {2} et de nommer le coupable, preuve à l'appui. Récompense : {3} pièces d'or.
 label	{1} Reward: {2} gold.	{1} Récompense : {2} pièces d'or.
+label	{1} Reward: {2} gold and a lesson in their craft.	{1} Récompense : {2} pièces d'or et une leçon de son métier.
+label	{1} Reward: {2} gold and something of their trade.	{1} Récompense : {2} pièces d'or et quelque chose de son commerce.
 label	Settle it with {1} here and now, with your fists?	Régler ça avec {1} ici et maintenant, aux poings ?
 label	{1} stole {2}. What will you do with {3}?	{1} a volé {2}. Que ferez-vous de {3} ?
 label	How will you settle it between {1} and {2}?	Comment réglerez-vous l'affaire entre {1} et {2} ?
@@ -223,6 +225,10 @@ label	{1} tells you about trouble near {2}.	{1} vous parle d'ennuis près de {2}
 label	You gave {1} {2} gold.	Vous donnez à {1} {2} pièces d'or.
 label	{1} gave you {2} (2).	{1} vous donne {2} (2).
 label	{1} gave you {2} gold.	{1} vous donne {2} pièces d'or.
+label	{1} showed you something of their craft ({2}).	{1} vous montre un tour de son métier ({2}).
+label	{1} gave you something of their trade.	{1} vous donne quelque chose de son commerce.
+label	What you did taught you something: {1}.	Ce que vous avez fait vous a appris quelque chose : {1}.
+label	You have two active stories. This offer will still be here later.	Vous avez déjà deux histoires en cours. Cette offre tiendra encore plus tard.
 label	{1} gave you {2}.	{1} vous donne {2}.
 label	Someone gave you {1}.	Quelqu'un vous donne {1}.
 label	Informant dispatch refused: {1}.	Envoi de l'informateur refusé : {1}.
@@ -241,6 +247,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1} et {2} : {3} lancé.
 label	{1} has no task to cancel.	{1} n'a aucune tâche à annuler.
 label	{1} is already busy ({2}). Cancel it first.	{1} a déjà une tâche ({2}). Annulez-la d'abord.
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	Impossible d'envoyer {1} pour l'instant : cocher ou passeur, ou bien une scène ou une quête l'occupe.
+label	{1} cannot be sent now: no free task slot.	Impossible d'envoyer {1} pour l'instant : aucun emplacement de tâche libre.
 label	{1} sets out ({2}).	{1} se met en route ({2}).
 label	{1}'s task cancelled.	Tâche de {1} annulée.
 label	{1}'s task was cancelled.	Tâche de {1} annulée.

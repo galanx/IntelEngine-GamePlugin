@@ -104,6 +104,8 @@ Int OID_LWPacing
 Int OID_LWWaitDays
 Int OID_LWLifeDays
 Int OID_LWSkippedTime
+Int OID_LWTitleStories
+Int OID_LWGreetings
 Int OID_HomeAllowAll
 Int OID_HomeBlockCivilians
 Int OID_HomeFollowersOnly
@@ -714,6 +716,8 @@ Function ShowSettingsPage()
         OID_LWQuestNpcs = AddTextOption("$IntelEngine_QuestNpcsMove", LivingWorldLabel(2, Core.StoryEngine.LivingWorldQuestNpcs))
         OID_LWPacing = AddTextOption("$IntelEngine_Pacing", LivingWorldLabel(3, Core.StoryEngine.LivingWorldPacing))
         OID_LWSkippedTime = AddToggleOption("$IntelEngine_SkippedTime", Core.StoryEngine.LivingWorldSkippedTime)
+        OID_LWTitleStories = AddToggleOption("$IntelEngine_TitleStories", Core.StoryEngine.LivingWorldTitleStories)
+        OID_LWGreetings = AddToggleOption("$IntelEngine_Greetings", !Core.StoryEngine.LivingWorldNoGreetings)
         OID_LWWaitDays = AddSliderOption("$IntelEngine_WaitDays", Core.StoryEngine.LivingWorldWaitDays, "{0}")
         OID_LWLifeDays = AddSliderOption("$IntelEngine_LifeDays", Core.StoryEngine.LivingWorldLifeDays, "{0}")
     EndIf
@@ -1236,6 +1240,20 @@ Event OnOptionSelect(Int optionId)
         EndIf
         Core.StoryEngine.SetLivingWorldSetting("livingWorldSkippedTime", counts)
         SetToggleOptionValue(OID_LWSkippedTime, Core.StoryEngine.LivingWorldSkippedTime)
+    ElseIf optionId == OID_LWTitleStories && Core != None && Core.StoryEngine != None
+        Float titled = 1.0
+        If Core.StoryEngine.LivingWorldTitleStories
+            titled = 0.0
+        EndIf
+        Core.StoryEngine.SetLivingWorldSetting("livingWorldTitleStories", titled)
+        SetToggleOptionValue(OID_LWTitleStories, Core.StoryEngine.LivingWorldTitleStories)
+    ElseIf optionId == OID_LWGreetings && Core != None && Core.StoryEngine != None
+        Float greet = 1.0
+        If !Core.StoryEngine.LivingWorldNoGreetings
+            greet = 0.0
+        EndIf
+        Core.StoryEngine.SetLivingWorldSetting("livingWorldGreetings", greet)
+        SetToggleOptionValue(OID_LWGreetings, !Core.StoryEngine.LivingWorldNoGreetings)
     ElseIf optionId == OID_ConfirmGoToLocation
         CycleConfirmMode(optionId, "GoToLocation")
     ElseIf optionId == OID_ConfirmDeliverMessage
@@ -1617,6 +1635,10 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_Pacing_Info")
     ElseIf optionId == OID_LWSkippedTime
         SetInfoText("$IntelEngine_SkippedTime_Info")
+    ElseIf optionId == OID_LWTitleStories
+        SetInfoText("$IntelEngine_TitleStories_Info")
+    ElseIf optionId == OID_LWGreetings
+        SetInfoText("$IntelEngine_Greetings_Info")
     ElseIf optionId == OID_LWWaitDays
         SetInfoText("$IntelEngine_WaitDays_Info")
     ElseIf optionId == OID_LWLifeDays

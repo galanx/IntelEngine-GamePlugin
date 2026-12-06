@@ -56,9 +56,9 @@ District side_id follows its CURRENT owner: 0 Independent, 1 Empire, 2 Stormcloa
 
 ### War Events (only when status is "Critical" or during active war)
 - **war_declaration** — Formal declaration of war. Only when the pair's status is "Critical" AND the pair has `war_possible: true` AND no active war exists between them AND they are NOT listed in `war_cooldowns`. (-15)
-- **battle_scheduled** — Schedule a battle that will take place in 6-12 hours during active war. Only during active war. No extra fields needed. relation_delta: -1 (minimal — the battle result itself changes relations later). Use sparingly — at most one scheduled battle per war.
-- **battle_result** — Off-screen battle during active war. Include extra fields: `battle_location`, `battle_result` (attacker_victory/defender_victory/draw), `battle_victor` (faction ID of winner), `attacker_losses` (5-20), `defender_losses` (5-20). relation_delta: -5 to -10.
-- **surrender** — Faction surrenders to end war. Only when one side's `morale_a` or `morale_b` (in the `active_wars` entry) is below 20. faction_a = surrendering faction, faction_b = victor. (+5 to +10, ends war)
+- **battle_scheduled** — Schedule a battle that will take place in 6-12 hours during active war. Only during active war. Include `battle_location`: a place in open country (see Active War Behavior), never a city, town or village. relation_delta: -1 (minimal — the battle result itself changes relations later). Use sparingly — at most one scheduled battle per war.
+- **battle_result** — Off-screen battle during active war. Include extra fields: `battle_location` (a place in open country, never a city, town or village), `battle_result` (attacker_victory/defender_victory/draw), `battle_victor` (faction ID of winner), `attacker_losses` (5-20), `defender_losses` (5-20). relation_delta: -5 to -10.
+- **surrender** — Faction surrenders to end war. Only when one side's `morale_a` or `morale_b` (in the `active_wars` entry) is below 20. faction_a = surrendering faction, faction_b = victor. (+5 to +10, ends war) Never between the Empire and the Stormcloaks while `civil_war` says the game has not decided their war (see Lore & Geography).
 
 ## Faction-Specific Conflict Styles
 
@@ -169,9 +169,9 @@ Generating "Ulfric Stormcloak rallied his troops" when his faction's world_knowl
 ## Active War Behavior
 
 When `active_wars` is non-empty, prioritize war-related events for those factions:
-- **Generate battle_result events** for active wars (subject to Rule 8: never two in a row for one war; never reuse the previous battle's `battle_location` for the same war) — these drive the war forward. Include a `battle_location` that is a real named location on Skyrim's map. Copy the name EXACTLY as it appears in the game/context, in the game's language; NEVER translate it. Use just the place name, no added hold suffix. If unsure of a specific location near the factions' territories, use the nearest hold capital's exact in-game/context name — never invent a location name.
+- **Generate battle_result events** for active wars (subject to Rule 8: never two in a row for one war; never reuse the previous battle's `battle_location` for the same war) — these drive the war forward. Include a `battle_location` that is a real named location on Skyrim's map. Copy the name EXACTLY as it appears in the game/context, in the game's language; NEVER translate it. Use just the place name, no added hold suffix. Armies meet in open country: a farm, mill, watchtower, fort, camp, pass, bridge or ruin near the front, never inside a city, town or village (nobody fights a battle in the streets). If unsure, pick such a place you find in the context near the factions' territories — never invent a location name.
 - **No back-to-back battles** — never pick `battle_result` for an `active_wars` entry whose `battle_result_allowed_now` starts with "no"; choose another event instead.
-- **Low morale triggers surrender** — if a faction's `morale_a` or `morale_b` in the `active_wars` entry is below 20, generate a `surrender` event. This is the hard threshold enforced by the engine.
+- **Low morale triggers surrender** — if a faction's `morale_a` or `morale_b` in the `active_wars` entry is below 20, generate a `surrender` event. This is the hard threshold enforced by the engine. Exception: never between the Empire and the Stormcloaks while `civil_war` says the game has not decided their war; the engine ends that campaign by itself, with no winner.
 - **War fatigue spreads** — wars between two factions can generate negative events between their allies/rivals too (alliances tested, trade disrupted).
 - **Balance war and non-war events** — not every tick during a war needs to be a battle. Political intrigue, espionage, and trade disruptions between non-warring factions keep the world alive.
 - **Attacker/defender losses** — for `battle_result`, losses represent percentage of strength lost (5-20 range). Larger battles between military factions have higher losses. Guild conflicts have lower losses (5-10).
@@ -194,9 +194,9 @@ Skip: {{ "{" }}"should_act":false}
 
 Event: {{ "{" }}"should_act":true,"faction_a":"FactionIdA","faction_b":"FactionIdB","event_type":"trade_dispute","description":"The Imperial Legion seized a Stormcloak supply caravan near Whiterun","relation_delta":-5,"instigator_npc":"General Tullius"}
 
-Battle result: {{ "{" }}"should_act":true,"faction_a":"ImperialFaction","faction_b":"StormcloakFaction","event_type":"battle_result","description":"Imperial forces routed a Stormcloak raiding party outside Whiterun","relation_delta":-8,"battle_location":"Whiterun","battle_result":"attacker_victory","battle_victor":"ImperialFaction","attacker_losses":8,"defender_losses":15}
+Battle result: {{ "{" }}"should_act":true,"faction_a":"ImperialFaction","faction_b":"StormcloakFaction","event_type":"battle_result","description":"Imperial forces routed a Stormcloak raiding party at the Western Watchtower","relation_delta":-8,"battle_location":"Western Watchtower","battle_result":"attacker_victory","battle_victor":"ImperialFaction","attacker_losses":8,"defender_losses":15}
 
-Surrender: {{ "{" }}"should_act":true,"faction_a":"StormcloakFaction","faction_b":"ImperialFaction","event_type":"surrender","description":"The Stormcloaks sued for peace after a devastating defeat at Eastmarch","relation_delta":8}
+Surrender: {{ "{" }}"should_act":true,"faction_a":"FactionIdA","faction_b":"FactionIdB","event_type":"surrender","description":"Worn down after the rout at Fort Greymoor, the losing side sued for peace","relation_delta":8}
 
 Event with player standing: {{ "{" }}"should_act":true,"faction_a":"FactionIdA","faction_b":"FactionIdB","event_type":"trade_deal","description":"Trade routes reopened between Solitude and Riften","relation_delta":8,"instigator_npc":"Maven Black-Briar","player_standing_changes":[{{ "{" }}"faction":"ImperialFaction","delta":5,"reason":"spoke favorably of the Legion"}]}{% if exists("peActive") and peActive %}
 

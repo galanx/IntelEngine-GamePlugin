@@ -188,6 +188,8 @@ label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it 
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	いさかい：{1}は、{2}がサイコロでいかさまをしたと言っている。{3}は、どんな形でもいいから{4}との件に片をつけてほしいと頼んでいる。報酬：{5}ゴールド。
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1}は、{2}を殺した者を突き止め、証拠を添えて名指ししてほしいと頼んでいる。報酬：{3}ゴールド。
 label	{1} Reward: {2} gold.	{1} 報酬：{2}ゴールド。
+label	{1} Reward: {2} gold and a lesson in their craft.	{1} 報酬：{2}ゴールドと、本職の手ほどき。
+label	{1} Reward: {2} gold and something of their trade.	{1} 報酬：{2}ゴールドと、商いの品。
 label	Settle it with {1} here and now, with your fists?	今ここで、{1}と拳で決着をつける？
 label	{1} stole {2}. What will you do with {3}?	{1}が{2}を盗んだ。{3}をどうする？
 label	How will you settle it between {1} and {2}?	{1}と{2}の件をどう収める？
@@ -223,6 +225,10 @@ label	{1} tells you about trouble near {2}.	{1}が、{2}の近くで起きてい
 label	You gave {1} {2} gold.	支払い：{1} {2}ゴールド。
 label	{1} gave you {2} (2).	{1}から{2}（2）を受け取った。
 label	{1} gave you {2} gold.	{1}から{2}ゴールドを受け取った。
+label	{1} showed you something of their craft ({2}).	{1}から本職の技を少し教わった（{2}）。
+label	{1} gave you something of their trade.	{1}から商いの品を受け取った。
+label	What you did taught you something: {1}.	この経験から学んだ：{1}。
+label	You have two active stories. This offer will still be here later.	進行中の物語がすでに二つある。この頼みは後でも受けられる。
 label	{1} gave you {2}.	{1}から{2}を受け取った。
 label	Someone gave you {1}.	誰かから{1}を受け取った。
 label	Informant dispatch refused: {1}.	情報屋の派遣は却下：{1}。
@@ -241,6 +247,8 @@ label	Story replacement refused: unknown type or missing message content / infor
 label	{1} and {2}: {3} started.	{1}と{2}：{3}を開始。
 label	{1} has no task to cancel.	{1}には取り消す任務がない。
 label	{1} is already busy ({2}). Cancel it first.	{1}はすでに任務中（{2}）。先に取り消すこと。
+label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	{1}は今は送り出せない：御者か渡し守であるか、シーンかクエストに拘束されている。
+label	{1} cannot be sent now: no free task slot.	{1}は今は送り出せない：空いている任務枠がない。
 label	{1} sets out ({2}).	{1}が出発した（{2}）。
 label	{1}'s task cancelled.	{1}の任務は取り消された。
 label	{1}'s task was cancelled.	{1}の任務は取り消された。
