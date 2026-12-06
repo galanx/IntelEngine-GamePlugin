@@ -8,6 +8,8 @@
 
 - **A follower left behind for days is no longer counted as following you.** For someone far away the game can still name a follower framework's follow package although nobody follows anybody: a companion left at a cottage six days before kept appearing as following you, and every story passed her over as "in your party". A follow now counts while it can be true: with the two of you near each other, or apart for less than three game days. After that they are a former companion until you travel together again: met again, they greet you and stories may have a part for them. A follower told to wait by a follower mod still waits for you as before.
 
+- **The factions held by their own story are held from the moment a save loads.** A guild whose questline you have not finished (the Companions, the Thieves Guild, the College, the Dark Brotherhood, the Thalmor, the Silver-Bloods, the Black-Briars) goes to no war and nobody makes an attempt on its people. That list was only read at the first politics round, up to six game hours after loading: until then the Politics page showed no "Held by its own story" beside any faction, and a war ordered from the Director tab or a battle's muster was not held back either. Since 4.0. Now the list is read when a save loads or a new game starts, and again at every round as before.
+
 ## 4.1.0-alpha.2 — 2026-12-05
 
 One fix on top of 4.1.0-alpha.1, from a report. Install over alpha 1 or 4.0.4; everything alpha 1 brought is in its own section below.
