@@ -10,6 +10,8 @@
 
 - **The factions held by their own story are held from the moment a save loads.** A guild whose questline you have not finished (the Companions, the Thieves Guild, the College, the Dark Brotherhood, the Thalmor, the Silver-Bloods, the Black-Briars) goes to no war and nobody makes an attempt on its people. That list was only read at the first politics round, up to six game hours after loading: until then the Politics page showed no "Held by its own story" beside any faction, and a war ordered from the Director tab or a battle's muster was not held back either. Since 4.0. Now the list is read when a save loads or a new game starts, and again at every round as before.
 
+- **A story's people live in its town.** Who lives in a town is read from the bed they sleep in, and a bed owned by a faction counted as the home of every member of that faction, wherever in Skyrim they were. On a large mod list a faction that dozens of people share (a mod's own bookkeeping, the Orcs of every stronghold) can own one bed somewhere: Orcs of Narzulbur and Mor Khazgur were then offered to a story in Winterhold as people of the town, one was cast as a blackmailer there (and the writer, handed an old stronghold matriarch for the part, made up somebody else), and a stranger from an island counted as living under the asker's roof. Now a bed of somebody's own always counts before their faction's, and a faction's bed is somebody's home only in the town the game placed them in. Since 4.0.
+
 ## 4.1.0-alpha.2 — 2026-12-05
 
 One fix on top of 4.1.0-alpha.1, from a report. Install over alpha 1 or 4.0.4; everything alpha 1 brought is in its own section below.
