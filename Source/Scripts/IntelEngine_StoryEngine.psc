@@ -7173,10 +7173,13 @@ EndFunction
 Float Property SEARCH_IN_TOWN = 6000.0 AutoReadOnly     ; this near the player and loaded: in town, they start asking
 Float Property SEARCH_SIGHT = 2500.0 AutoReadOnly       ; this near, the player in their line of sight: they have seen them
 Float Property SEARCH_BESIDE = 220.0 AutoReadOnly       ; this near the one they ask: they ask
-Float Property SEARCH_WALK_MAX = 60.0 AutoReadOnly      ; real seconds given to the way to the one they ask
+Float Property SEARCH_WALK_PACE = 80.0 AutoReadOnly     ; units a second their walk is reckoned at, for the time it is given
+Float Property SEARCH_WALK_MIN = 20.0 AutoReadOnly      ; real seconds given to the way to the one they ask, at least ...
+Float Property SEARCH_WALK_MAX = 150.0 AutoReadOnly     ; ... and at most
 Float Property SEARCH_TALK_MIN = 6.0 AutoReadOnly       ; the asking takes at least this long (two lines) ...
 Float Property SEARCH_TALK_MAX = 30.0 AutoReadOnly      ; ... and at most this
 Float SearchSince = 0.0                                  ; real seconds: since when the current phase runs
+Float SearchWalk = 0.0                                   ; real seconds the way to the one they ask is given
 
 Bool Function HeldBySearch(Actor npc, Actor player, Int claimedGeneration, String storyType)
     {True while this visitor asks after the player instead of going to them (on the way to the one they ask, or
@@ -7214,12 +7217,25 @@ Bool Function HeldBySearch(Actor npc, Actor player, Int claimedGeneration, Strin
         npc.EvaluatePackage()
         StorageUtil.SetIntValue(npc, "Intel_SearchPhase", 2)
         SearchSince = now
-        Core.DebugMsg("Search: " + npc.GetDisplayName() + " is in town and goes up to " + asked.GetDisplayName() + " to ask after the player")
+        SearchWalk = npc.GetDistance(asked) / SEARCH_WALK_PACE
+        If SearchWalk < SEARCH_WALK_MIN
+            SearchWalk = SEARCH_WALK_MIN
+        ElseIf SearchWalk > SEARCH_WALK_MAX
+            SearchWalk = SEARCH_WALK_MAX
+        EndIf
+        Core.DebugMsg("Search: " + npc.GetDisplayName() + " is in town and goes up to " + asked.GetDisplayName() + " to ask after the player (" + (npc.GetDistance(asked) as Int) + " units, " + (SearchWalk as Int) + " s)")
         Return true
     EndIf
     If phase == 2
-        If npc.GetDistance(asked) > SEARCH_BESIDE && now - SearchSince < SEARCH_WALK_MAX
+        If npc.GetDistance(asked) > SEARCH_BESIDE && now - SearchSince < SearchWalk
             Return true
+        EndIf
+        If npc.GetDistance(asked) > SEARCH_BESIDE * 2.0 && Core.PlayerCanSee(npc)
+            ; The time is up and they never reached them, in the player's view: no asking the player could see
+            ; did not happen. On to the player.
+            Core.DebugMsg("Search: " + npc.GetDisplayName() + " did not reach " + asked.GetDisplayName() + " in time: on to the player without asking")
+            EndSearch(npc, false)
+            Return false
         EndIf
         Bool heard = npc.GetDistance(asked) <= SEARCH_BESIDE * 2.0 && InNarrationRange(npc)
         String narration = IntelEngine_Speech.SearchAsk(npc, heard)
@@ -7240,6 +7256,12 @@ Bool Function HeldBySearch(Actor npc, Actor player, Int claimedGeneration, Strin
     EndIf
     EndSearch(npc, sees)
     Return false
+EndFunction
+
+Int Function DebugSearch(Int plan)
+    {Test hook: the next visit of the director from elsewhere takes this plan (0 straight, 1 asks in the player's town,
+    2 asks in the hold's town while the player is out of every town; -1 the dice again). Search.h.}
+    Return IntelEngine_Speech.SearchDebug(plan)
 EndFunction
 
 Function EndSearch(Actor npc, Bool sawPlayer)
