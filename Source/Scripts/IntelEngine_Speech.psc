@@ -47,6 +47,9 @@ Function RememberBetween(Actor akA, Actor akB, String textA, String textB, Bool 
 ; the next visit from elsewhere takes this plan (-1: the dice again).
 Int Function SearchPlan(Actor akSearcher) Global Native
 Actor Function SearchLocal(Actor akSearcher) Global Native
+; In town now: the one they ask becomes the first fitting person they come across (the one chosen when they set out
+; when nobody fits), and is returned.
+Actor Function SearchMeet(Actor akSearcher) Global Native
 String Function SearchAsk(Actor akSearcher, Bool abHeard) Global Native
 String Function SearchFact(Actor akSearcher, Bool abSawPlayer) Global Native
 Int Function SearchDebug(Int aiPlan) Global Native
