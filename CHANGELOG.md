@@ -1,6 +1,10 @@
 # Changelog
 
-## 4.1.1 — not released yet
+## 4.1.1 — 2026-12-07
+
+Fixes from reports since 4.1.0, and from the GitHub issues. Install it over 4.1.0 (or any 4.1 build); settings and saves carry over.
+
+**What was tested.** 76 offline checks. On Skyrim SE 1.5.97, a small test setup: the armies at a gathering drawn up after a wait stuck from an earlier session, after a save and a reload, and with the journal open while the field was chosen, and a whole battle to its end; the Director picking the real Nazeem beside a copy of him, and finding Balgruuf shown as "Jarl Balgruuf the Greater" by the name of his record; someone left with only the teammate mark greeting the player after nine game hours away; Farengar offering his story face to face, and the story taken on; a party that had waited in Dragonsreach staying while the player crossed the hall, and leaving when the player went out; a meeting waiting for a free task slot and setting out once one was free. On a bare setup with no model on 1.6.640, 1.6.1170 and 1.7.104: it starts, saves and loads, hides a thief story's stolen thing, sends someone to a spot of their own and draws up a battle, with no error and no crash. Not played: the story-routing fixes in a game (offline checks only), an English place name on a game in another language, a place name another realm shares, a housecarl keeping the home, and this build on the author's full load order.
 
 **Fixed**
 
