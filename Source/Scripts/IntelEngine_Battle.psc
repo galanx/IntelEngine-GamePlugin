@@ -3483,6 +3483,14 @@ String Function Quote(String text)
     Return "\"" + text + "\""
 EndFunction
 
+Function DebugNoFieldPause(Float ahead)
+    {Test hook: the pause after "no ground here" ends this many real seconds from now. A figure far beyond any real
+    pause stands for one saved in a longer session; one within it, followed by a save and a load, shows the load
+    ending it.}
+    _noFieldUntil = Utility.GetCurrentRealTime() + ahead
+    Core.DebugMsg("Battle: [debug] no gathering is drawn up before real second " + _noFieldUntil)
+EndFunction
+
 Function DebugGathering(String place, String attacker, String target)
     {Test hook: two armies gather near a place, as when the political dungeon master announces a battle.}
     Int id = IntelEngine.AddPendingBattle(place, attacker, target, "{}")
