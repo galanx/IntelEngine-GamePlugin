@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.1.1 — not released yet
+
+**Fixed**
+
+- **One story cut off no longer sends every later story to the diary slot until you restart the game.** 4.1.0 remembered an answer of `intel_story_dm` that was cut off by its output limit for the whole game session, as long as the slot kept its model, so raising its Max Tokens changed nothing until the game was closed. Now that only counts while SkyrimNet's model settings stay as they were: change the model, its Max Tokens, a timeout or the reasoning level, and the next story asks `intel_story_dm` again. Reported by Solendar.
+- **A slot that gives no answer at all hands the story to the other one.** When the diary slot (or `intel_story_dm`) failed outright, with an error, a timeout or Fateless's `503 upstream_unavailable`, 4.1.0 gave that story up. Now the other slot is asked once (`intel_story_dm` only when you gave it a model of its own). Reported by Solendar.
+
 ## 4.1.0 — 2026-12-06
 
 Everything since 4.0.4: what players reported after it, people who greet you, thanks that fit who gives them, and stories that come with your titles. Two test builds went to the community first (see "During the alpha builds" at the end of this section); 4.1.0 is them with five more fixes, found in play and from reports.
