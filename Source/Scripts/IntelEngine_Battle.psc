@@ -554,7 +554,11 @@ Event OnUpdate()
                 triggeredId = -1
             EndIf
         EndIf
-        If triggeredId >= 0 && Utility.GetCurrentRealTime() >= _noFieldUntil
+        Float nowReal = Utility.GetCurrentRealTime()
+        If _noFieldUntil - nowReal > 90.0
+            _noFieldUntil = 0.0         ; longer than any pause: set in another session (OnGameReload)
+        EndIf
+        If triggeredId >= 0 && nowReal >= _noFieldUntil
             HandlePendingBattleTriggered(triggeredId)
             If IntelEngine.IsBattleActive()
                 return          ; drawn up: the muster asks for its own ticks
@@ -700,15 +704,13 @@ Function StartBattleImmediate(String factionA, String factionB, Int warId)
     EndIf
 EndFunction
 
-Float _fieldSearchSince = -1.0      ; real time at which the search for a field began; below 0: no search
+Bool _findingField = false          ; the DLL is being asked for a field (a search cut off by a load: OnGameReload)
 
 Bool Function FindingField()
-    {Is the DLL being asked for a field right now? (By the clock: a search cut off by a load is not one.)}
-    If _fieldSearchSince < 0.0
-        Return false
-    EndIf
-    Float since = Utility.GetCurrentRealTime() - _fieldSearchSince
-    Return since >= 0.0 && since < 15.0
+    {Is the DLL being asked for a field right now? Not by the clock: the search waits out every menu (Utility.Wait)
+    and the clock does not, so a menu open for fifteen seconds during it made the poll take the battle for one left
+    over and close it, and the armies were never drawn up (Solendar, 7 Dec 2026, the journal open at Mixwater Mill).}
+    Return _findingField
 EndFunction
 
 Bool Function StartBattleSequence()
@@ -740,7 +742,7 @@ Bool Function StartBattleSequence()
     ; The DLL looks a quarter of a millisecond at a time and says "looking" until it is through: asked again each
     ; frame. (In one go the search took 1.5 ms of a frame on a big mod list.) The poll leaves the battle alone
     ; meanwhile: it would take a battle that has no lines yet for one left over, and close it.
-    _fieldSearchSince = Utility.GetCurrentRealTime()
+    _findingField = true
     String field = IntelEngine.BattlePickField(player, BattleSpawnAnchor)
     Int looks = 0
     While looks < 150 && IntelEngine.StoryResponseGetField(field, "reason") == "looking"
@@ -748,7 +750,7 @@ Bool Function StartBattleSequence()
         field = IntelEngine.BattlePickField(player, BattleSpawnAnchor)
         looks += 1
     EndWhile
-    _fieldSearchSince = -1.0
+    _findingField = false
     If IntelEngine.StoryResponseGetField(field, "ok") != "true"
         Core.DebugMsg("Battle: no field here for " + BattleFactionA + " vs " + BattleFactionB + " (" + \
             IntelEngine.StoryResponseGetField(field, "reason") + ")")
@@ -3561,6 +3563,13 @@ Function OnGameReload()
     If _retiredCount > 0
         Core.RequestTick(MarkerRestSeconds)
     EndIf
+    ; The pause after "no ground here" is a deadline on that clock, saved with the game. One saved late in a long
+    ; session held back every gathering of every later session until the game had run as long again: the armies at
+    ; Mixwater Mill were never drawn up though the player went in and out of the place eight times, and only a battle
+    ; begun by hand came (Solendar, 7 Dec 2026; the tries at Riften had ended "no ground" in a session hours long). A
+    ; search for a field cut off by the load is no search either.
+    _noFieldUntil = 0.0
+    _findingField = false
 
     ; Clean up any active manifestation from pre-reload (nothing of how it went is recorded: who knows how it would
     ; have gone; the event itself is told as written, below)

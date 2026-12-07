@@ -497,6 +497,9 @@ Function WatchRoad()
     If RoadVenture <= 0
         Return
     EndIf
+    If RoadSince > Utility.GetCurrentRealTime()
+        RoadSince = Utility.GetCurrentRealTime()    ; saved in a longer session: that clock starts over at each launch
+    EndIf
     Int id = RoadVenture
     IntelEngine_Core c = Core()
     Actor player = Game.GetPlayer()
@@ -1394,7 +1397,8 @@ EndEvent
 Function Watch()
     RecordTrail()
     WatchRoad()
-    If PendingVenture > 0 && Utility.GetCurrentRealTime() - PendingTriedAt >= 20.0
+    ; (A time saved in a longer session lies ahead of this one's clock, which starts over at each launch: tried now.)
+    If PendingVenture > 0 && (Utility.GetCurrentRealTime() - PendingTriedAt >= 20.0 || PendingTriedAt > Utility.GetCurrentRealTime())
         PendingTriedAt = Utility.GetCurrentRealTime()
         If IntelEngine.QuestField(PendingVenture, "phase") != PHASE_PLANNED || PlaceVenture(PendingVenture)
             PendingVenture = 0
