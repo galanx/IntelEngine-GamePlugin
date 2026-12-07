@@ -2080,6 +2080,15 @@ Bool Function DispatchQuestOffer(Actor giver, Int questId)
     Return true
 EndFunction
 
+Bool Function WithinAWord(Actor who)
+    {The player stands in the same room as them, a few steps off: what they have to say needs no walk worth the name.}
+    Actor player = Game.GetPlayer()
+    If who == None || !who.Is3DLoaded() || who.GetParentCell() != player.GetParentCell()
+        Return false
+    EndIf
+    Return who.GetDistance(player) <= 1200.0
+EndFunction
+
 Bool Function DispatchArcOffer(Actor asker, Int arcId)
     {4.0 story arcs (IntelEngine_Arcs.DebugArc, the director): the asker of an arc the engine planned comes to the
     player as a story visitor does (seek_player), and the arc keeper makes the offer once their say is over. False
@@ -2093,8 +2102,11 @@ Bool Function DispatchArcOffer(Actor asker, Int arcId)
         why = "another story visitor is on the way"
     ElseIf asker.IsDead() || asker.IsInCombat() || IntelEngine.StoryPartyHeld(asker) || narration == ""
         why = "they cannot come now"
-    ElseIf IntelEngine.IsHighStatusNPC(asker) || IntelEngine.IsJarl(asker)
-        why = "a high-status NPC does not travel"
+    ElseIf (IntelEngine.IsHighStatusNPC(asker) || IntelEngine.IsJarl(asker)) && !WithinAWord(asker)
+        ; A jarl, a steward, a court wizard or a housecarl never sets out to find the player; with the player in the
+        ; same room they say it where they stand. (GitHub #67: Farengar's story, rumoured in town, was refused again
+        ; and again while the player stood talking to him, and never began.)
+        why = "a high-status NPC does not travel, and the player is not within a word of them"
     ElseIf !IntelEngine.LivingWorldMayMove(asker, "quest")
         why = "held by a running quest"
     EndIf
