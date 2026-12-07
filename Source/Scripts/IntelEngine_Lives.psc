@@ -690,6 +690,16 @@ Function DebugSeen(Actor npc, Float days = 6.0, Int tie = -1)
     Debug.Trace("IntelEngine: Lives: test: " + npc.GetDisplayName() + ": " + LivesDebugSeen(npc, days, tie))
 EndFunction
 
+Function DebugShownName(Actor npc, String shown)
+    {Test hook: the game shows this person under another name, as a mod that gives the jarls their title does
+    ("Jarl Balgruuf the Greater"); the Director lists them by the name of their record.}
+    If npc == None
+        Return
+    EndIf
+    npc.SetDisplayName(shown, true)
+    Debug.Trace("IntelEngine: Lives: test: shown as " + npc.GetDisplayName())
+EndFunction
+
 Function DebugTable()
     {Test hook: as if the player had sat by themselves for ten minutes: somebody may join them at the next look.}
     Debug.Trace("IntelEngine: Lives: test: " + LivesDebugTable())

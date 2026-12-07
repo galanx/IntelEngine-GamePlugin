@@ -706,6 +706,19 @@ Function RunScheduledTask(Int slot)
     StorageUtil.UnsetIntValue(npc, "Intel_ScheduleHeldTries")
     StorageUtil.UnsetFloatValue(npc, "Intel_ScheduleHeldUntil")
 
+    ; Every task slot busy, and none of them theirs: a meeting waits for one, a quarter of an hour at a time, for as
+    ; long as it could still be kept; only after that is it off (by GoToLocation's own refusal below). (GitHub #52: a
+    ; meeting due with all five slots taken was called off at its hour.)
+    If taskType == "travel" && Core.FindFreeAgentSlot() < 0 && Core.FindSlotByAgent(npc) < 0
+        Float keptUntil = meetingGameTime + StorageUtil.GetFloatValue(Game.GetPlayer(), "Intel_MeetingTimeoutHours", 5.0) / 24.0
+        Float nextTry = Utility.GetCurrentGameTime() + SCHEDULE_HELD_WAIT_HOURS / 24.0
+        If nextTry < keptUntil
+            StorageUtil.SetFloatValue(npc, "Intel_ScheduleHeldUntil", nextTry)
+            Core.DebugMsg("Schedule: every task slot is busy - " + npc.GetDisplayName() + "'s meeting at " + destination + " waits a quarter of an hour for one")
+            Return
+        EndIf
+    EndIf
+
     ; If NPC is already on a task, clear it first so the scheduled task takes priority
     If npc.IsInFaction(Core.IntelEngine_TaskFaction)
         Core.DebugMsg("Scheduled NPC " + npc.GetDisplayName() + " is on a task ? clearing it for scheduled task")

@@ -1815,6 +1815,9 @@ Bool Function ProcessLingerProximity(Int slot, Actor npc)
                 closeEnough = true
             EndIf
         EndIf
+        If stillFar && InSameRoomAsPlayer(npc)
+            stillFar = false        ; far across the same hall: they keep coming over (GitHub #75)
+        EndIf
 
         If closeEnough
             ; Add sandbox BEFORE removing travel — no gap for default AI to kick in
@@ -1840,8 +1843,24 @@ Bool Function ProcessLingerProximity(Int slot, Actor npc)
         Return false  ; Still approaching or just switched — check again next cycle
     EndIf
 
-    ; Sub-phase: sandboxing — release when player walks away
+    ; Sub-phase: sandboxing — release when player walks away. Someone the player sent to a place, or met there as
+    ; arranged, stays while the player is anywhere in that same interior: a word with somebody across the hall is no
+    ; walking away (GitHub #75: two who had waited at Fort Dawnguard left a minute after the greeting, while the player
+    ; spoke to a third person in the fort). Leaving the place, a follow order or the time limit still ends it.
+    If InSameRoomAsPlayer(npc) && !Core.FollowOrderedWhileLingering(npc)
+        Return false
+    EndIf
     Return Core.ShouldReleaseLinger(npc)
+EndFunction
+
+Bool Function InSameRoomAsPlayer(Actor npc)
+    {Both loaded in one interior cell (a hall, a fort, an inn). Out of doors the distance rule stands.}
+    Actor player = Game.GetPlayer()
+    If npc == None || !npc.Is3DLoaded() || !player.Is3DLoaded()
+        Return false
+    EndIf
+    Cell here = npc.GetParentCell()
+    Return here != None && here.IsInterior() && here == player.GetParentCell()
 EndFunction
 
 ; =============================================================================
