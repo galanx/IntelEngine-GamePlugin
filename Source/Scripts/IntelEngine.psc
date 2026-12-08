@@ -1279,7 +1279,7 @@ Function ReloadFactionConfig() Global Native
 Actor[] Function GetFactionLeaderActors(String factionId) Global Native
 
 ; Get FormIDs for all faction leaders (works even when unloaded)
-; Use with Game.GetForm() to get Actor references regardless of load state
+; Use with Game.GetFormEx() to get Actor references regardless of load state
 Int[] Function GetFactionLeaderFormIds(String factionId) Global Native
 
 ; Parse and apply player_standing_changes from Political DM response

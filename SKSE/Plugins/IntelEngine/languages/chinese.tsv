@@ -256,7 +256,7 @@ label	{1}'s task was cancelled	{1}的任務已取消
 label	{1}: conduct reported.	{1}：已上報所作所為。
 label	{1}: {2} failed.	{1}：{2}失敗。
 label	{1}: {2} started.	{1}：{2}已開始。
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1}目前尚未載入（只存在於住處附近），無法從這裡派出。
+label	{1} isn't loaded right now, so they can't be sent from here.	{1}目前尚未載入，無法從這裡派出。
 label	Couldn't find NPC '{1}' (no unique match).	找不到NPC「{1}」（沒有唯一相符者）。
 label	{1} arrived - {2} is still on the way	{1}到了 - {2}還在路上
 label	{1} brought {2}	{1}把{2}帶來了

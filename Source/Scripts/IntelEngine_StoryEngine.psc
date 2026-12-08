@@ -541,7 +541,7 @@ Function RestartMonitoring()
         Int li = 0
         While li < legacyCount
             Int fid = StorageUtil.IntListGet(player, "Intel_StoryLingerNPCs", li)
-            Actor lingerNPC = Game.GetForm(fid) as Actor
+            Actor lingerNPC = Game.GetFormEx(fid) as Actor
             If lingerNPC != None
                 Core.ReleaseLinger(lingerNPC)
                 StorageUtil.UnsetFloatValue(lingerNPC, "Intel_StoryLingerStart")
@@ -580,7 +580,7 @@ Function RestartMonitoring()
         Int ei = 0
         While ei < encounterCount
             Int efid = StorageUtil.IntListGet(player, "Intel_FakeEncounterNPCs", ei)
-            Actor encounterNPC = Game.GetForm(efid) as Actor
+            Actor encounterNPC = Game.GetFormEx(efid) as Actor
             If encounterNPC != None
                 ClearRoadEncounterTravelState(encounterNPC)
                 StorageUtil.UnsetStringValue(encounterNPC, "Intel_FakeEncounterNarration")
@@ -1893,7 +1893,7 @@ Function ClearStaleRealTimeTimers()
     i = encCount - 1
     While i >= 0
         Int formId = StorageUtil.IntListGet(player, "Intel_FakeEncounterNPCs", i)
-        Actor npc = Game.GetForm(formId) as Actor
+        Actor npc = Game.GetFormEx(formId) as Actor
         If npc != None
             Float t = StorageUtil.GetFloatValue(npc, "Intel_FakeEncounterGreetTime", 0.0)
             If t > now
@@ -1953,7 +1953,7 @@ Bool Function WarmCooldownsForPool()
     Int warmed = 0
     Int i = 0
     While i < formIDs.Length
-        Actor npc = Game.GetForm(formIDs[i]) as Actor
+        Actor npc = Game.GetFormEx(formIDs[i]) as Actor
         If npc != None
             Float lastPicked = StorageUtil.GetFloatValue(npc, "Intel_StoryLastPicked", 0.0)
             If lastPicked > 0.0 && (currentTime - lastPicked) < cooldownDays
@@ -1992,7 +1992,7 @@ Bool Function WarmSocialCooldownsForPool()
     Int warmed = 0
     Int i = 0
     While i < formIDs.Length
-        Actor npc = Game.GetForm(formIDs[i]) as Actor
+        Actor npc = Game.GetFormEx(formIDs[i]) as Actor
         If npc != None
             Float lastPicked = StorageUtil.GetFloatValue(npc, "Intel_NPCSocialLastPicked", 0.0)
             If lastPicked > 0.0 && (currentTime - lastPicked) < cooldownDays
@@ -2925,7 +2925,7 @@ Function CheckRoadEncounterProximity()
     Int i = count - 1
     While i >= 0
         Int formId = StorageUtil.IntListGet(player, "Intel_FakeEncounterNPCs", i)
-        Actor npc = Game.GetForm(formId) as Actor
+        Actor npc = Game.GetFormEx(formId) as Actor
 
         If npc == None || npc.IsDead() || npc.IsDisabled()
             ; Stale entry -- remove
@@ -3492,7 +3492,7 @@ Function CleanupStrandedEncounters()
     Int i = count - 1
     While i >= 0
         Int formId = StorageUtil.IntListGet(player, "Intel_FakeEncounterNPCs", i)
-        Actor npc = Game.GetForm(formId) as Actor
+        Actor npc = Game.GetFormEx(formId) as Actor
         If npc != None
             Float encounterTime = StorageUtil.GetFloatValue(npc, "Intel_FakeEncounterTime", 0.0)
             If Core.FindSlotByAgent(npc) >= 0 || IntelEngine.StoryPartyHeld(npc)
@@ -4386,7 +4386,7 @@ Function HandleAmbushStalkerDispatch(Actor npc, String narration, String respons
             EndIf
             Int i = 0
             While i < ids.Length
-                Actor leader = Game.GetForm(ids[i]) as Actor
+                Actor leader = Game.GetFormEx(ids[i]) as Actor
                 If leader != None
                     If storyType == "ambush"
                         Core.InjectFact(leader, senderDisplay + " sent " + npc.GetDisplayName() + " to ambush " + playerName)

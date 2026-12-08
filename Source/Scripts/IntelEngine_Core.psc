@@ -1644,7 +1644,8 @@ Bool Function IsUnsuitableTaskAgent(Actor npc)
 EndFunction
 
 Bool Function HeldByTheGame(Actor npc)
-    {Held by the game right now: in a scene of a real quest, or a quest of the player's whose shown objective points at
+    {Held by the game right now: in a scene of a real quest, on a package of a quest the player is on (the quest moves
+    them: Delphine on her way to Kynesgrove, 2026-12-08), or a quest of the player's whose shown objective points at
     them. A package put on them then stalls that quest ("Neloth disappeared and the quest stalled": a travel task the
     dialogue model had given him in the middle of The Path of Knowledge). A scene of the background (the bard's songs,
     two people chatting at an inn: a quest with no type and nothing in the journal) holds nobody (the DLL tells them
@@ -1663,7 +1664,7 @@ Bool Function RefusesTask(Actor npc, String caller)
         Return true
     EndIf
     If HeldByTheGame(npc)
-        DebugMsg(caller + ": " + npc.GetDisplayName() + " is held by a quest of the game right now (its scene, or an objective of the player's) - not sent")
+        DebugMsg(caller + ": " + npc.GetDisplayName() + " is held by a quest of the game right now (its scene, its package, or an objective of the player's) - not sent")
         TellFailure(npc, npc.GetDisplayName() + " cannot leave what is going on here right now: nothing was set in motion.")
         Return true
     EndIf
@@ -3454,7 +3455,7 @@ Function CleanExpiredFactsGlobal()
     Int i = count - 1
     While i >= 0
         Int formId = StorageUtil.IntListGet(player, "Intel_FactNPCs", i)
-        Actor npc = Game.GetForm(formId) as Actor
+        Actor npc = Game.GetFormEx(formId) as Actor
         If npc != None
             CleanExpiredFacts(npc)
         Else
@@ -4132,7 +4133,7 @@ Event OnDashboardRemovePackages(String eventName, String strArg, Float numArg, F
     If formId == 0
         Return
     EndIf
-    Actor npc = Game.GetForm(formId) as Actor
+    Actor npc = Game.GetFormEx(formId) as Actor
     If npc != None
         DebugMsg("Dashboard: Removing packages from " + npc.GetDisplayName())
         ; Clear the slot they are in: their own, or, for the one who is fetched or escorted, their agent's (as long
@@ -4873,7 +4874,7 @@ Event OnDashboardExecuteAction(String eventName, String strArg, Float numArg, Fo
     If formId == 0
         Return
     EndIf
-    Actor npc = Game.GetForm(formId) as Actor
+    Actor npc = Game.GetFormEx(formId) as Actor
 
     If !npc || npc.IsDead()
         DebugMsg("Director: Invalid or dead NPC for action execution")

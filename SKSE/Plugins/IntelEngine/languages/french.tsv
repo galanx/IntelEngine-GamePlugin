@@ -256,7 +256,7 @@ label	{1}'s task was cancelled	Tâche de {1} annulée
 label	{1}: conduct reported.	{1} : conduite signalée.
 label	{1}: {2} failed.	{1} : {2} a échoué.
 label	{1}: {2} started.	{1} : {2} lancé.
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1} n'est pas en jeu pour l'instant (ce personnage n'existe que près de chez lui) et ne peut pas être envoyé d'ici.
+label	{1} isn't loaded right now, so they can't be sent from here.	{1} n'est pas en jeu pour l'instant et ne peut pas être envoyé d'ici.
 label	Couldn't find NPC '{1}' (no unique match).	PNJ '{1}' introuvable (aucune correspondance unique).
 label	{1} arrived - {2} is still on the way	{1} est sur place - {2} est encore en chemin
 label	{1} brought {2}	{1} a amené {2}

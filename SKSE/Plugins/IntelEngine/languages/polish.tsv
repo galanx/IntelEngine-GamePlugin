@@ -256,7 +256,7 @@ label	{1}'s task was cancelled	{1}: zadanie anulowane
 label	{1}: conduct reported.	{1}: postępek zgłoszony.
 label	{1}: {2} failed.	{1}: {2} — niepowodzenie.
 label	{1}: {2} started.	{1}: {2} — start.
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1}: postać nie jest teraz wczytana (istnieje tylko w pobliżu swojego domu), więc nie da się jej stąd wysłać.
+label	{1} isn't loaded right now, so they can't be sent from here.	{1}: postać nie jest teraz wczytana, więc nie da się jej stąd wysłać.
 label	Couldn't find NPC '{1}' (no unique match).	Nie znaleziono NPC '{1}' (brak jednoznacznego dopasowania).
 label	{1} arrived - {2} is still on the way	{1} jest na miejscu - {2} jeszcze w drodze
 label	{1} brought {2}	{1} przyprowadza: {2}

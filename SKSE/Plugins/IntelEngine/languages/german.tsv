@@ -256,7 +256,7 @@ label	{1}'s task was cancelled	Aufgabe von {1} abgebrochen
 label	{1}: conduct reported.	{1}: Verhalten gemeldet.
 label	{1}: {2} failed.	{1}: {2} fehlgeschlagen.
 label	{1}: {2} started.	{1}: {2} gestartet.
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1} ist gerade nicht geladen (existiert nur in der Nähe des eigenen Zuhauses) und kann von hier aus nicht geschickt werden.
+label	{1} isn't loaded right now, so they can't be sent from here.	{1} ist gerade nicht geladen und kann von hier aus nicht geschickt werden.
 label	Couldn't find NPC '{1}' (no unique match).	NPC '{1}' nicht gefunden (kein eindeutiger Treffer).
 label	{1} arrived - {2} is still on the way	{1} ist da - {2} ist noch unterwegs
 label	{1} brought {2}	{1} hat {2} hergebracht

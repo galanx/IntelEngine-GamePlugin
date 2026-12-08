@@ -2268,6 +2268,11 @@ Function Visit(Int id)
         Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " is here and comes over")
         Return
     EndIf
+    If IntelEngine.IsHighStatusNPC(who)
+        ; A court's own keeps to their seat (a story written before 4.1.2): the player comes to them, and they speak up
+        ; once the two are together (above). Nobody is sent.
+        Return
+    EndIf
     IntelEngine_Core c = Core()
     If c == None || c.StoryEngine == None || !c.StoryEngine.DispatchArcVisit(who, id, words)
         Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " cannot come now")

@@ -257,7 +257,7 @@ label	{1}'s task was cancelled	Compito di {1} annullato
 label	{1}: conduct reported.	{1}: condotta riferita.
 label	{1}: {2} failed.	{1}: {2} non riuscito.
 label	{1}: {2} started.	{1}: {2} avviato.
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1} non è in gioco in questo momento (esiste solo vicino a casa sua), quindi non si può inviare da qui.
+label	{1} isn't loaded right now, so they can't be sent from here.	{1} non è in gioco in questo momento, quindi non si può inviare da qui.
 label	Couldn't find NPC '{1}' (no unique match).	PNG '{1}' non trovato (nessuna corrispondenza univoca).
 label	{1} arrived - {2} is still on the way	{1} è qui - {2} è ancora in cammino
 label	{1} brought {2}	{1} ha portato {2}

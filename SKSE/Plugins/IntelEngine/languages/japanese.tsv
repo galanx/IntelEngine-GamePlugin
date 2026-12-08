@@ -256,7 +256,7 @@ label	{1}'s task was cancelled	{1}の任務は取り消された
 label	{1}: conduct reported.	{1}：行いを報告した。
 label	{1}: {2} failed.	{1}：{2}は失敗。
 label	{1}: {2} started.	{1}：{2}を開始。
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1}は今ロードされていない（自宅の近くにしか存在しない）ため、ここからは送り出せない。
+label	{1} isn't loaded right now, so they can't be sent from here.	{1}は今ロードされていないため、ここからは送り出せない。
 label	Couldn't find NPC '{1}' (no unique match).	NPC「{1}」が見つからない（一致が一つに絞れない）。
 label	{1} arrived - {2} is still on the way	{1}が到着 - {2}はまだ向かっている
 label	{1} brought {2}	{1}が{2}を連れてきた

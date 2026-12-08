@@ -257,7 +257,7 @@ label	{1}'s task was cancelled	{1}: задание отменено
 label	{1}: conduct reported.	{1}: о поступке доложено.
 label	{1}: {2} failed.	{1}: {2} — не удалось.
 label	{1}: {2} started.	{1}: {2} — начато.
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1}: персонаж сейчас не загружен (существует только возле своего дома), отправить его отсюда нельзя.
+label	{1} isn't loaded right now, so they can't be sent from here.	{1}: персонаж сейчас не загружен, отправить его отсюда нельзя.
 label	Couldn't find NPC '{1}' (no unique match).	NPC '{1}' не найден (нет однозначного совпадения).
 label	{1} arrived - {2} is still on the way	{1} на месте - {2} ещё в пути
 label	{1} brought {2}	{1} приводит спутника: {2}

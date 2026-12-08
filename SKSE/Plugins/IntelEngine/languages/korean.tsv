@@ -254,7 +254,7 @@ label	{1}'s task was cancelled	{1}의 임무가 취소되었습니다
 label	{1}: conduct reported.	{1}: 행적이 보고되었습니다.
 label	{1}: {2} failed.	{1}: {2} 실패.
 label	{1}: {2} started.	{1}: {2} 시작.
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1}: 지금 로드되어 있지 않습니다(집 근처에서만 존재). 여기서는 보낼 수 없습니다.
+label	{1} isn't loaded right now, so they can't be sent from here.	{1}: 지금 로드되어 있지 않습니다. 여기서는 보낼 수 없습니다.
 label	Couldn't find NPC '{1}' (no unique match).	NPC '{1}' 찾을 수 없음 (유일하게 일치하는 대상 없음).
 label	{1} arrived - {2} is still on the way	{1} 도착 - {2}: 아직 오는 중
 label	{1} brought {2}	{1}이(가) {2}을(를) 데려왔습니다

@@ -256,7 +256,7 @@ label	{1}'s task was cancelled	Puna e {1} u anulue
 label	{1}: conduct reported.	{1}: sjellja u raportue.
 label	{1}: {2} failed.	{1}: {2} dështoi.
 label	{1}: {2} started.	{1}: {2} filloi.
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1} s'asht në lojë tash (gjindet veç afër shpisë së vet), prandaj s'mundet me u çue prej ktu.
+label	{1} isn't loaded right now, so they can't be sent from here.	{1} s'asht në lojë tash, prandaj s'mundet me u çue prej ktu.
 label	Couldn't find NPC '{1}' (no unique match).	NPC '{1}' s'u gjet (asnji përputhje e vetme).
 label	{1} arrived - {2} is still on the way	{1} arriti - {2} hala asht rrugës
 label	{1} brought {2}	{1} e solli {2}
