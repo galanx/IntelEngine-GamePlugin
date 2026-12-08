@@ -1,5 +1,33 @@
 # Changelog
 
+## Next release (not released yet)
+
+New features and fixes from reports since 4.1.1. Install it over 4.1.1; settings and saves carry over. Going back to 4.1.1 with a save made on this build forgets what the mod had read of how people stand with you (it is read again over time).
+
+**What was tested.** 78 offline checks. Nothing in this build has been played yet: the author tests it on a full load order before it is released.
+
+**New**
+
+- **People who miss you take you somewhere.** Someone close who comes looking for you, or comes because you invited them, now has something in mind to do together. Depending on what you are to each other, the hour and where you are, that is a drink or a meal at the inn nearby, the market, a walk or a hunt. They ask in their own words, and you answer with your own lines. Say yes and they come along. After a while together they keep a memory of it, say goodbye and walk home. Nothing is offered at night, a mere acquaintance invites you only if you asked them to visit, and only some visits come with an invitation.
+- **Your invitations come true.** When you tell someone "visit me at Breezehome some time" or "see you around", the mod notices, as part of the reading of how people stand with you it already does (no extra model call). Some days later, now and then, they take you up on it: at your door while you are at home, or where you are. At most one such visit every four days. Someone from another hold comes only if they are close to you.
+- **Followers you gave a home live their own lives from it.** A follower SeverActions gave a home now spends some days at the market in a town of that hold, sometimes with another old companion, goes hunting or adventuring, and now and then works a few days, always coming home afterwards. They still miss you and come looking for you, and they can have a part in a story. A new setting, "Followers with a home stay there" (off by default), keeps them at home instead.
+- **A hunt's dead are real people.** A story may make someone of the town the one found dead. That person leaves the world when the one who asks sets out, and their real body is found outside the place. It is never anyone essential or protected, a child, a follower, anyone close to you, anyone a quest needs, and never the court, a merchant, an innkeeper or a bard. If the story is dropped before anyone heard of it, they come back alive. A new setting, "Stories may kill real people" (on by default), turns this off. With it off, and for strangers, the body matches the sex the story gave them and carries a name no living person has. Reported by DizzyDedman (the body was always a man's, once named after someone alive in Solitude).
+- **"Your People" on the dashboard shows where each former follower most likely is right now**: at the market in a town, out at a cave, at home.
+- **A search by name and pages of twenty** on the dashboard's "Your People" and "How people stand with you".
+- **Someone who came from elsewhere to find you asks after you in town.** You may see them do it, or hear of it later as talk.
+
+**Fixed**
+
+- **The Director works on people from light plugins.** Director actions on someone from a light (ESL) plugin, or from a plugin at load index 80 or above, failed with "Invalid or dead NPC". Reported by Andy_A.
+- **The Director picks the game's own person when two placed people share a name**, not whichever the mod found last. Reported by Leytra.
+- **The Director's "isn't loaded" message no longer says "they only exist near their home"**, which was wrong for people the game shows under another name. Reported by Leytra.
+- **A story no longer stands still on someone of the court.** A story could have a jarl's spouse, steward, court wizard or housecarl shadow you or come to you, and they never would: the step waited for ever. New stories don't do that, and in a story already in your save such a step now points you to them where they are. Reported by whyregister.
+- **The one who asks for help says how they know you.** Someone coming up to you with their trouble was always described as not knowing you, friends too. Reported by whyregister and deadohiosky.
+- **People a quest is moving right now are left alone.** Delphine, walking to Kynesgrove for "A Blade in the Dark", could be sent there a second time by an IntelEngine task. Now anyone a quest of your journal is moving at that moment gets no task, no Director order and no part in a story, and nobody can fetch them or escort them away.
+- **A deposed jarl no longer counts as a jarl.** Being a jarl now goes by the game's jarl faction only. Before, a name starting with "Jarl " also counted, so a jarl the war removed kept the title some mods give. Reported by Solendar.
+- **Models are told who is a man and who is a woman.** Story ties, the story director's list of people, faction leaders for the politics model, and the lines a story's people speak from now say each named person's sex, so a model no longer guesses it. Reported by DizzyDedman and others.
+- **SkyrimNet Relationships is found when installed as an .esl.** Reported by deadohiosky.
+
 ## 4.1.1 — 2026-12-07
 
 Fixes from reports since 4.1.0, and from the GitHub issues. Install it over 4.1.0 (or any 4.1 build); settings and saves carry over.
