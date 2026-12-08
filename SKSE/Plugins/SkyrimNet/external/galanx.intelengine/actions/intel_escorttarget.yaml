@@ -1,0 +1,94 @@
+version: 2
+name: Intel_EscortTarget
+label: escort someone somewhere
+summary: "Walk another named person to a place yourself, staying with them the whole way."
+description: >
+  Set off now to walk WITH another person to a place, accompanying them the whole way: {{ player.name }} asked
+  you to take, walk or escort that person somewhere ("take Alvor home", "walk Ysolda to the inn", "escort her to
+  safety").
+
+  Do NOT use this when:
+  - the one to be taken is {{ player.name }} or yourself: going somewhere yourself, or leading
+    {{ player.name }}, is going to a place;
+  - the person is to be brought HERE (that is fetching a person);
+  - they are only to be told to come (that is delivering a message).
+category: movement
+risk: medium
+group: intel_task
+exclusive: true
+
+questEditorId: IntelEngine
+scriptName: IntelEngine_NPCTasks
+executionFunctionName: EscortTarget
+
+enabled: true
+defaultPriority: 6
+availableForVirtualNpc: false
+useConfirmationWindow: false
+tags: []
+
+parameterMapping:
+  - type: speaker
+    name: akAgent
+    description: You (the NPC doing the escorting)
+  - type: dynamic
+    name: targetName
+    slot: escorted
+    kind: text
+    description: >
+      The person you take there: a named person or a hold guard ("Nazeem", "Adrianne Avenicci", "Whiterun Guard"),
+      never {{ player.name }}. The name exactly as it stands in the game and the conversation, in the game's
+      language and in its plain form: no case ending, no article, never translated. Never a made-up role
+      ("Soldier", "Courier", "Traveler"): if no named person is meant, leave it unstated.
+  - type: dynamic
+    name: destination
+    slot: destination
+    kind: text
+    optional: true
+    default: "home"
+    description: >
+      Where you take them: "home" (in English) to take them home; otherwise a named place exactly as it stands in
+      the game and the conversation, in the game's language, never translated. Never a hold or a vague "the city".
+  - type: dynamic
+    name: shouldWait
+    slot: waits_there
+    kind: number
+    min: 0
+    max: 1
+    optional: true
+    default: 0
+    buckets:
+      - key: waits
+        min: 1
+        max: 1
+        representative: 1
+        criterion: "{{ player.name }} asked for it, or they are taken there to meet {{ player.name }}: they wait there."
+      - key: stays
+        min: 0
+        max: 0
+        representative: 0
+        criterion: "Taken home or out of danger: they stay there and go back to their own life."
+    description: "1 if the one you take should wait there for {{ player.name }}, 0 if they just stay there."
+  - type: static
+    value: "SkyrimNet dialogue action"
+    name: taskOrigin
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_not_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

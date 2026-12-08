@@ -15,6 +15,7 @@ New features and fixes from reports since 4.1.1. Install it over 4.1.1; settings
 - **"Your People" on the dashboard shows where each former follower most likely is right now**: at the market in a town, out at a cave, at home.
 - **A search by name and pages of twenty** on the dashboard's "Your People" and "How people stand with you".
 - **Someone who came from elsewhere to find you asks after you in town.** You may see them do it, or hear of it later as talk.
+- **Ready for SkyrimNet's Actions V2.** Every IntelEngine action also comes in SkyrimNet's new action format, which SkyrimNet has announced but not released yet. When your SkyrimNet supports it, IntelEngine offers its new actions; on SkyrimNet 1.4.2 and older, the actions work exactly as before. To choose yourself, set `ActionFormat` in `IntelEngine.ini` under `[General]`: `auto` (the default), `1` (the older format) or `2` (the new one). On SkyrimNet's new format, your per-action settings for IntelEngine's actions start fresh, as they are new actions there.
 
 **Fixed**
 

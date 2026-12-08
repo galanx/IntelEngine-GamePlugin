@@ -1,0 +1,136 @@
+version: 2
+name: Intel_GoToLocation
+label: go to a place
+summary: "Leave now and travel to a named place or room, alone or with others told to come along."
+description: >
+  Leave where you are right now and travel to a specific place: {{ player.name }} told or asked you to go there
+  ("go to", "head to", "wait for me at", "go home", "go outside", "go upstairs"), or you decided to set off
+  there yourself in this very line.
+
+  Do NOT use this when:
+  - a place is only mentioned or talked about, with no setting off now;
+  - you mean to go LATER (that is planning a meeting for later);
+  - the destination is a PERSON (fetching a person or delivering a message is for that);
+  - it is your daily routine (work, meals, sleep): the game handles that;
+  - you are already there;
+  - you are fetching, escorting or searching for someone right now: finish or stop that first.
+
+  Going together: when several of you are told to go somewhere ("Lydia, Uthgerd, wait for me at the
+  Bannered Mare"), one of you sets off with this and names the others as companions, so you travel as a group.
+category: movement
+risk: medium
+group: intel_task
+exclusive: true
+
+questEditorId: IntelEngine
+scriptName: IntelEngine_Travel
+executionFunctionName: GoToLocation
+
+enabled: true
+defaultPriority: 5
+availableForVirtualNpc: false
+useConfirmationWindow: false
+tags: []
+
+parameterMapping:
+  - type: speaker
+    name: akNPC
+    description: You (the NPC traveling)
+  - type: dynamic
+    name: destination
+    slot: destination
+    kind: text
+    description: >
+      Where you are going. Either a word for a place nearby, in English whatever language is spoken: "home",
+      "<Name>'s house", "outside", "inside", "the kitchen", "the bedroom", "the cellar", "upstairs" or
+      "downstairs" (the last two only when that very word was said; to go to bed or to your room it is "the
+      bedroom"). Or a real place of Skyrim, copied exactly as it stands in the game and the conversation, in the
+      game's language, never translated. Named places nearby (rooms and spots people have named):
+      {% for place in get_place_names("nearby") %}{{ place }}; {% endfor %}
+      Never a person's name alone, never a made-up place, never a vague spot ("behind the house", "over there").
+  - type: dynamic
+    name: speed
+    slot: pace
+    kind: number
+    min: 0
+    max: 2
+    optional: true
+    default: 0
+    buckets:
+      - key: walk
+        min: 0
+        max: 0
+        representative: 0
+        criterion: "No hurry: a stroll, a casual errand."
+      - key: jog
+        min: 1
+        max: 1
+        representative: 1
+        criterion: "A normal brisk pace: going there soon."
+      - key: run
+        min: 2
+        max: 2
+        representative: 2
+        criterion: "Urgent: hurry, run, right away."
+    description: "How fast you go: 0 walk, 1 jog, 2 run."
+  - type: dynamic
+    name: waitForPlayer
+    slot: told_to_go
+    kind: number
+    min: 0
+    max: 1
+    optional: true
+    default: 1
+    buckets:
+      - key: asked
+        min: 1
+        max: 1
+        representative: 1
+        criterion: "{{ player.name }} asked or told you to go there."
+      - key: own_idea
+        min: 0
+        max: 0
+        representative: 0
+        criterion: "You decided to go there yourself."
+    description: "1 if {{ player.name }} asked or told you to go there, 0 if it was your own idea."
+  - type: static
+    value: false
+    name: isScheduled
+  - type: static
+    value: "SkyrimNet dialogue action"
+    name: taskOrigin
+  - type: dynamic
+    name: companions
+    slot: companions
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      Others here with you who were told to go there too, by name and separated by commas ("Uthgerd the
+      Unbroken, Lydia"): they come along at your pace and you arrive together. "none" when you go alone; write
+      "none" in English whatever language is spoken. Each name exactly as it stands in the game and the
+      conversation, in the game's language and in its plain form: no case ending, no article, never translated.
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_not_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: get_intelengine_in_venture
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true

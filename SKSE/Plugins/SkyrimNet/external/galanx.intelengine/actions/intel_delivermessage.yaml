@@ -1,0 +1,91 @@
+version: 2
+name: Intel_DeliverMessage
+label: deliver a message
+summary: "Set off now to find someone {{ player.name }} named and tell them what {{ player.name }} asked you to relay."
+description: >
+  Leave where you are, go and find a specific person, and tell them something: only because {{ player.name }}
+  has just asked you to ("go tell Alvor the shipment arrived", "warn Adrianne about the bandits", "let Nazeem
+  know I'm looking for him"), and you agree to go now.
+
+  Do NOT use this when:
+  - it would be your own idea: you think someone should know, the talk is about another person, you want to
+    share news or gossip, or {{ player.name }} merely names someone without asking you to go to them;
+  - the one to be told is {{ player.name }}: say it to them yourself;
+  - you agree to do it later, at a set time (that is a delivery planned for later).
+category: movement
+risk: medium
+group: intel_task
+exclusive: true
+
+questEditorId: IntelEngine
+scriptName: IntelEngine_NPCTasks
+executionFunctionName: DeliverMessage
+
+enabled: true
+defaultPriority: 5
+availableForVirtualNpc: false
+useConfirmationWindow: false
+tags: []
+
+parameterMapping:
+  - type: speaker
+    name: akAgent
+    description: You (the messenger)
+  - type: dynamic
+    name: targetName
+    slot: recipient
+    kind: text
+    description: >
+      Who gets the message: a named person or a hold guard ("Jarl Balgruuf", "Nazeem", "Adrianne Avenicci",
+      "Whiterun Guard"), never {{ player.name }}. The name exactly as it stands in the game and the conversation,
+      in the game's language and in its plain form: no case ending, no article, never translated. Never a made-up
+      role ("Courier", "Imperial Soldier", "Stranger"): if no named person or guard is meant, leave it unstated.
+  - type: dynamic
+    name: msgContent
+    slot: message
+    kind: text
+    description: >
+      The words {{ player.name }} asked you to relay, as a concrete statement. Place names in it exactly as they
+      stand in the game and the conversation, in the game's language, never translated.
+  - type: dynamic
+    name: meetLocation
+    slot: meeting_place
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      Only when the message asks them to meet somewhere: that place, exactly as it stands in the game and the
+      conversation, in the game's language, never translated. Otherwise "none" (in English).
+  - type: dynamic
+    name: meetTime
+    slot: meeting_time
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      Only when the message names a time to meet, in English whatever language is spoken: "today 18:00",
+      "tomorrow 08:00", "in 2 hours", "in 3 days 12:00", or a part of the day ("at dawn", "tonight", "tomorrow
+      morning"). Otherwise "none" (in English).
+  - type: static
+    value: "SkyrimNet dialogue action"
+    name: taskOrigin
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_not_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

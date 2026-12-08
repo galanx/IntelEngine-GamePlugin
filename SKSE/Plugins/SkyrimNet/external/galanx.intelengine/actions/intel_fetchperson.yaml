@@ -1,0 +1,75 @@
+version: 2
+name: Intel_FetchPerson
+label: fetch a person
+summary: "Set off now to find someone {{ player.name }} named and bring them back here."
+description: >
+  Leave where you are, find a specific person and bring them back to {{ player.name }}: only because
+  {{ player.name }} has just asked you to ("go get Ysolda", "bring Nazeem here", "fetch Alvor for me", "go find
+  the guard and bring him"), and you agree to go now.
+
+  Do NOT use this when:
+  - it would be your own idea: you think someone should come here, you want to introduce someone, or the talk
+    merely turns to another person;
+  - the one to bring is {{ player.name }}, who is standing right here;
+  - {{ player.name }} wants to go to that person with you (that is leading the way to someone);
+  - you agree to bring them later, at a set time (that is a fetch planned for later).
+category: movement
+risk: medium
+group: intel_task
+exclusive: true
+
+questEditorId: IntelEngine
+scriptName: IntelEngine_NPCTasks
+executionFunctionName: FetchNPC
+
+enabled: true
+defaultPriority: 4
+availableForVirtualNpc: false
+useConfirmationWindow: false
+tags: []
+
+parameterMapping:
+  - type: speaker
+    name: akAgent
+    description: You (the NPC doing the fetching)
+  - type: dynamic
+    name: targetName
+    slot: fetched
+    kind: text
+    description: >
+      The person to bring back: a named person or a hold guard ("Ysolda", "Nazeem", "Whiterun Guard"), never
+      {{ player.name }}. The name exactly as it stands in the game and the conversation, in the game's language
+      and in its plain form: no case ending, no article, never translated. Never a made-up role ("Soldier",
+      "Courier", "Traveler"): if no named person is meant, leave it unstated.
+  - type: dynamic
+    name: failReason
+    slot: refusal
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      "none" (in English) when they would come willingly. Only if the person would refuse to come: why, in a few
+      words.
+  - type: static
+    value: "SkyrimNet dialogue action"
+    name: taskOrigin
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_not_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true
