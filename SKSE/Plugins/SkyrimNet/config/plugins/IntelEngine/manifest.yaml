@@ -290,6 +290,20 @@ schema:
       defaultValue: true
       category: "Living world"
 
+    - name: "Followers with a home stay there"
+      path: "living_world.homed_followers_stay"
+      type: "bool"
+      description: "Off: a follower you gave a home lives from it while you are away: a day in town or at the market, a hunt, now and then an adventure with old companions, and always back home after. On: they keep to their home. Either way they can miss you, come looking for you and have a part in stories."
+      defaultValue: false
+      category: "Living world"
+
+    - name: "Stories may kill real people"
+      path: "living_world.real_deaths"
+      type: "bool"
+      description: "On: when someone of the town is found dead in a story, that person really dies, so you never meet them alive afterwards. Never anyone essential or protected, a child, a follower or anyone close to you, someone a quest needs, or anyone the town cannot do without (the court, a merchant, an innkeeper, a bard). Off: the dead of a story are strangers with names nobody in Skyrim bears."
+      defaultValue: true
+      category: "Living world"
+
     - name: "Stories that come with your titles"
       path: "living_world.title_stories"
       type: "bool"
