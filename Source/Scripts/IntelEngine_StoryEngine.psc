@@ -2511,8 +2511,7 @@ Function OnDungeonMasterResponse(String response, Int success)
             seekFact = "set out to find " + Game.GetPlayer().GetDisplayName() + " -- " + narration
         EndIf
         Core.InjectFact(npc, seekFact)
-        ActiveStoryType = storyType
-        DispatchToTarget(npc, Game.GetPlayer(), narration, "story")
+        SendSeeker(npc, narration)
 
     ElseIf storyType == "message"
         HandleMessageDispatch(npc, narration, response)
@@ -3572,6 +3571,11 @@ Function CheckStoryNPCArrival()
 
     ; === Nobody walks into the player's home unasked ===
     If arrivalTarget == player && HeldAtPlayersDoor(storyNPC, player, claimedGeneration, storyType)
+        return
+    EndIf
+
+    ; === Someone come from elsewhere asks after the player first ===
+    If arrivalTarget == player && HeldBySearch(storyNPC, player, claimedGeneration, storyType)
         return
     EndIf
 
@@ -7044,6 +7048,7 @@ Function CleanupStoryDispatch()
 
     If ActiveStoryNPC != None
         EndAmbushState(ActiveStoryNPC)
+        ClearSearch(ActiveStoryNPC)
         ; Restore original aggression if it was lowered for courier approach
         Float origAggr = StorageUtil.GetFloatValue(ActiveStoryNPC, "Intel_OrigAggression", -1.0)
         If origAggr >= 0.0
@@ -7147,6 +7152,214 @@ Bool Function LetsItBe(Actor npc)
     EndIf
     DeferStory(npc, DispatchGeneration, ActiveStoryType)
     Return true
+EndFunction
+
+; -------------------------------------------------------------------------------------- asking after the player (4.1)
+; Someone the director sends to the player from elsewhere cannot know where the player is (Search.h). Once they are in
+; the player's town and in the loaded world, they go up to one of its people and ask, out loud when the player is in
+; hearing (seen from afar otherwise), and then go on to the player. Whoever catches sight of the player before asking
+; anyone goes to them at once. Intel_SearchPhase on the visitor: 1 on the way into town, 2 on the way to the one they
+; ask, 3 asking; gone when the search is over.
+
+Float Property SEARCH_IN_TOWN = 6000.0 AutoReadOnly     ; this near the player and loaded: in town, they start asking
+Float Property SEARCH_SIGHT = 2500.0 AutoReadOnly       ; this near, the player in their line of sight: they have seen them
+Float Property SEARCH_BESIDE = 220.0 AutoReadOnly       ; this near the one they ask: they ask
+Float Property SEARCH_STALL = 15.0 AutoReadOnly         ; on the way to the one they ask: standing still this long, they give up
+Float Property SEARCH_MOVED = 100.0 AutoReadOnly        ; (moving this far counts as walking: the way may lead away first)
+Float Property SEARCH_WALK_MAX = 150.0 AutoReadOnly     ; ... and the way takes this long at most (no pace is guessed: the way
+                                                         ; through a town winds; Sven made 1500 units of straight line in 45 s)
+Float Property SEARCH_TALK_MIN = 6.0 AutoReadOnly       ; the asking takes at least this long (two lines) ...
+Float Property SEARCH_TALK_MAX = 30.0 AutoReadOnly      ; ... and at most this
+Float SearchSince = 0.0                                  ; real seconds: since when the current phase runs
+Float SearchAtX = 0.0                                    ; where they last stood still ...
+Float SearchAtY = 0.0
+Float SearchMovedAt = 0.0                                ; ... and when they last moved from there (real seconds)
+
+Bool Function HeldBySearch(Actor npc, Actor player, Int claimedGeneration, String storyType)
+    {True while this visitor asks after the player instead of going to them (on the way to the one they ask, or
+    asking). Asked at every look of the arrival monitor, after the player's door.}
+    Int phase = StorageUtil.GetIntValue(npc, "Intel_SearchPhase", 0)
+    If phase <= 0
+        Return false
+    EndIf
+    If storyType != "seek_player" || !StillOwns(npc, claimedGeneration, storyType)
+        ClearSearch(npc)
+        Return false
+    EndIf
+    ; Still on the way into town: the journey goes on as any visitor's (set down out of sight when far). In town
+    ; means in the player's own world, not merely loaded: the game keeps the people of a place the player has just
+    ; left in memory, and a distance across two worlds means nothing (Sven, still in Riverwood, "2777 units" from a
+    ; trader in Whiterun's market, set out for her and only went further off, 2026-12-06).
+    If phase == 1 && (!npc.Is3DLoaded() || IntelEngine.ArcReachOf(npc) > 0 || npc.GetDistance(player) > SEARCH_IN_TOWN)
+        Return false
+    EndIf
+    Actor asked = IntelEngine_Speech.SearchLocal(npc)
+    If asked == None || asked.IsDead() || !asked.Is3DLoaded() || asked.IsInCombat() || IntelEngine.ArcReachOf(asked) > 0
+        Core.DebugMsg("Search: " + npc.GetDisplayName() + " has nobody to ask any more: on to the player")
+        EndSearch(npc, false)
+        Return false
+    EndIf
+    Bool sees = npc.Is3DLoaded() && npc.GetDistance(player) < SEARCH_SIGHT && npc.HasLOS(player)
+    If sees && phase < 3
+        Core.DebugMsg("Search: " + npc.GetDisplayName() + " catches sight of the player before asking anyone")
+        EndSearch(npc, true)
+        Return false
+    EndIf
+    Float now = Utility.GetCurrentRealTime()
+    If now < SearchSince
+        SearchSince = now   ; the game was restarted meanwhile
+    EndIf
+    If phase == 1
+        ; In town: whoever fitting they come across first is asked, not someone across the town (Search::PickNear).
+        Actor met = IntelEngine_Speech.SearchMeet(npc)
+        If met != None
+            asked = met
+        EndIf
+        AimTravelAt(npc, asked)
+        StorageUtil.SetIntValue(npc, "Intel_SearchPhase", 2)
+        SearchSince = now
+        SearchAtX = npc.GetPositionX()
+        SearchAtY = npc.GetPositionY()
+        SearchMovedAt = now
+        Core.DebugMsg("Search: " + npc.GetDisplayName() + " is in town and goes up to " + asked.GetDisplayName() + " to ask after the player (" + (npc.GetDistance(asked) as Int) + " units)")
+        Return true
+    EndIf
+    If phase == 2
+        Float apart = npc.GetDistance(asked)
+        Float dx = npc.GetPositionX() - SearchAtX
+        Float dy = npc.GetPositionY() - SearchAtY
+        If dx * dx + dy * dy > SEARCH_MOVED * SEARCH_MOVED
+            SearchAtX = npc.GetPositionX()
+            SearchAtY = npc.GetPositionY()
+            SearchMovedAt = now
+        ElseIf now < SearchMovedAt
+            SearchMovedAt = now   ; the game was restarted meanwhile
+        EndIf
+        If apart > SEARCH_BESIDE && now - SearchMovedAt < SEARCH_STALL && now - SearchSince < SEARCH_WALK_MAX
+            Float lastTrace = StorageUtil.GetFloatValue(npc, "Intel_SearchTraceAt", -10.0)
+            If now < lastTrace || now - lastTrace >= 5.0
+                StorageUtil.SetFloatValue(npc, "Intel_SearchTraceAt", now)
+                Core.DebugMsg("[diag:search] " + npc.GetDisplayName() + " " + (apart as Int) + " units from " + asked.GetDisplayName() + " (who is " + (asked.GetDistance(player) as Int) + " from the player), " + ((now - SearchSince) as Int) + " s on the way, package " + npc.GetCurrentPackage() + ", target " + npc.GetLinkedRef(Core.IntelEngine_TravelTarget))
+            EndIf
+            Return true
+        EndIf
+        If npc.GetDistance(asked) > SEARCH_BESIDE * 2.0
+            ; The time is up and they never reached them: no asking is told that did not happen. On to the player.
+            Core.DebugMsg("Search: " + npc.GetDisplayName() + " did not reach " + asked.GetDisplayName() + " in time (" + (npc.GetDistance(asked) as Int) + " units short): on to the player without asking")
+            EndSearch(npc, false)
+            Return false
+        EndIf
+        Bool heard = npc.GetDistance(asked) <= SEARCH_BESIDE * 2.0 && InNarrationRange(npc)
+        String narration = IntelEngine_Speech.SearchAsk(npc, heard)
+        If heard && narration != ""
+            HoldAfterScene(asked, npc)
+            Core.SendTaskNarration(npc, narration, asked)
+            IntelEngine_Speech.NoteLineAsked(npc)
+        EndIf
+        StorageUtil.SetIntValue(npc, "Intel_SearchPhase", 3)
+        SearchSince = now
+        Return true
+    EndIf
+    ; Asking: the two have their say (a line on its way or being said holds it), then on to the player.
+    Float waited = now - SearchSince
+    Bool speaking = IntelEngine.IsNPCSpeechPending(npc) || IntelEngine.IsNPCSpeechPending(asked) || IntelEngine_Speech.LineOwedSeconds(npc) >= 0.0
+    If waited < SEARCH_TALK_MIN || (speaking && waited < SEARCH_TALK_MAX)
+        Return true
+    EndIf
+    EndSearch(npc, sees)
+    Return false
+EndFunction
+
+Function SendSeeker(Actor npc, String narration)
+    {A director's visitor sets out to find the player (seek_player). 4.1: someone come from elsewhere does not know
+    where the player is, and may ask after them first (Search.h): in the player's town before coming to them
+    (HeldBySearch), or, the player out of every town, in the largest town of the player's hold, and nobody comes now.}
+    Int searchWay = IntelEngine_Speech.SearchPlan(npc)
+    If searchWay == 2
+        ; Both remember it and the town talks of it. (SkyrimNet's record of what the one asked knows of the player
+        ; comes back in the meantime.)
+        Utility.Wait(2.0)
+        IntelEngine_Speech.SearchAsk(npc, false)
+        String searchedFact = IntelEngine_Speech.SearchFact(npc, false)
+        If searchedFact != ""
+            Core.InjectFact(npc, searchedFact)
+        EndIf
+        Core.DebugMsg("Story DM [seek_player]: " + npc.GetDisplayName() + " looked for the player in a town of the hold; nobody comes now")
+        Return
+    EndIf
+    If searchWay == 1
+        StorageUtil.SetIntValue(npc, "Intel_SearchPhase", 1)   ; asks in the player's town first (HeldBySearch)
+    EndIf
+    ActiveStoryType = "seek_player"
+    If !DispatchToTarget(npc, Game.GetPlayer(), narration, "story")
+        ClearSearch(npc)
+    EndIf
+EndFunction
+
+Bool Function DebugSeek(Actor npc, Int plan)
+    {Test hook: this person sets out to find the player as a director's visitor would (seek_player), with the search
+    plan given (0 straight, 1 asks in the player's town, 2 asks in the hold's town; -1 the dice). Search.h.}
+    If npc == None || IsActive || ArrivalHandling
+        Return false
+    EndIf
+    IntelEngine_Speech.SearchDebug(plan)
+    String playerName = Game.GetPlayer().GetDisplayName()
+    String narration = npc.GetDisplayName() + " has been looking for " + playerName + " and wants to see how they are"
+    Core.InjectFact(npc, "set out to find " + playerName + " -- " + narration)
+    IntelEngine.LivingWorldMomentDispatched(npc, "seek_player")
+    SendSeeker(npc, narration)
+    Return true
+EndFunction
+
+Int Function DebugSearch(Int plan)
+    {Test hook: the next visit of the director from elsewhere takes this plan (0 straight, 1 asks in the player's town,
+    2 asks in the hold's town while the player is out of every town; -1 the dice again). Search.h.}
+    Return IntelEngine_Speech.SearchDebug(plan)
+EndFunction
+
+Function AimTravelAt(Actor npc, ObjectReference dest)
+    {Their way leads to someone else for a while (the one they ask). A new target alone does not make the game plan a
+    new way: the package keeps the path it has (Sven and Gerdur, sent to a trader, walked on towards the player and
+    ended further from her than they began, 2026-12-06). So the travel package is put on afresh, as
+    ReapplyTravelPackage does, at a walk. Put back at once, the same package went on along its old way (Hod, sent to
+    Adrianne, kept walking to the player with the package and the target both right, 2026-12-06): it comes off, the
+    game is let take that in, and only then does it go on again.}
+    Core.RemoveIntelPackages(npc, false)
+    npc.EvaluatePackage()
+    Utility.Wait(0.3)
+    PO3_SKSEFunctions.SetLinkedRef(npc, dest, Core.IntelEngine_TravelTarget)
+    ActorUtil.AddPackageOverride(npc, Core.TravelPackage_Walk, Core.PRIORITY_TRAVEL, 1)
+    Utility.Wait(0.1)
+    npc.EvaluatePackage()
+EndFunction
+
+Function EndSearch(Actor npc, Bool sawPlayer)
+    {The search is over: what they did is theirs to know, and their way leads to the player again, measured from here.}
+    StorageUtil.UnsetIntValue(npc, "Intel_SearchPhase")
+    String fact = IntelEngine_Speech.SearchFact(npc, sawPlayer)
+    If fact != ""
+        Core.InjectFact(npc, fact)
+    EndIf
+    StorageUtil.UnsetFloatValue(npc, "Intel_WalkStartDist")
+    StorageUtil.UnsetFloatValue(npc, "Intel_TaskStartTime")
+    ; The last stretch to the player begins here: its clock (set when they were brought into town unseen) starts again,
+    ; or it runs out on the way from the one they asked and has them set down closer (Hod, 2026-12-06).
+    If LastStretchSince >= 0.0
+        LastStretchSince = 0.0
+    EndIf
+    ; Off first and taken in, or the package goes on towards the one they asked (AimTravelAt).
+    Core.RemoveIntelPackages(npc, false)
+    npc.EvaluatePackage()
+    Utility.Wait(0.3)
+    ReapplyTravelPackage(npc)
+EndFunction
+
+Function ClearSearch(Actor npc)
+    {A visit that ends some other way (put off, given up, refused) ends its search with it.}
+    If npc != None && StorageUtil.GetIntValue(npc, "Intel_SearchPhase", 0) > 0
+        StorageUtil.UnsetIntValue(npc, "Intel_SearchPhase")
+        IntelEngine_Speech.SearchFact(npc, false)
+    EndIf
 EndFunction
 
 ; ---------------------------------------------------------------------------------------------- at the player's door

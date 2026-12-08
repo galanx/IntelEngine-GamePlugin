@@ -37,3 +37,19 @@ Function SceneAnswer(String what) Global Native
 ; low weight; no model is asked): the same two once a game day, one person twice, thirty a day in all. An empty text
 ; keeps nothing for that side; never with the player or the dead.
 Function RememberBetween(Actor akA, Actor akB, String textA, String textB, Bool abRumor) Global Native
+
+; Not about a line either. Someone the story director sends to the player from elsewhere does not know where the player
+; is, and may ask after them first (Search.h, SearchBridge.cpp). SearchPlan decides when they set out: 0 they come
+; straight, 1 they ask one of the people of the player's town first (SearchLocal), 2 the player is out of every town:
+; they ask in the largest town of the player's hold and nobody comes now. SearchAsk is the asking itself: what the one
+; asked truthfully says, both remember it, the town talks of it; it returns the narration that has them say it when
+; the player is in hearing. SearchFact ends the search and gives the searcher's own fact. SearchDebug is a test hook:
+; the next visit from elsewhere takes this plan (-1: the dice again).
+Int Function SearchPlan(Actor akSearcher) Global Native
+Actor Function SearchLocal(Actor akSearcher) Global Native
+; In town now: the one they ask becomes the first fitting person they come across (the one chosen when they set out
+; when nobody fits), and is returned.
+Actor Function SearchMeet(Actor akSearcher) Global Native
+String Function SearchAsk(Actor akSearcher, Bool abHeard) Global Native
+String Function SearchFact(Actor akSearcher, Bool abSawPlayer) Global Native
+Int Function SearchDebug(Int aiPlan) Global Native
