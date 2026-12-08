@@ -42,9 +42,9 @@ I am currently **{% if taskType == "story" and arrivedPurpose != "" %}speaking w
 {% elif busyReason != "" %}
 ### Current Task
 {% if first_person %}
-I am currently **{{ busyReason }}**. To stop this task, use the **CancelCurrentTask** action. To change travel speed, use the **ChangeSpeed** action.
+I am currently **{{ busyReason }}**. {% if get_intelengine_actions_v2(actorUUID) != "" %}To stop this task: **stop current task**. To change travel speed: **change travel pace**.{% else %}To stop this task, use the **CancelCurrentTask** action. To change travel speed, use the **ChangeSpeed** action.{% endif %}
 {% else %}
-{{ decnpc(actorUUID).name }} is {{ busyReason }}. To stop: **CancelCurrentTask**. To change speed: **ChangeSpeed**.
+{{ decnpc(actorUUID).name }} is {{ busyReason }}. {% if get_intelengine_actions_v2(actorUUID) != "" %}To stop: **stop current task**. To change speed: **change travel pace**.{% else %}To stop: **CancelCurrentTask**. To change speed: **ChangeSpeed**.{% endif %}
 {% endif %}
 {% endif %}
 
