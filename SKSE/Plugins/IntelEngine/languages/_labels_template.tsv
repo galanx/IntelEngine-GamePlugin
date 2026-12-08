@@ -130,6 +130,7 @@ label	Give the {1} back to {2}?	Give the {1} back to {2}?
 label	I'll come along	I'll come along
 label	Not this time	Not this time
 label	Your share of the spoils: {1} gold.	Your share of the spoils: {1} gold.
+label	{1} asks you {2}.	{1} asks you {2}.
 label	All scheduled tasks cancelled	All scheduled tasks cancelled
 label	at {1}	at {1}
 label	in {1} days at {2}	in {1} days at {2}

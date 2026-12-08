@@ -10,6 +10,7 @@ Int Property SLOTS = 6 AutoReadOnly
 Int Property TPL_KEEPSAKE = 1 AutoReadOnly
 Int Property TPL_BOUNTY = 2 AutoReadOnly
 Int Property TPL_VENTURE = 3 AutoReadOnly
+Int Property OUTING_ID = -7 AutoReadOnly   ; an outing's follower mark (Intel_VentureFollower): no quest of the book
 Int Property TRUTH_THIEF_DEAD = 2 AutoReadOnly
 Int Property PHASE_PLANNED = 0 AutoReadOnly
 Int Property ENDING_DONE = 10 AutoReadOnly
@@ -112,6 +113,7 @@ Function Begin()
     RegisterForModEvent("IntelEngine_QuestOffer", "OnQuestOffer")
     RegisterForModEvent("IntelEngine_QuestGiverArrived", "OnGiverArrived")
     RegisterForModEvent("IntelEngine_QuestCompanionSpeaks", "OnCompanionSpeaks")
+    RegisterForModEvent("IntelEngine_OutingOffer", "OnOutingOffer")
     RegisterForSingleUpdate(WATCH_SECONDS)
 EndFunction
 
@@ -1397,6 +1399,7 @@ EndEvent
 Function Watch()
     RecordTrail()
     WatchRoad()
+    WatchOutings()
     ; (A time saved in a longer session lies ahead of this one's clock, which starts over at each launch: tried now.)
     If PendingVenture > 0 && (Utility.GetCurrentRealTime() - PendingTriedAt >= 20.0 || PendingTriedAt > Utility.GetCurrentRealTime())
         PendingTriedAt = Utility.GetCurrentRealTime()
@@ -1538,4 +1541,200 @@ Function Ended(Int id, Int ending, Quest jq)
         stories.ThankWith(IntelEngine.QuestField(id, "reward"), IntelEngine.QuestField(id, "rewardwhat"), giver, "Quests: #" + id)
         stories.LearnFrom(IntelEngine.QuestText(id, "xp"), "Quests: #" + id)
     EndIf
+EndFunction
+
+; ----------------------------------------------------------------------------------------------- something to do together
+
+Int OutingLook = 0
+
+Event OnOutingOffer(Form akWho, String outing)
+    {H3 (2026-12-08): somebody who missed the player, or came on their invitation, asked them to do something together
+    (a drink, a meal, the market, a walk, a hunt). Once their say is over, the player answers in their own words.}
+    Actor npc = akWho as Actor
+    IntelEngine_Core c = Core()
+    If npc == None || c == None || npc.IsDead() || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) != 0
+        Return
+    EndIf
+    String[] parts = StringUtil.Split(outing, "|")
+    If parts.Length < 1 || parts[0] == ""
+        Return
+    EndIf
+    String kind = parts[0]
+    String place = ""
+    Int placeId = 0
+    If parts.Length > 1 && parts[1] != "-"
+        place = parts[1]
+    EndIf
+    If parts.Length > 2
+        placeId = parts[2] as Int
+    EndIf
+    Utility.Wait(2.0)
+    WaitForTheirSay(npc, 30.0)
+    Actor player = Game.GetPlayer()
+    If npc.IsDead() || npc.IsInCombat() || !npc.Is3DLoaded() || npc.GetDistance(player) > 1500.0 || player.IsInCombat()
+        Return
+    EndIf
+    String choice = c.ShowChoice(npc.GetDisplayName(), "Come along", npc.GetDisplayName() + " asks you " + OutingAsk(kind, place) + ".", \
+        "I'll come along", "Not this time")
+    If choice != "I'll come along"
+        c.InjectFact(npc, player.GetDisplayName() + " could not come along this time; another day, perhaps.")
+        c.DebugMsg("Outing: " + npc.GetDisplayName() + "'s " + kind + " was not taken up (" + choice + ")")
+        Return
+    EndIf
+    JoinPlayer(OUTING_ID, npc, c)
+    StorageUtil.SetStringValue(npc, "Intel_OutingKind", kind)
+    StorageUtil.SetStringValue(npc, "Intel_OutingPlaceName", place)
+    StorageUtil.SetIntValue(npc, "Intel_OutingPlace", placeId)
+    StorageUtil.SetFloatValue(npc, "Intel_OutingSince", Utility.GetCurrentGameTime())
+    StorageUtil.SetFloatValue(npc, "Intel_OutingThere", -1.0)
+    StorageUtil.SetIntValue(npc, "Intel_OutingLost", 0)
+    StorageUtil.SetIntValue(npc, "Intel_Outing", 1)
+    StorageUtil.FormListAdd(self, "Intel_Outings", npc, false)
+    c.InjectFact(npc, player.GetDisplayName() + " said yes: the two are going " + OutingGo(kind, place) + " together now.")
+    c.DebugMsg("Outing: " + npc.GetDisplayName() + " and the player set out (" + kind + " " + place + ")")
+EndEvent
+
+String Function OutingAsk(String kind, String place)
+    {The asking, to the player: "to come for a drink with them at the Bannered Mare".}
+    If place == ""
+        place = "the inn"
+    EndIf
+    If kind == "drink"
+        Return "to come for a drink with them at " + place
+    ElseIf kind == "meal"
+        Return "to share a meal with them at " + place
+    ElseIf kind == "market"
+        Return "to go round the market in " + place + " with them"
+    ElseIf kind == "hunt"
+        Return "to go hunting with them"
+    EndIf
+    Return "to take a walk with them"
+EndFunction
+
+String Function OutingGo(String kind, String place)
+    If place == ""
+        place = "the inn"
+    EndIf
+    If kind == "drink"
+        Return "for a drink at " + place
+    ElseIf kind == "meal"
+        Return "to share a meal at " + place
+    ElseIf kind == "market"
+        Return "round the market in " + place
+    ElseIf kind == "hunt"
+        Return "hunting"
+    EndIf
+    Return "for a walk"
+EndFunction
+
+String Function OutingMemory(String kind, String place, String player)
+    {What they remember of it, first person.}
+    If kind == "drink"
+        Return player + " and I had a drink together at " + place + ", and a good long talk."
+    ElseIf kind == "meal"
+        Return player + " and I shared a meal at " + place + "."
+    ElseIf kind == "market"
+        Return player + " and I went round the market in " + place + " together."
+    ElseIf kind == "hunt"
+        Return player + " and I went hunting together."
+    EndIf
+    Return player + " and I took a long walk together."
+EndFunction
+
+Function WatchOutings()
+    {Every twenty seconds: an outing ends once the two have been at its place a while (or, for a walk or a hunt, once
+    the time together is spent), or when it came to nothing (never got there, or they lost each other).}
+    Int i = StorageUtil.FormListCount(self, "Intel_Outings") - 1
+    If i < 0
+        Return
+    EndIf
+    OutingLook += 1
+    If OutingLook < 10
+        Return
+    EndIf
+    OutingLook = 0
+    Actor player = Game.GetPlayer()
+    Float now = Utility.GetCurrentGameTime()
+    While i >= 0
+        Actor npc = StorageUtil.FormListGet(self, "Intel_Outings", i) as Actor
+        If npc == None
+            StorageUtil.FormListRemoveAt(self, "Intel_Outings", i)
+        ElseIf npc.IsDead()
+            ForgetOuting(npc, i)
+        Else
+            String kind = StorageUtil.GetStringValue(npc, "Intel_OutingKind", "walk")
+            Int placeId = StorageUtil.GetIntValue(npc, "Intel_OutingPlace", 0)
+            Float since = StorageUtil.GetFloatValue(npc, "Intel_OutingSince", now)
+            Float there = StorageUtil.GetFloatValue(npc, "Intel_OutingThere", -1.0)
+            Location loc = None
+            If placeId != 0
+                loc = Game.GetFormEx(placeId) as Location
+            EndIf
+            Bool near = npc.Is3DLoaded() && npc.GetDistance(player) < 2500.0
+            Float hours = (now - since) * 24.0
+            Int ended = 0   ; 1 done, 2 came to nothing
+            If loc != None
+                Bool atPlace = player.IsInLocation(loc)
+                If atPlace && near && there < 0.0
+                    there = now
+                    StorageUtil.SetFloatValue(npc, "Intel_OutingThere", now)
+                EndIf
+                If there >= 0.0
+                    Float stayed = (now - there) * 24.0
+                    Float enough = 1.5
+                    If kind == "market"
+                        enough = 1.0
+                    EndIf
+                    If stayed >= enough || (!atPlace && stayed >= 0.3)
+                        ended = 1
+                    EndIf
+                ElseIf hours >= 6.0
+                    ended = 2
+                EndIf
+            ElseIf hours >= 2.0
+                ended = 1
+            EndIf
+            If ended == 0
+                If near
+                    StorageUtil.SetIntValue(npc, "Intel_OutingLost", 0)
+                ElseIf StorageUtil.AdjustIntValue(npc, "Intel_OutingLost", 1) >= 6
+                    ended = 2
+                EndIf
+            EndIf
+            If ended > 0
+                EndOuting(npc, i, ended == 1)
+            EndIf
+        EndIf
+        i -= 1
+    EndWhile
+EndFunction
+
+Function EndOuting(Actor npc, Int i, Bool done)
+    {It is over: what they remember of it, a word of parting where the player can hear it, and they walk home.}
+    IntelEngine_Core c = Core()
+    Actor player = Game.GetPlayer()
+    String kind = StorageUtil.GetStringValue(npc, "Intel_OutingKind", "walk")
+    String place = StorageUtil.GetStringValue(npc, "Intel_OutingPlaceName", "")
+    If done
+        IntelEngine_Speech.RememberOuting(npc, OutingMemory(kind, place, player.GetDisplayName()), place)
+        If c != None && npc.Is3DLoaded() && npc.GetDistance(player) < 1500.0
+            c.SendTaskNarration(npc, "takes their leave of " + player.GetDisplayName() + " warmly now that their time together is over, and heads home.", player)
+        EndIf
+    EndIf
+    If c != None
+        c.DebugMsg("Outing: " + npc.GetDisplayName() + "'s " + kind + " with the player is over (" + done + ")")
+    EndIf
+    ForgetOuting(npc, i)
+    LeavePlayer(OUTING_ID, npc)
+EndFunction
+
+Function ForgetOuting(Actor npc, Int i)
+    StorageUtil.UnsetIntValue(npc, "Intel_Outing")
+    StorageUtil.UnsetStringValue(npc, "Intel_OutingKind")
+    StorageUtil.UnsetStringValue(npc, "Intel_OutingPlaceName")
+    StorageUtil.UnsetIntValue(npc, "Intel_OutingPlace")
+    StorageUtil.UnsetFloatValue(npc, "Intel_OutingSince")
+    StorageUtil.UnsetFloatValue(npc, "Intel_OutingThere")
+    StorageUtil.UnsetIntValue(npc, "Intel_OutingLost")
+    StorageUtil.FormListRemoveAt(self, "Intel_Outings", i)
 EndFunction

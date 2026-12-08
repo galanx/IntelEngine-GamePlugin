@@ -2172,7 +2172,10 @@ Event OnInvitedVisit(String eventName, String strArg, Float numArg, Form sender)
     StorageUtil.UnsetIntValue(who, "Intel_StoryLeaves")
     Core.RememberWhereFrom(who)
     ActiveStoryType = "seek_player"
+    ; On arrival they have something in mind to do together (OnStoryNPCArrived, H3).
+    StorageUtil.SetIntValue(who, "Intel_InvitedVisit", 1)
     If !DispatchToTarget(who, player, narration, "story")
+        StorageUtil.UnsetIntValue(who, "Intel_InvitedVisit")
         Return
     EndIf
     ; Counted as a visit, and the invitation is used up (LivingWorldBridge::OnStoryDispatched).
@@ -4176,6 +4179,18 @@ Function OnStoryNPCArrived()
     Else
         ; seek_player / informant: narrate on arrival (single narration, no early phase)
         ActiveStoryNPC.SetLookAt(Game.GetPlayer())
+        ; H3 (2026-12-08): somebody who missed the player, or came on their invitation, has something in mind to do
+        ; together (a drink, a meal, the market, a walk, a hunt). Never with an offer of work or a story's asking.
+        String outing = ""
+        Bool invited = StorageUtil.GetIntValue(ActiveStoryNPC, "Intel_InvitedVisit", 0) == 1
+        StorageUtil.UnsetIntValue(ActiveStoryNPC, "Intel_InvitedVisit")
+        If ActiveStoryType == "seek_player" && StorageUtil.GetIntValue(ActiveStoryNPC, "Intel_QuestOffer", 0) <= 0 && \
+            StorageUtil.GetIntValue(ActiveStoryNPC, "Intel_ArcOffer", 0) <= 0
+            outing = IntelEngine_Speech.OutingFor(ActiveStoryNPC, invited)
+            If outing != ""
+                ActiveNarration = ActiveNarration + " " + OutingWish(outing)
+            EndIf
+        EndIf
         ; Bio section "Why I came to find <player>" (7200_intel_arrival_purpose); cleared by Core.ReleaseLinger.
         StorageUtil.SetStringValue(ActiveStoryNPC, "Intel_ArrivalPurpose", ActiveNarration)
         If ActiveStoryType != "informant"
@@ -4197,6 +4212,15 @@ Function OnStoryNPCArrived()
             EndIf
         EndIf
         SignalArcAskerArrived(ActiveStoryNPC)
+        If outing != ""
+            ; The quest keeper offers it once their say is over (IntelEngine_Quests.OnOutingOffer).
+            Int offer = ModEvent.Create("IntelEngine_OutingOffer")
+            If offer
+                ModEvent.PushForm(offer, ActiveStoryNPC)
+                ModEvent.PushString(offer, outing)
+                ModEvent.Send(offer)
+            EndIf
+        EndIf
     EndIf
     If ActiveStoryType == "seek_player" || ActiveStoryType == "informant"
         Core.SendStoryEvent("intel_story", ActiveStoryNPC, Game.GetPlayer(), ActiveStoryNPC.GetDisplayName() + " arrived to speak with " + Game.GetPlayer().GetDisplayName())
@@ -8069,4 +8093,35 @@ EndFunction
 
 String Function ExtractJsonField(String json, String fieldName)
     return IntelEngine.StoryResponseGetField(json, fieldName)
+EndFunction
+
+String Function OutingWish(String outing)
+    {What the visitor has in mind to do with the player, for their own prompt (H3): said in their own words.}
+    String[] parts = StringUtil.Split(outing, "|")
+    If parts.Length < 1
+        Return ""
+    EndIf
+    String kind = parts[0]
+    String place = ""
+    If parts.Length > 1 && parts[1] != "-"
+        place = parts[1]
+    EndIf
+    If place == "" && kind == "market"
+        place = "town"
+    ElseIf place == ""
+        place = "the inn"
+    EndIf
+    String p = Game.GetPlayer().GetDisplayName()
+    If kind == "drink"
+        Return "Now that they are with " + p + " again, they would like " + p + " to come for a drink with them at " + place + ", and they ask " + p + " plainly."
+    ElseIf kind == "meal"
+        Return "Now that they are with " + p + " again, they would like " + p + " to share a meal with them at " + place + ", and they ask " + p + " plainly."
+    ElseIf kind == "market"
+        Return "Now that they are with " + p + " again, they would like " + p + " to go round the market in " + place + " with them, and they ask " + p + " plainly."
+    ElseIf kind == "walk"
+        Return "Now that they are with " + p + " again, they would like " + p + " to take a walk with them, and they ask " + p + " plainly."
+    ElseIf kind == "hunt"
+        Return "Now that they are with " + p + " again, they would like " + p + " to go hunting with them in the wilds nearby, and they ask " + p + " plainly."
+    EndIf
+    Return ""
 EndFunction

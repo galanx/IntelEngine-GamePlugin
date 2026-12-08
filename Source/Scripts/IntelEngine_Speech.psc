@@ -53,3 +53,10 @@ Actor Function SearchMeet(Actor akSearcher) Global Native
 String Function SearchAsk(Actor akSearcher, Bool abHeard) Global Native
 String Function SearchFact(Actor akSearcher, Bool abSawPlayer) Global Native
 Int Function SearchDebug(Int aiPlan) Global Native
+
+; H3 (2026-12-08): what somebody who came because they missed the player, or on the player's invitation, would like
+; to do with them: "kind|place|location id" (kind: drink, meal, market, walk, hunt), or "" for nothing.
+String Function OutingFor(Actor akWho, Bool abInvited) Global Native
+
+; A memory of the outing for the one who went along with the player (SkyrimNet), at the place it was.
+Function RememberOuting(Actor akWho, String asText, String asPlace) Global Native
