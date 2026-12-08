@@ -7669,17 +7669,24 @@ Bool Function SaidAhead(Actor npc)
         Return false
     EndIf
     Float age = Utility.GetCurrentRealTime() - WordAheadAt
-    If age < 0.0 || age > 90.0
+    If age < 0.0 || age > 600.0
+        Return false
+    EndIf
+    ; They have spoken since the line was asked for: it was said, however long the way took after it. The 90 seconds
+    ; below used to come first: Lynly, caught in a door loop for four minutes after she had said her line at the
+    ; door, was asked for the same words again when she reached the player, and said them twice (the user,
+    ; 2026-12-07).
+    Float spoke = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+    If spoke >= 0.0 && spoke <= age + 0.5
+        Return true
+    EndIf
+    If age > 90.0
         Return false
     EndIf
     ; (SkyrimNet drops a line that has not had the floor within fifteen seconds; one that got it late is being
     ; written for a few seconds more. Owed for longer than that, it is not coming.)
     Float owed = IntelEngine_Speech.LineOwedSeconds(npc)
-    If (owed >= 0.0 && owed < 20.0) || IntelEngine.IsNPCSpeechPending(npc)
-        Return true
-    EndIf
-    Float spoke = IntelEngine.GetSecondsSinceNPCSpoke(npc)
-    Return spoke >= 0.0 && spoke <= age + 0.5
+    Return (owed >= 0.0 && owed < 20.0) || IntelEngine.IsNPCSpeechPending(npc)
 EndFunction
 
 Bool Function StandAt(Actor npc)

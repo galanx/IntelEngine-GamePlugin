@@ -60,3 +60,7 @@ String Function OutingFor(Actor akWho, Bool abInvited) Global Native
 
 ; A memory of the outing for the one who went along with the player (SkyrimNet), at the place it was.
 Function RememberOuting(Actor akWho, String asText, String asPlace) Global Native
+
+; C8 (2026-12-08): the person a fetch or an escort is for is in a real quest's scene, or a quest of the player's is
+; moving them right now (their current package is its own). IntelEngine's own journal ties do not count.
+Bool Function QuestMovesNow(Actor akWho) Global Native

@@ -602,9 +602,9 @@ Bool Function FetchNPC(Actor akAgent, String targetName, String failReason = "no
         Core.TellFailure(akAgent, akAgent.GetDisplayName() + " was asked to fetch " + targetNPC.GetDisplayName() + ", who cannot leave the carriage.")
         Return false
     EndIf
-    ; Nor somebody a quest of the game holds right now (its scene, its package, an objective of the player's): brought
-    ; away, that quest stalls.
-    If Core.HeldByTheGame(targetNPC)
+    ; Nor somebody a quest of the game is moving right now (its scene, or its own package): brought away, that quest
+    ; stalls. (Someone IntelEngine's journal points at may still be fetched.)
+    If IntelEngine_Speech.QuestMovesNow(targetNPC)
         Core.DebugMsg("FetchNPC: " + targetNPC.GetDisplayName() + " is held by a quest of the game right now - not fetched")
         Core.TellFailure(akAgent, akAgent.GetDisplayName() + " was asked to fetch " + targetNPC.GetDisplayName() + ", who is caught up in something that cannot be left right now.")
         Return false
@@ -1183,7 +1183,7 @@ Bool Function EscortTarget(Actor akAgent, String targetName, String destination 
         Core.TellFailure(akAgent, akAgent.GetDisplayName() + " was asked to escort " + targetNPC.GetDisplayName() + ", who cannot leave the carriage.")
         Return false
     EndIf
-    If Core.HeldByTheGame(targetNPC)
+    If IntelEngine_Speech.QuestMovesNow(targetNPC)
         Core.DebugMsg("EscortTarget: " + targetNPC.GetDisplayName() + " is held by a quest of the game right now - not escorted")
         Core.TellFailure(akAgent, akAgent.GetDisplayName() + " was asked to escort " + targetNPC.GetDisplayName() + ", who is caught up in something that cannot be left right now.")
         Return false
