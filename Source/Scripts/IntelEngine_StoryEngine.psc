@@ -1377,8 +1377,9 @@ Function CompleteNPCSocialOutcome(Actor npc1, Actor npc2, String storyType, Stri
         EndIf
         IntelEngine_Speech.RememberBetween(npc1, npc2, kept1, kept2, false)
     ElseIf storyType == "npc_gossip" && gossipContent != ""
-        Core.InjectGossip(npc1, npc2, gossipContent)
-        SpreadGossipOffScreen(npc1, npc2, gossipContent)
+        If Core.InjectGossip(npc1, npc2, gossipContent)
+            SpreadGossipOffScreen(npc1, npc2, gossipContent)
+        EndIf
     EndIf
 EndFunction
 
@@ -2630,8 +2631,10 @@ Function SpreadGossipOffScreen(Actor originalGossiper, Actor firstRecipient, Str
     Int s = 0
     While s < spreads
         Actor nextRecipient = IntelEngine.GetRelatedCandidate(currentGiver)
-        If nextRecipient != None && StorageUtil.IntListFind(player, trackKey, nextRecipient.GetFormID()) < 0
-            Core.InjectGossip(currentGiver, nextRecipient, gossip)
+        ; Each hop goes into their rumor lists, not into SkyrimNet's memories: four memories of one rumor were written
+        ; within a minute as it ran through the town off screen (C9). One it names is not told, and the chain stops.
+        If nextRecipient != None && StorageUtil.IntListFind(player, trackKey, nextRecipient.GetFormID()) < 0 && \
+                Core.InjectGossip(currentGiver, nextRecipient, gossip, false)
             Debug.Trace("[IntelEngine] StoryEngine [npc_gossip chain]: " + currentGiver.GetDisplayName() + " -> " + nextRecipient.GetDisplayName())
             AddRecentStoryEvent("npc_gossip: " + currentGiver.GetDisplayName() + " told " + nextRecipient.GetDisplayName() + ": " + gossip)
             StorageUtil.IntListAdd(player, trackKey, nextRecipient.GetFormID())

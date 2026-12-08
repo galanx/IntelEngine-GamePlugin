@@ -898,6 +898,10 @@ video {
 .border-gray-500\/60 {
   border-color: rgb(107 114 128 / 0.6);
 }
+.border-gray-600 {
+  --tw-border-opacity: 1;
+  border-color: rgb(75 85 99 / var(--tw-border-opacity, 1));
+}
 .border-orange-500\/60 {
   border-color: rgb(249 115 22 / 0.6);
 }
@@ -1243,6 +1247,9 @@ video {
 .text-sky-300\/80 {
   color: rgb(125 211 252 / 0.8);
 }
+.text-sky-300\/90 {
+  color: rgb(125 211 252 / 0.9);
+}
 .text-sky-400 {
   --tw-text-opacity: 1;
   color: rgb(56 189 248 / var(--tw-text-opacity, 1));
@@ -1276,6 +1283,9 @@ video {
 }
 .opacity-70 {
   opacity: 0.7;
+}
+.opacity-80 {
+  opacity: 0.8;
 }
 .shadow {
   --tw-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);

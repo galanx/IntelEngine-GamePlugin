@@ -64,3 +64,7 @@ Function RememberOuting(Actor akWho, String asText, String asPlace) Global Nativ
 ; C8 (2026-12-08): the person a fetch or an escort is for is in a real quest's scene, or a quest of the player's is
 ; moving them right now (their current package is its own). IntelEngine's own journal ties do not count.
 Bool Function QuestMovesNow(Actor akWho) Global Native
+
+; C9 (2026-12-09): whether this text names them (their name, whole words, any language): nobody is told a rumor
+; about themselves.
+Bool Function NamedIn(Actor akWho, String asText) Global Native

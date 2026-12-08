@@ -3353,17 +3353,25 @@ EndFunction
 ; Gossip renders in its own bio section (0195_intel_gossip.prompt), separate from facts.
 ; =============================================================================
 
-Function InjectGossip(Actor akGiver, Actor akReceiver, String gossipText)
+Bool Function InjectGossip(Actor akGiver, Actor akReceiver, String gossipText, Bool abRemember = true)
     {Inject a gossip rumor between two NPCs.
     gossipText: Past-tense verb phrase, e.g., "heard that the Jarl is raising taxes"
     Both NPCs track who told/received the gossip (5-entry rolling cap).
-    Renders in "Rumors I've Heard" bio section, separate from personal facts.}
+    Renders in "Rumors I've Heard" bio section, separate from personal facts.
+    abRemember: also kept as a SkyrimNet memory of each (the telling the story director made; not the hops after it).
+    False when it was not told.}
     If akGiver == None || akReceiver == None || gossipText == ""
-        Return
+        Return false
     EndIf
     ; The dead neither tell nor hear ("three long-dead followers" kept turning up in gossip).
     If akGiver.IsDead() || akReceiver.IsDead()
-        Return
+        Return false
+    EndIf
+    ; Nobody is told what goes round about themselves (C9: Aurvandil was told the rumor of his own sale, Faustus,
+    ; 2026-12-08).
+    If IntelEngine_Speech.NamedIn(akReceiver, gossipText)
+        DebugMsg("Gossip: " + akReceiver.GetDisplayName() + " is not told what goes round about them: " + gossipText)
+        Return false
     EndIf
 
     Float currentTime = Utility.GetCurrentGameTime()
@@ -3423,8 +3431,11 @@ Function InjectGossip(Actor akGiver, Actor akReceiver, String gossipText)
     SendStoryEvent("intel_social", akGiver, akReceiver, giverName + " told " + receiverName + " a rumor: " + gossipText)
     ; And a memory of each of them, of low weight: the list above keeps the last five, a memory stays and is recalled
     ; when it fits (within a daily limit, so a rumor running through a town does not fill everyone's memory).
-    String kept = giverName + " told " + receiverName + " what was going round: " + gossipText
-    IntelEngine_Speech.RememberBetween(akGiver, akReceiver, kept, kept, true)
+    If abRemember
+        String kept = giverName + " told " + receiverName + " what was going round: " + gossipText
+        IntelEngine_Speech.RememberBetween(akGiver, akReceiver, kept, kept, true)
+    EndIf
+    Return true
 EndFunction
 
 Function CleanExpiredFacts(Actor akNPC)
