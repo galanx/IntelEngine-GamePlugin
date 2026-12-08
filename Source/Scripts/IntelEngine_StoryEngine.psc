@@ -306,6 +306,7 @@ Function StartScheduler()
     ; 4.0: the player arriving somewhere that suits a moment (a town, an inn, home, out of a dungeon, waking up)
     RegisterForModEvent("IntelEngine_Seam", "OnLivingWorldSeam")
     RegisterForModEvent("IntelEngine_DoorKnock", "OnDoorKnock")
+    RegisterForModEvent("IntelEngine_InvitedVisit", "OnInvitedVisit")
     PushLivingWorldSettings()
     ; StoryEngine asks for the shared game-time timer for Story, NPC and Politics (Core.RequestGameTimeTick
     ; keeps the soonest of its, Schedule's and Battle's requests). Always register the timer even if Story DM is disabled — other systems may be active.
@@ -2143,6 +2144,41 @@ Bool Function DispatchArcOffer(Actor asker, Int arcId)
     Core.DebugMsg("Arcs: " + asker.GetDisplayName() + " sets out to ask the player (arc " + arcId + ")")
     Return true
 EndFunction
+
+Event OnInvitedVisit(String eventName, String strArg, Float numArg, Form sender)
+    {Somebody the player once invited ("come by my house some time", "see you around") takes them up on it (the user,
+    2026-12-08). BondBridge::CheckInvites decided it is due and the moment fits; here only what holds right now.
+    Nothing goes out, and the DLL asks again later, when someone else's visit is on the way or they cannot come.}
+    Actor who = sender as Actor
+    Actor player = Game.GetPlayer()
+    If who == None || Core == None || !Core.IsStoryEngineEnabled() || IsActive || ArrivalHandling
+        Return
+    EndIf
+    If who.IsDead() || who.IsInCombat() || who.IsDisabled() || IntelEngine.StoryPartyHeld(who) || !IntelEngine.LivingWorldMayMove(who, "quest")
+        Return
+    EndIf
+    String name = who.GetDisplayName()
+    String pname = player.GetDisplayName()
+    String narration
+    If strArg == "home"
+        narration = name + " remembers that " + pname + " asked them to come by " + pname + "'s home some time, and has come to take " + \
+            pname + " up on it: a friendly visit, nothing pressing, glad to see " + pname + " and to see where they live."
+    Else
+        narration = name + " remembers that " + pname + " said they should meet again some time, and has come to look " + pname + \
+            " up: a friendly visit, nothing pressing, glad to see " + pname + " again."
+    EndIf
+    IntelEngine.RecordStoryDispatch("seek_player", name, narration)
+    Core.InjectFact(who, narration)
+    StorageUtil.UnsetIntValue(who, "Intel_StoryLeaves")
+    Core.RememberWhereFrom(who)
+    ActiveStoryType = "seek_player"
+    If !DispatchToTarget(who, player, narration, "story")
+        Return
+    EndIf
+    ; Counted as a visit, and the invitation is used up (LivingWorldBridge::OnStoryDispatched).
+    IntelEngine.LivingWorldMomentDispatched(who, "invited_visit")
+    Core.DebugMsg("Invitation: " + name + " sets out to take the player up on it (" + strArg + ")")
+EndEvent
 
 Bool Function DispatchArcVisit(Actor who, Int arcId, String narration)
     {A tale's visit step (IntelEngine_Arcs.Visit): its person comes to the player as a story visitor does

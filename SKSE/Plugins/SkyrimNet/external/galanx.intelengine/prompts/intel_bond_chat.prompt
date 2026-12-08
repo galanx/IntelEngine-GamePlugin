@@ -25,7 +25,9 @@ Going only by what is written above, answer {% if ask_heart %}three questions{% 
 
 3. "answer": how {{ player_name }} has answered that. One of: unanswered (also when there was nothing to answer), welcomed, declined
 
-Answer exactly like {{ "{" }}"standing":"friend","heart":"none","answer":"unanswered"}
+4. "invited": whether {{ player_name }} has invited {{ npc_name }} to come and see them some time, in words they meant. One of: none, home (to visit at {{ player_name }}'s home), meet (to meet again or look them up elsewhere). A plan for a set day, an order, or {{ npc_name }} inviting {{ player_name }} is none.{% if invite_taken %} {{ npc_name }} already came on an invitation {{ invite_taken }}: count only one given after that visit.{% endif %}
+Answer exactly like {{ "{" }}"standing":"friend","heart":"none","answer":"unanswered","invited":"none"}
 {% else %}
-Answer exactly like {{ "{" }}"standing":"friend"}
+2. "invited": whether {{ player_name }} has invited {{ npc_name }} to come and see them some time, in words they meant. One of: none, home (to visit at {{ player_name }}'s home), meet (to meet again or look them up elsewhere). A plan for a set day, an order, or {{ npc_name }} inviting {{ player_name }} is none.{% if invite_taken %} {{ npc_name }} already came on an invitation {{ invite_taken }}: count only one given after that visit.{% endif %}
+Answer exactly like {{ "{" }}"standing":"friend","invited":"none"}
 {% endif %}

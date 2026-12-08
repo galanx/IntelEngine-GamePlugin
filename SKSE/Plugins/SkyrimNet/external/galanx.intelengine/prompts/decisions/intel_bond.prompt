@@ -4,7 +4,8 @@
    and age), talk (the last things said between the two, oldest first), ask_heart (true where no relationship mod is
    installed: then the heart is asked about too; beside SkyrimNet Relationships it is false, and only friendship and
    ill will are read, of people that mod does not watch). The answer names (stranger, acquaintance, friend, confidant,
-   lover, cold, foe / none, drawn / unanswered, welcomed, declined) are the contract with Bonds.h; keep them. Without
+   lover, cold, foe / none, drawn / unanswered, welcomed, declined / none, home, meet) are the contract with Bonds.h;
+   keep them. invite_taken: when they last came to the player on an invitation ("" for never). Without
    a decision provider the chat form answers (intel_bond_chat.prompt). #}
 [ state record ]
 What {{ npc_name }} remembers that may have to do with {{ player_name }} (the memories of theirs that come nearest; some may not concern {{ player_name }} at all):
@@ -44,3 +45,12 @@ declined: {{ player_name }} has turned it down, kindly or not.
 [ end criteria ]
 [ end question ]
 {% endif %}
+
+[ question invited choice ]
+Has {{ player_name }} invited {{ npc_name }} to come and see them some time, in words they meant: to visit at {{ player_name }}'s home ("come by my house some time", "you are welcome at my home any time"), or to meet again ("see you around", "let us have a drink again soon")? Only an invitation from {{ player_name }} to {{ npc_name }}; a plan made for a set day, an order, or {{ npc_name }} inviting {{ player_name }} is not that.{% if invite_taken %} {{ npc_name }} already came to {{ player_name }} on an invitation {{ invite_taken }}: count only one given after that visit.{% endif %}
+[ criteria ]
+none: No such invitation is in what is written above.
+home: {{ player_name }} asked {{ npc_name }} to visit them at their home.
+meet: {{ player_name }} asked {{ npc_name }} to meet again or look them up, not at their home.
+[ end criteria ]
+[ end question ]
