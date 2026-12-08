@@ -546,6 +546,7 @@ Event OnArcOffer(String eventName, String strArg, Float numArg, Form sender)
     EndIf
     TheMurder(id)
     TakeCaptive(id)
+    TakeTheDead(id)
     If IntelEngine.ArcField(id, "asksaround") == 1
         AskAround(id, asker)
     EndIf
@@ -687,6 +688,15 @@ Event OnAskerArrived(Form askerForm, Int id)
         ; The one said to be held stands where the player can see them: nothing is offered, and nobody remembers it.
         IntelEngine.ArcDrop(id)
         Core().DebugMsg("Arcs: #" + id + " the one to be held is still in sight; the story is called off")
+        If Core().StoryEngine != None
+            Core().StoryEngine.VisitOver(asker)
+        EndIf
+        Return
+    EndIf
+    If !TheDeadGone(id)
+        ; The one said to be found dead stands alive where the player can see them: nothing is offered.
+        IntelEngine.ArcDrop(id)
+        Core().DebugMsg("Arcs: #" + id + " the one to be found dead is still alive in sight; the story is called off")
         If Core().StoryEngine != None
             Core().StoryEngine.VisitOver(asker)
         EndIf
@@ -1740,6 +1750,7 @@ Function Watch()
     WatchJailed()
     WatchAway()
     WatchCaptives()
+    WatchTheDead()
     WatchLinger()
     WatchLeavers()
     WatchGuard()
@@ -2281,6 +2292,8 @@ Int Property CAPTIVE_BOUND = 2 AutoReadOnly
 Int Property CAPTIVE_FREED = 3 AutoReadOnly
 Int Property CAPTIVE_HOME = 4 AutoReadOnly
 Float Property CAPTIVE_PART_HOURS = 3.0 AutoReadOnly   ; with the player at most this long after being freed
+Int Property DEAD_TOTAKE = 0 AutoReadOnly   ; one of the story's own found dead: still in the world, to be taken out
+Int Property DEAD_AWAY = 1 AutoReadOnly     ; out of the world, to be laid out dead by the place (PlaceClues)
 
 Int CaptiveTries = 0
 Int ClueTries = 0
@@ -2296,6 +2309,17 @@ Function PlaceClues(Int id)
     While k < 3
         Form base = IntelEngine.ArcForm(id, "cluebase" + k)
         ObjectReference anchor = IntelEngine.ArcForm(id, "clueanchor" + k) as ObjectReference
+        ; One of the story's own people found dead ("Stories may kill real people"): that very person, laid out once
+        ; they are out of the world (TakeTheDead); someone who died some other way meanwhile lies where they fell.
+        Actor person = base as Actor
+        If person != None
+            If person.IsDead()
+                IntelEngine.ArcCluePlaced(id, k, person)
+                base = None
+            ElseIf StorageUtil.GetIntValue(person, "Intel_ArcDeadAt", DEAD_TOTAKE) != DEAD_AWAY
+                base = None
+            EndIf
+        EndIf
         If base != None && anchor != None
             Cell there = anchor.GetParentCell()
             If there != None && there.IsAttached()
@@ -2325,7 +2349,16 @@ Function PlaceClues(Int id)
                             at = pin
                         EndIf
                     EndIf
-                    Actor lies = at.PlaceAtMe(base, 1, false, false) as Actor
+                    Actor lies = None
+                    If person != None
+                        ; Their own body, brought back into the world at the spot and killed once it is in the game
+                        ; (killed a moment sooner, a body was there and could not be seen: played 2026-11-19).
+                        person.MoveTo(at, 0.0, 0.0, 0.0, false)
+                        person.Enable()
+                        lies = person
+                    Else
+                        lies = at.PlaceAtMe(base, 1, false, false) as Actor
+                    EndIf
                     If pin != None
                         pin.Delete()
                     EndIf
@@ -2335,11 +2368,16 @@ Function PlaceClues(Int id)
                             Utility.Wait(0.1)
                             waited += 1
                         EndWhile
-                        lies.KillSilent()
+                        If person != None
+                            lies.Kill()
+                        Else
+                            lies.KillSilent()
+                        EndIf
                         lies.BlockActivation(true)
-                        ; The name the story gives the dead one, so that the crosshair and the window say who lies there.
+                        ; The name the story gives the dead one, so that the crosshair and the window say who lies there
+                        ; (one of the town keeps their own).
                         String named = IntelEngine.ArcText(id, "cluename" + k)
-                        If named != ""
+                        If named != "" && person == None
                             lies.SetDisplayName(named, true)
                         EndIf
                         Core().DebugMsg("Arcs: #" + id + " " + lies.GetDisplayName() + " lies dead outside the place, to be looked at")
@@ -2724,6 +2762,96 @@ EndFunction
 
 Faction Function PrisonerFaction()
     Return Game.GetFormFromFile(0x000AA784, "Skyrim.esm") as Faction
+EndFunction
+
+Function TakeTheDead(Int id)
+    {A hunt whose dead is one of the story's own people (the user, 2026-12-08: "the real NPC has to die, not a fake";
+    "Stories may kill real people"): as the asker sets out they leave the world where nobody sees it, and their body
+    lies outside the place once that ground is in the game (PlaceClues). Given up before anyone heard of it, they come
+    back alive (WatchTheDead).}
+    Int k = 0
+    While k < 3
+        Actor who = IntelEngine.ArcForm(id, "cluedead" + k) as Actor
+        If who != None && !who.IsDead() && StorageUtil.GetIntValue(who, "Intel_ArcDead", 0) != id
+            StorageUtil.SetIntValue(who, "Intel_ArcDead", id)
+            StorageUtil.SetIntValue(who, "Intel_ArcDeadClue", k)
+            StorageUtil.SetIntValue(who, "Intel_ArcDeadAt", DEAD_TOTAKE)
+            StorageUtil.FormListAdd(self, "Intel_ArcDead", who, false)
+        EndIf
+        k += 1
+    EndWhile
+    WatchTheDead()
+EndFunction
+
+Bool Function TheDeadGone(Int id)
+    {True when nobody of the story is to be found dead, or they are out of the world by now. False: they stand alive
+    where the player may see them, and the asker's word that they were found dead would be a lie in plain sight.}
+    TakeTheDead(id)
+    Int k = 0
+    While k < 3
+        Actor who = IntelEngine.ArcForm(id, "cluedead" + k) as Actor
+        If who != None && !who.IsDead() && StorageUtil.GetIntValue(who, "Intel_ArcDeadAt", DEAD_TOTAKE) < DEAD_AWAY
+            Return false
+        EndIf
+        k += 1
+    EndWhile
+    Return true
+EndFunction
+
+Function WatchTheDead()
+    {Every look: the story's own dead are moved on by what is true now (as the captives are).}
+    Int i = StorageUtil.FormListCount(self, "Intel_ArcDead") - 1
+    While i >= 0
+        Actor who = StorageUtil.FormListGet(self, "Intel_ArcDead", i) as Actor
+        If who == None
+            StorageUtil.FormListRemoveAt(self, "Intel_ArcDead", i)
+        ElseIf who.IsDead()
+            ForgetDead(who, i)   ; laid out by the place, or died some other way: nothing more to do
+        Else
+            Int id = StorageUtil.GetIntValue(who, "Intel_ArcDead", 0)
+            Int k = StorageUtil.GetIntValue(who, "Intel_ArcDeadClue", 0)
+            Int at = StorageUtil.GetIntValue(who, "Intel_ArcDeadAt", DEAD_TOTAKE)
+            Int phase = IntelEngine.ArcField(id, "phase")   ; -1 dropped, 0 planned, 1 open, 2 ended
+            Bool live = phase == PHASE_PLANNED || phase == PHASE_OPEN
+            ObjectReference anchor = IntelEngine.ArcForm(id, "clueanchor" + k) as ObjectReference
+            If at == DEAD_TOTAKE
+                If !live
+                    ForgetDead(who, i)   ; never taken: nothing to undo
+                ElseIf !who.Is3DLoaded()
+                    ; Out of the world only while the game does not hold their body (as for a captive: switching off
+                    ; a body the game holds is what crashed big mod lists).
+                    who.Disable()
+                    StorageUtil.SetIntValue(who, "Intel_ArcDeadAt", DEAD_AWAY)
+                    Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " is gone from the world, to be found dead by the place")
+                ElseIf Unseen(who) && anchor != None && !Core().GroundInGame(anchor)
+                    ; Far off and out of view: the game's own way out of the loaded ground, as through any door.
+                    who.MoveTo(anchor, 120.0, 60.0, 0.0)
+                EndIf
+            ElseIf at == DEAD_AWAY && !live && !who.Is3DLoaded()
+                If phase < 0
+                    ; Given up before anyone heard of it: back where the game keeps them, alive.
+                    who.MoveToMyEditorLocation()
+                    who.Enable()
+                    Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " was never said to be dead: back where they live")
+                ElseIf anchor != None
+                    ; The story is over and the body was never laid out: it lies by the place all the same.
+                    who.MoveTo(anchor, 120.0, 60.0, 0.0)
+                    who.Enable()
+                    who.Kill()
+                    Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " lies dead by the place")
+                EndIf
+                ForgetDead(who, i)
+            EndIf
+        EndIf
+        i -= 1
+    EndWhile
+EndFunction
+
+Function ForgetDead(Actor who, Int i)
+    StorageUtil.UnsetIntValue(who, "Intel_ArcDead")
+    StorageUtil.UnsetIntValue(who, "Intel_ArcDeadClue")
+    StorageUtil.UnsetIntValue(who, "Intel_ArcDeadAt")
+    StorageUtil.FormListRemoveAt(self, "Intel_ArcDead", i)
 EndFunction
 
 Function TakeCaptive(Int id)
