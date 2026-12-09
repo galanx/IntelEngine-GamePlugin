@@ -4,7 +4,7 @@
 
 New features and fixes from reports since 4.1.1. Install it over 4.1.1; settings and saves carry over. Going back to 4.1.1 with a save made on this build forgets what the mod had read of how people stand with you (it is read again over time).
 
-**What was tested.** 79 offline checks. Nothing in this build has been played yet: the author tests it on a full load order before it is released.
+**What was tested.** 80 offline checks. Nothing in this build has been played yet: the author tests it on a full load order before it is released.
 
 **New**
 
@@ -23,6 +23,7 @@ New features and fixes from reports since 4.1.1. Install it over 4.1.1; settings
 - **People in a story can tell you where it stands.** The person a story waits on, and the one who asked for help, now know what it waits for and can tell you in their own words if you ask them. When a talk with them has gone round twice without settling anything, they can say plainly what they need to hear from you. Nothing is written on the screen. Suggested by whyregister and DizzyDedman.
 - **"Go there first, then meet me elsewhere."** Ask someone to go to one place and then meet you at another ("the Bee and Barb first, then meet me at the docks by evening"): one window asks about both, and when the time comes they go on to the second place and wait for you there (not at the first). Suggested by WingedGuardian (GitHub #69).
 - **"Take me to the Bannered Mare."** Asked to show you the way to a place, someone now leads you there on foot, waiting when you fall behind, as they already did when you asked to be taken to a person. Suggested by WingedGuardian (GitHub #73).
+- **"Go ask Alvor whether my sword is ready."** Someone you send with a question now comes back with the answer. Asked out of your hearing, the answer is what that person would say, from who they are and what they remember (one model call); if none comes, the messenger says so rather than make one up. Both remember it. Suggested by WingedGuardian (GitHub #72).
 - **A setting for the size of battles.** "Soldiers per side at most" (with the politics settings, on SkyrimNet's page and the dashboard) makes every wave of a battle smaller on a weaker PC. 22 is as before. Suggested by kiloughs (GitHub #9).
 
 **Fixed**
