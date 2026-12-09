@@ -107,14 +107,14 @@ Int Property HoldPolicyMessage = 2 Auto Hidden          ; Same hold (except foll
 Int Property HoldPolicyQuest = 0 Auto Hidden            ; No restriction — quests can come from anywhere
 
 ; === Per-Action Confirmation Prompts ===
-; 0=disabled, 1=active followers only (default), 2=everyone
-Int Property ConfirmGoToLocation = 1 Auto Hidden
-Int Property ConfirmDeliverMessage = 1 Auto Hidden
-Int Property ConfirmFetchPerson = 1 Auto Hidden
-Int Property ConfirmEscortTarget = 1 Auto Hidden
-Int Property ConfirmSearchForActor = 1 Auto Hidden
-Int Property ConfirmScheduleFetch = 1 Auto Hidden
-Int Property ConfirmScheduleDelivery = 1 Auto Hidden
+; 0=disabled, 1=active followers only, 2=everyone (the default since 4.2: the windows no longer pause the game)
+Int Property ConfirmGoToLocation = 2 Auto Hidden
+Int Property ConfirmDeliverMessage = 2 Auto Hidden
+Int Property ConfirmFetchPerson = 2 Auto Hidden
+Int Property ConfirmEscortTarget = 2 Auto Hidden
+Int Property ConfirmSearchForActor = 2 Auto Hidden
+Int Property ConfirmScheduleFetch = 2 Auto Hidden
+Int Property ConfirmScheduleDelivery = 2 Auto Hidden
 Int Property ConfirmScheduleMeeting = 2 Auto Hidden
 
 ; === Per-Action Follower Skip ===
@@ -5309,9 +5309,9 @@ Function OnQuestNPCArrived()
     ; Faction couriers are local guards/soldiers — already at the location.
     Bool canGuide = isDirect && !IntelEngine.StoryPartyHeld(ActiveStoryNPC) && QuestAlliedFaction == ""
     If canGuide
-        choice = Core.ShowChoice(ActiveStoryNPC.GetDisplayName(), "Quest offer", questPromptText, "Lead the way", "I'll go alone", "Not interested")
+        choice = Core.ShowChoice(ActiveStoryNPC.GetDisplayName(), "Quest offer", questPromptText, "Lead the way", "I'll go alone", "Not interested", 0.0, ActiveStoryNPC)
     Else
-        choice = Core.ShowChoice(ActiveStoryNPC.GetDisplayName(), "Quest offer", questPromptText, "I'll check it out", "Not interested")
+        choice = Core.ShowChoice(ActiveStoryNPC.GetDisplayName(), "Quest offer", questPromptText, "I'll check it out", "Not interested", "", 0.0, ActiveStoryNPC)
         ; Map "I'll check it out" to the "I'll go alone" path
         If choice == "I'll check it out"
             choice = "I'll go alone"
@@ -5326,6 +5326,18 @@ Function OnQuestNPCArrived()
     If claimedSlot < 0 || Core.FindSlotByAgent(claimedNPC) != claimedSlot || Core.SlotTaskTypes[claimedSlot] != "story"
         CleanupQuest()
         CleanupStoryDispatch()
+        return
+    EndIf
+    If choice == "TIMED_OUT"
+        ; No answer (the window no longer pauses the game): neither taken on nor turned down. It used to fall through to
+        ; "would handle it", a yes nobody gave.
+        Actor unanswered = ActiveStoryNPC
+        If QuestGiver != None
+            Core.InjectFact(QuestGiver, "asked " + Game.GetPlayer().GetDisplayName() + " for help with the " + QuestEnemyType + " at " + QuestLocationName + " and had no answer")
+        EndIf
+        RemoveQuestMarker()
+        CleanupQuest()
+        FinishArrivalWithLinger(unanswered, Game.GetPlayer() as ObjectReference)
         return
     EndIf
     If choice == "Lead the way"

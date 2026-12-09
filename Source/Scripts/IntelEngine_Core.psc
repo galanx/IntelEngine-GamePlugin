@@ -195,6 +195,7 @@ Function Maintenance(Bool isFirstLoad = false)
         isFirstLoad = false on subsequent loads (OnPlayerLoadGame on alias)
     }
     RegisterDashboardEvents()
+    ForgetOpenChoice()
 
     Float now = Utility.GetCurrentRealTime()
     ; GetCurrentRealTime() resets each Skyrim launch, but LastMaintenanceRealTime
@@ -1564,7 +1565,7 @@ EndFunction
 
 Float Property WALK_HOME_MAX_HOURS = 3.0 AutoReadOnly
 ; How long the "X wants to ..." choice waits before it counts as Deny (Silent) (real seconds, Magelight page only).
-Float Property PROMPT_SECONDS_TASK = 20.0 AutoReadOnly
+Float Property PROMPT_SECONDS_TASK = 30.0 AutoReadOnly   ; 4.2: time to say it aloud too (the bar does not pause the game)
 Faction _carriageSystemFaction
 Faction _currentFollowerFaction
 Faction _severFollowingFaction
@@ -2483,7 +2484,7 @@ Int Function ShowTaskConfirmationForAction(Actor npc, String promptText, String 
 
     ; mode 1 (follower matched) or mode 2 (everyone) — show prompt
     ; Unanswered, the request counts as Deny (Silent) once the time is up, so it never holds up the game.
-    String result = ShowChoice(npc.GetDisplayName(), "Task permission", promptText, "Allow", "Deny", "Deny (Silent)", PROMPT_SECONDS_TASK)
+    String result = ShowChoice(npc.GetDisplayName(), "Task permission", promptText, "Allow", "Deny", "Deny (Silent)", PROMPT_SECONDS_TASK, npc)
     If result == "Deny"
         Return 1
     ElseIf result == "Allow"
@@ -3806,8 +3807,17 @@ Function ForceResetAllSlots()
     NotifyPlayer("IntelEngine: All tasks reset")
 EndFunction
 
-; ===== CHOICE POPUP (Magelight page, SkyMessage fallback) =====
+; ===== CHOICE WINDOW (a Magelight bar that leaves the game running) =====
 ; Page: Data/Magelight/IntelEngineChoice/choice/. Not modId "IntelEngine": the C++ dashboard owns it and Magelight refuses a script RegisterMod of it.
+; A1 (GitHub #55; the user, 2026-12-09: "the reason we should stop freezing is VR players. It gets unimmersive for
+; them"): the window is a bar at the bottom of the screen and the game goes on. The player answers it in talk with the
+; person it is about (read for the window's own buttons, any language), or takes it with ChoiceKey (Home by default:
+; keys, mouse and pad, still without a pause), or lets it be: it slides away unanswered after its time (TIMED_OUT, each
+; caller's "no answer"). Magelight is its only host ("so that it is the only popup and we don't have other popups that
+; freeze the game"): the game's message box that paused everything is gone. IntelEngine.ini ChoicePause=1 brings back
+; the pausing window, only as a way back. The dashboard still pauses the game (the user).
+
+Float Property CHOICE_SECONDS = 60.0 AutoReadOnly   ; how long a window waits when its caller names no time
 
 String _mlRequest = ""
 String _mlResult = ""
@@ -3816,18 +3826,19 @@ Int _mlCount = 0
 Bool _mlTimed = False
 Bool _mlDomReady = False
 Bool _mlEntered = False
+Bool _mlPaused = False
+Bool _mlMissingTold = False
 
-; Returns the clicked button label (like SkyMessage.Show), or "TIMED_OUT".
-; Magelight page when available; otherwise (or if it fails before the player saw it) SkyMessage with the same buttons.
-String Function ShowChoice(String asTitle, String asKind, String asBody, String asB1, String asB2, String asB3 = "", Float afTimeoutSecs = 0.0)
+; Returns the clicked or spoken button's label (the English one the callers compare with), or "TIMED_OUT".
+; akWith: the person the window is about, whose talk with the player may answer it (None: keys only).
+String Function ShowChoice(String asTitle, String asKind, String asBody, String asB1, String asB2, String asB3 = "", Float afTimeoutSecs = 0.0, Actor akWith = None)
     Int n = 2
     If asB3 != ""
         n = 3
     EndIf
-    ; Never over a menu or a text box the player is in (the inventory, the map, SkyrimNet's chat box): the window's
-    ; keys are 1 to 3, the arrows, Enter and Escape, and whatever was being typed or picked there would answer it
-    ; (a line typed to an NPC declined that NPC's offer, 2026-11-22). It waits until the game runs again, a minute at
-    ; the most, and then opens anyway rather than be lost.
+    ; Never over a menu or a text box the player is in (the inventory, the map, SkyrimNet's chat box): what was being
+    ; typed or picked there would answer it (a line typed to an NPC declined that NPC's offer, 2026-11-22). It waits
+    ; until the game runs again, a minute at the most, and then opens anyway rather than be lost.
     Float heldByMenu = 0.0
     While Utility.IsInMenuMode() && heldByMenu < 60.0
         Utility.WaitMenuMode(0.25)
@@ -3844,23 +3855,20 @@ String Function ShowChoice(String asTitle, String asKind, String asBody, String 
     If asB3 != ""
         shown3 = IntelEngine.L(asB3)
     EndIf
-    String code = ShowMagelightChoice(asTitle, IntelEngine.L(asKind), shownBody, shown1, shown2, shown3, n, afTimeoutSecs)
+    ; Every window has a time now: a bar the game runs on behind cannot wait for ever.
+    Float secs = afTimeoutSecs
+    If secs <= 0.0
+        secs = CHOICE_SECONDS
+    EndIf
+    String code = ShowMagelightChoice(asTitle, IntelEngine.L(asKind), shownBody, shown1, shown2, shown3, n, secs, akWith)
     String r = ""
-    String path = "magelight"
-    If code == ""
-        path = "fallback"
-        ; No time limit on the classic box: it cannot take itself off the screen, so after a timeout it stayed
-        ; up with buttons that no longer did anything. It waits for the player instead.
-        r = SkyMessage.Show(shownBody, shown1, shown2, shown3)
-        If r == shown1
-            r = asB1
-        ElseIf r == shown2
-            r = asB2
-        ElseIf asB3 != "" && r == shown3
-            r = asB3
-        EndIf
-    ElseIf code == "t"
+    If code == "" || code == "t" || code == "F"
         r = "TIMED_OUT"
+        If code != "t" && !_mlMissingTold
+            ; No window could be shown (Magelight missing, too old, or failing): nothing is asked, nothing freezes.
+            _mlMissingTold = True
+            NotifyPlayer("IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.")
+        EndIf
     ElseIf code == "0"
         r = asB1
     ElseIf code == "1"
@@ -3868,39 +3876,60 @@ String Function ShowChoice(String asTitle, String asKind, String asBody, String 
     Else
         r = asB3
     EndIf
-    DebugMsg("ShowChoice (" + path + "): '" + asKind + "' -> " + r)
+    DebugMsg("ShowChoice: '" + asKind + "' -> " + r)
     Return r
 EndFunction
 
-; Returns "0".."2" (button index), "t" (timer ran out) or "" (Magelight unusable before the player saw it).
-String Function ShowMagelightChoice(String asTitle, String asKind, String asBody, String asB1, String asB2, String asB3, Int aiCount, Float afTimeoutSecs)
-    If SKSE.GetPluginVersion("Magelight") <= 0 || Magelight.GetVersion() == 0
+; The key's name for the hint under the buttons (DirectInput codes; others by number).
+String Function ChoiceKeyName(Int code)
+    If code == 199
+        Return "Home"
+    ElseIf code == 207
+        Return "End"
+    ElseIf code == 210
+        Return "Insert"
+    ElseIf code == 211
+        Return "Delete"
+    ElseIf code == 209
+        Return "Page Down"
+    ElseIf code >= 59 && code <= 68
+        Return "F" + (code - 58)
+    EndIf
+    Return "#" + code
+EndFunction
+
+; Returns "0".."2" (button index), "t" (no answer in time) or "" (no window could be shown).
+String Function ShowMagelightChoice(String asTitle, String asKind, String asBody, String asB1, String asB2, String asB3, Int aiCount, Float afTimeoutSecs, Actor akWith = None)
+    If SKSE.GetPluginVersion("Magelight") <= 0 || Magelight.GetVersion() < 10701
+        DebugMsg("ShowChoice: no usable Magelight (1.7.1 or newer): nothing is asked")
         Return ""
     EndIf
     String token = "r" + Utility.RandomInt(1, 2147483647)
-    ; Wait our turn instead of falling back: another IE choice is open, or any Magelight window
-    ; (e.g. the IE dashboard) holds UI mode. No external call between the check and the claim.
-    ; Both waits are bounded: a request left behind by an interrupted popup, or a window somebody keeps open,
-    ; must not hold every later prompt (and the task behind it) for ever. After two minutes the message box is used.
+    ; One window at a time. The one before is waited for, a little: with the game running, a question asked a minute
+    ; ago may no longer fit what is going on, so after half a minute this one is not asked (the caller's no-answer).
     Float waitedForTurn = 0.0
-    While _mlRequest != "" && waitedForTurn < 120.0
+    While _mlRequest != "" && waitedForTurn < 30.0
         Utility.WaitMenuMode(0.25)
         waitedForTurn += 0.25
     EndWhile
     If _mlRequest != ""
-        DebugMsg("ShowChoice: an earlier popup is still open -> message box")
-        Return ""
+        DebugMsg("ShowChoice: an earlier window is still open: not asked")
+        Return "t"
     EndIf
     _mlRequest = token
-    While Magelight.IsReady() && Magelight.IsUIModeActive() && waitedForTurn < 120.0
-        Utility.WaitMenuMode(0.25)
-        waitedForTurn += 0.25
-    EndWhile
-    If Magelight.IsReady() && Magelight.IsUIModeActive()
-        Return EndML(token, "")
-    EndIf
     If !Magelight.IsReady()
         Return EndML(token, "")
+    EndIf
+    _mlPaused = IntelEngine_Speech.ChoicePauses()
+    If _mlPaused
+        ; (The way back: the old window that pauses, over any other page that holds the keys only once it lets go.)
+        While Magelight.IsReady() && Magelight.IsUIModeActive() && waitedForTurn < 120.0
+            Utility.WaitMenuMode(0.25)
+            waitedForTurn += 0.25
+        EndWhile
+        If Magelight.IsUIModeActive()
+            Return EndML(token, "")
+        EndIf
     EndIf
     _mlResult = ""
     _mlCount = aiCount
@@ -3911,8 +3940,6 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     RegisterForModEvent("Magelight_UIModeEntered", "OnMLEntered")
     RegisterForModEvent("Magelight_JS_ieChoice", "OnMLChoice")
     RegisterForModEvent("Magelight_UIModeExited", "OnMLFailure")
-    ; RequestUIMode only queues the entry; a lost race is reported with this event. Without it the popup
-    ; sat on screen, dead, for the five seconds of the wait below before the message box came.
     RegisterForModEvent("Magelight_UIModeRefused", "OnMLFailure")
     RegisterForModEvent("Magelight_ViewLoadFailed", "OnMLFailure")
     RegisterForModEvent("Magelight_ViewDestroyed", "OnMLFailure")
@@ -3932,8 +3959,8 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
             Utility.WaitMenuMode(0.1)
         EndWhile
         If !_mlDomReady || _mlResult == "F"
-            ; The page did not load (file missing or broken). The view is thrown away: kept, the next prompt
-            ; found it, skipped this check and paused the game on a blank page.
+            ; The page did not load (file missing or broken). The view is thrown away: kept, the next window found it,
+            ; skipped this check and showed a blank page.
             Magelight.DestroyView(_mlView)
             _mlView = 0
             Return EndML(token, "")
@@ -3942,10 +3969,10 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     If !Magelight.RegisterListener(_mlView, "ieChoice")
         Return EndML(token, "")
     EndIf
-    ; The page answers to keys; with this a pad answers too (kept by the host across reloads, harmless to repeat).
+    ; The page answers to keys; with this a pad answers too once the bar has the keys (kept by the host, harmless to repeat).
     Int padKeys = IntelEngine.EnableMagelightGamepadKeys(_mlView)
     If padKeys != 1
-        DebugMsg("ShowChoice: no pad for the popup (" + padKeys + ": 0 = no gamepad layer, -1 = refused)")
+        DebugMsg("ShowChoice: no pad for the window (" + padKeys + ": 0 = no gamepad layer, -1 = refused)")
     EndIf
 
     String buttons = "\"" + EscapeJson(asB1) + "\",\"" + EscapeJson(asB2) + "\""
@@ -3953,30 +3980,76 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
         buttons += ",\"" + EscapeJson(asB3) + "\""
     EndIf
     Int timeoutMs = (afTimeoutSecs * 1000.0) as Int
-    Magelight.Call(_mlView, "ieChoiceShow", "{\"token\":\"" + token + "\",\"title\":\"" + EscapeJson(asTitle) + "\",\"kind\":\"" + EscapeJson(asKind) + "\",\"body\":\"" + EscapeJson(asBody) + "\",\"buttons\":[" + buttons + "],\"timeoutMs\":" + timeoutMs + "}")
-    Magelight.ShowView(_mlView, True)
-    If !Magelight.RequestUIMode(_mlView, True)          ; True = pause the game, like the message box
-        Return EndML(token, "")
+    Int answerKey = IntelEngine_Speech.ChoiceKey()
+    String hint = ""
+    If !_mlPaused
+        hint = IntelEngine.L("Press " + ChoiceKeyName(answerKey) + " to answer, or just say it.")
+        If akWith == None
+            hint = IntelEngine.L("Press " + ChoiceKeyName(answerKey) + " to answer.")
+        EndIf
     EndIf
-    Float enterDeadline = Utility.GetCurrentRealTime() + 5.0
-    While _mlRequest == token && _mlResult == "" && !_mlEntered && Utility.GetCurrentRealTime() < enterDeadline
-        Utility.WaitMenuMode(0.1)
-    EndWhile
-    If _mlResult == "F" || (!_mlEntered && _mlResult == "")
-        Return EndML(token, "")
+    String bar = "true"
+    If _mlPaused
+        bar = "false"
+    EndIf
+    Magelight.Call(_mlView, "ieChoiceShow", "{\"token\":\"" + token + "\",\"title\":\"" + EscapeJson(asTitle) + "\",\"kind\":\"" + EscapeJson(asKind) + "\",\"body\":\"" + EscapeJson(asBody) + "\",\"buttons\":[" + buttons + "],\"timeoutMs\":" + timeoutMs + ",\"bar\":" + bar + ",\"hint\":\"" + EscapeJson(hint) + "\"}")
+    Magelight.ShowView(_mlView, True)
+    Float openedAt = Utility.GetCurrentRealTime()
+    Float hardDeadline = openedAt + afTimeoutSecs + 3.0   ; the page owns the timer; this is for a page that died silently
+
+    If _mlPaused
+        If !Magelight.RequestUIMode(_mlView, True)
+            Return EndML(token, "")
+        EndIf
+        Float enterDeadline = Utility.GetCurrentRealTime() + 5.0
+        While _mlRequest == token && _mlResult == "" && !_mlEntered && Utility.GetCurrentRealTime() < enterDeadline
+            Utility.WaitMenuMode(0.1)
+        EndWhile
+        If _mlResult == "F" || (!_mlEntered && _mlResult == "")
+            Return EndML(token, "")
+        EndIf
+        While _mlRequest == token && _mlResult == ""
+            Utility.WaitMenuMode(0.1)
+            If _mlResult == "" && (!Magelight.IsReady() || !Magelight.IsUIModeActive() || Magelight.GetUIModeView() != _mlView)
+                _mlResult = (aiCount - 1) as String   ; closed (PageUp, host loss): the caller's do-nothing answer
+            ElseIf _mlResult == "" && Utility.GetCurrentRealTime() > hardDeadline
+                _mlResult = "t"
+            EndIf
+        EndWhile
+        Return EndML(token, _mlResult)
     EndIf
 
-    ; The page owns the timer; this only fires if the page dies silently.
-    Float hardDeadline = 0.0
-    If _mlTimed
-        hardDeadline = Utility.GetCurrentRealTime() + afTimeoutSecs + 3.0
+    ; The bar. Its key hands it the keys (UI mode without a pause) and takes them back; Escape gives them back too.
+    If answerKey > 0 && !Magelight.BindHotkey(_mlView, answerKey, 1)
+        DebugMsg("ShowChoice: the answer key " + answerKey + " could not be bound (" + Magelight.GetLastError("IntelEngineChoice") + ")")
     EndIf
+    Float heard = -1.0      ; real seconds: the player's line that was last given to the reader
+    Bool reading = False
     While _mlRequest == token && _mlResult == ""
-        Utility.WaitMenuMode(0.1)
-        If _mlResult == "" && (!Magelight.IsReady() || !Magelight.IsUIModeActive() || Magelight.GetUIModeView() != _mlView)
-            _mlResult = (aiCount - 1) as String           ; closed (PageUp, host loss): the caller's do-nothing answer
-        ElseIf _mlResult == "" && hardDeadline > 0.0 && Utility.GetCurrentRealTime() > hardDeadline
-            _mlResult = "t"
+        Utility.Wait(0.2)
+        Float now = Utility.GetCurrentRealTime()
+        If _mlResult == "" && (!Magelight.IsReady() || now > hardDeadline || now < openedAt)
+            _mlResult = "t"   ; the host went away, the page died, or a load reset the clock
+        ElseIf _mlResult == "" && akWith != None
+            ; An answer in talk: one reading for each new line of the player's since the bar came up, once both the
+            ; player and the person have gone quiet a moment (never a reading per poll).
+            If reading
+                Int spoken = IntelEngine_Speech.WindowAnswer(akWith)
+                If spoken >= 1 && spoken <= aiCount
+                    Magelight.Call(_mlView, "ieChoicePick", (spoken - 1) as String)   ; the page shows it, then answers
+                    hardDeadline = now + 5.0
+                    reading = False
+                ElseIf spoken != -1
+                    reading = False
+                EndIf
+            Else
+                Float since = IntelEngine.GetSecondsSincePlayerSpoke()
+                If since >= 1.5 && since < now - openedAt && now - since > heard + 0.5 && !IntelEngine.IsNPCSpeechPending(akWith)
+                    heard = now - since
+                    IntelEngine_Speech.ReadWindowAnswer(akWith, asBody, asB1, asB2, asB3, now - openedAt + 5.0)
+                    reading = True
+                EndIf
+            EndIf
         EndIf
     EndWhile
     Return EndML(token, _mlResult)
@@ -3987,6 +4060,9 @@ String Function EndML(String token, String result)
         Return result
     EndIf
     If _mlView != 0
+        If !_mlPaused
+            Magelight.BindHotkey(_mlView, IntelEngine_Speech.ChoiceKey(), 0)
+        EndIf
         If Magelight.IsUIModeActive() && Magelight.GetUIModeView() == _mlView
             Magelight.ReleaseUIMode("IntelEngineChoice")
         EndIf
@@ -3994,6 +4070,15 @@ String Function EndML(String token, String result)
     EndIf
     _mlRequest = ""
     Return result
+EndFunction
+
+Function ForgetOpenChoice()
+    {At a load: a window that was up when the game was saved is not there any more (Magelight's views and events
+    belong to the session). Its caller, waiting in a saved stack, gets no answer.}
+    If _mlRequest != ""
+        _mlResult = "t"
+    EndIf
+    _mlView = 0
 EndFunction
 
 Event OnMLDomReady(String eventName, String strArg, Float numArg, Form sender)
@@ -4007,8 +4092,7 @@ Event OnMLEntered(String eventName, String strArg, Float numArg, Form sender)
     If _mlRequest != "" && numArg as Int == _mlView && StringUtil.Substring(strArg, 0, 17) == "IntelEngineChoice"
         _mlEntered = True
     ElseIf _mlRequest == "" && _mlView != 0 && numArg as Int == _mlView && StringUtil.Substring(strArg, 0, 17) == "IntelEngineChoice"
-        ; The entry was queued but came after we stopped waiting for it (the message box has been used
-        ; instead). Nobody would release it: the game stayed paused on a hidden page until Page Up.
+        ; An entry that came after the window was over (its key pressed late): nobody would release it.
         Magelight.ReleaseUIMode("IntelEngineChoice")
         Magelight.ShowView(_mlView, False)
     EndIf
@@ -4034,10 +4118,18 @@ Event OnMLFailure(String eventName, String strArg, Float numArg, Form sender)
     If _mlRequest == "" || _mlResult != "" || (numArg as Int != _mlView && eventName != "Magelight_RenderDead")
         Return
     EndIf
+    If !_mlPaused
+        ; The bar: the player giving the keys back (Escape, its key) or a refused hand-over is no answer; the bar stays.
+        If eventName == "Magelight_UIModeExited" || eventName == "Magelight_UIModeRefused"
+            Return
+        EndIf
+        _mlResult = "t"   ; the page or the host is gone: no answer
+        Return
+    EndIf
     If _mlEntered
         _mlResult = (_mlCount - 1) as String   ; seen and closed: the caller's do-nothing answer
     ElseIf eventName != "Magelight_UIModeExited"   ; an exit before entry may be the previous holder's
-        _mlResult = "F"                            ; failed before the player saw it: fall back
+        _mlResult = "F"                            ; failed before the player saw it
     EndIf
 EndEvent
 
@@ -5323,8 +5415,8 @@ String Function BuildConfigJson()
         json += ",\"dangerZonePolicy\":1,\"playerHomePolicy\":0"
         json += ",\"holdPolicySeekPlayer\":1,\"holdPolicyInformant\":6,\"holdPolicyRoadEncounter\":0"
         json += ",\"holdPolicyAmbush\":1,\"holdPolicyStalker\":1,\"holdPolicyMessage\":2,\"holdPolicyQuest\":0"
-        json += ",\"confirmGoToLocation\":1,\"confirmDeliverMessage\":1,\"confirmFetchPerson\":1,\"confirmEscortTarget\":1"
-        json += ",\"confirmSearchForActor\":1,\"confirmScheduleMeeting\":2,\"confirmScheduleFetch\":1,\"confirmScheduleDelivery\":1"
+        json += ",\"confirmGoToLocation\":2,\"confirmDeliverMessage\":2,\"confirmFetchPerson\":2,\"confirmEscortTarget\":2"
+        json += ",\"confirmSearchForActor\":2,\"confirmScheduleMeeting\":2,\"confirmScheduleFetch\":2,\"confirmScheduleDelivery\":2"
         json += ",\"skipFollowerGoToLocation\":false,\"skipFollowerDeliverMessage\":false,\"skipFollowerFetchPerson\":false,\"skipFollowerEscortTarget\":false"
         json += ",\"skipFollowerSearchForActor\":false,\"skipFollowerScheduleFetch\":false,\"skipFollowerScheduleDelivery\":false,\"skipFollowerScheduleMeeting\":false"
         json += ",\"autoBioEnabled\":false,\"autoBioThreshold\":20"

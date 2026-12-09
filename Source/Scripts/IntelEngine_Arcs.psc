@@ -730,7 +730,7 @@ Event OnAskerArrived(Form askerForm, Int id)
     ElseIf spoken == 2
         choice = "Not now"
     Else
-        choice = Core().ShowChoice(asker.GetDisplayName(), "Quest offer", IntelEngine.ArcText(id, "prompt"), "I'll do it", "Not now")
+        choice = Core().ShowChoice(asker.GetDisplayName(), "Quest offer", IntelEngine.ArcText(id, "prompt"), "I'll do it", "Not now", "", 0.0, asker)
     EndIf
     If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED
         Return
@@ -1492,7 +1492,7 @@ Function OfferFightNow(Int id, Int node)
         IntelEngine.ArcAnswer(id, -1)
         Return
     EndIf
-    String fightAnswer = Core().ShowChoice(rival.GetDisplayName(), "Story", IntelEngine.ArcText(id, "fight"), "Put up your fists", "Not now")
+    String fightAnswer = Core().ShowChoice(rival.GetDisplayName(), "Story", IntelEngine.ArcText(id, "fight"), "Put up your fists", "Not now", "", 0.0, rival)
     If IntelEngine.ArcField(id, "node") != node || IntelEngine.ArcField(id, "phase") != PHASE_OPEN
         Return
     EndIf
@@ -2048,14 +2048,14 @@ Function OfferChoiceNow(Int id, Quest jq, Int node)
         ; The popup's Escape is its last button, the do-nothing answer: three real answers never sit on one popup
         ; (Escape chose "Stay out of it", and would have accused whoever was listed third). The third waits behind
         ; "Something else", beside "Not now".
-        choice = Core().ShowChoice(title, "Story", question, shown[0], shown[1], "Something else")
+        choice = Core().ShowChoice(title, "Story", question, shown[0], shown[1], "Something else", 0.0, who)
         If choice == "Something else"
-            choice = Core().ShowChoice(title, "Story", question, shown[2], "Not now")
+            choice = Core().ShowChoice(title, "Story", question, shown[2], "Not now", "", 0.0, who)
         EndIf
     ElseIf n == 2
-        choice = Core().ShowChoice(title, "Story", question, shown[0], shown[1], "Not now")
+        choice = Core().ShowChoice(title, "Story", question, shown[0], shown[1], "Not now", 0.0, who)
     Else
-        choice = Core().ShowChoice(title, "Story", question, shown[0], "Not now")
+        choice = Core().ShowChoice(title, "Story", question, shown[0], "Not now", "", 0.0, who)
     EndIf
     Int picked = -1
     Int k = 0
@@ -2111,7 +2111,7 @@ Function OfferGiveNow(Int id, Quest jq, Int node)
         Return
     EndIf
     Quests().WaitForSilence(who, 15.0)
-    String choice = Core().ShowChoice(who.GetDisplayName(), "Hand over", IntelEngine.ArcText(id, "give"), "Hand it over", "Not yet")
+    String choice = Core().ShowChoice(who.GetDisplayName(), "Hand over", IntelEngine.ArcText(id, "give"), "Hand it over", "Not yet", "", 0.0, who)
     If IntelEngine.ArcField(id, "node") != node || IntelEngine.ArcField(id, "phase") != PHASE_OPEN
         Return
     EndIf

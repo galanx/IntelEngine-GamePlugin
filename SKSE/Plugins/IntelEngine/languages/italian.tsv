@@ -403,3 +403,6 @@ label	The letter has been folded and unfolded so often that the creases have wor
 label	Dates, names and sums run down every page in a cramped hand. Some rows have been scratched out and written over.	Date, nomi e somme riempiono ogni pagina con una grafia fitta. Alcune righe sono state cancellate e riscritte.
 label	Page after page in the same hand: some entries a line long, some running on for pages.	Pagina dopo pagina con la stessa grafia: alcune annotazioni lunghe una riga, altre che continuano per pagine.
 label	A few lines, written in haste.	Poche righe, scritte in fretta.
+label	Press {1} to answer, or just say it.	Premi {1} per rispondere, o dillo e basta.
+label	Press {1} to answer.	Premi {1} per rispondere.
+label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Le finestre di IntelEngine richiedono Magelight UI 1.7.1 o successivo: è incluso nell’installer di IntelEngine.

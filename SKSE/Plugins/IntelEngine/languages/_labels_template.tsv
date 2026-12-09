@@ -71,10 +71,13 @@ label	Allow	Allow
 label	Deny	Deny
 label	Deny (Silent)	Deny (Silent)
 label	Informant dispatch refused: {1}.	Informant dispatch refused: {1}.
+label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.
 label	IntelEngine: All tasks reset	IntelEngine: All tasks reset
 label	IntelEngine: Resetting all tasks...	IntelEngine: Resetting all tasks...
 label	Political event refused: {1} between {2} and {3}. The reason is in the IntelEngine log.	Political event refused: {1} between {2} and {3}. The reason is in the IntelEngine log.
 label	Political event: {1} between {2} and {3}.	Political event: {1} between {2} and {3}.
+label	Press {1} to answer, or just say it.	Press {1} to answer, or just say it.
+label	Press {1} to answer.	Press {1} to answer.
 label	Quest dispatch refused: {1}.	Quest dispatch refused: {1}.
 label	Social dispatch refused: missing narration, invalid type, identical NPCs, or unavailable StoryEngine.	Social dispatch refused: missing narration, invalid type, identical NPCs, or unavailable StoryEngine.
 label	Social replacement refused: active trip changed; refresh and confirm replacement.	Social replacement refused: active trip changed; refresh and confirm replacement.

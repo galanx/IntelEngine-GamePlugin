@@ -525,7 +525,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Deliver a message"
@@ -536,7 +536,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Fetch someone"
@@ -547,7 +547,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Escort someone"
@@ -558,7 +558,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Search for someone"
@@ -569,7 +569,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Arrange a meeting"
@@ -591,7 +591,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Deliver a message later"
@@ -602,7 +602,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     # ── Tasks: what followers can be asked to do ──

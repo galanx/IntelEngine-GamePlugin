@@ -23,11 +23,33 @@
                         <plugin name="IntelEngine">
                             <description>AI-powered NPC autonomy for Skyrim, powered by SkyrimNet.
 
-Needs SKSE, SkyrimNet Beta 27+, PapyrusExtender, PapyrusUtil, SkyUI. (Full requirements: the README's Requirements section.)</description>
+Needs SKSE, SkyrimNet Beta 27+, PapyrusExtender, PapyrusUtil, SkyUI. Magelight UI comes with it (next page). (Full requirements: the README's Requirements section.)</description>
                             <image path="fomod\IE-cover.jpg" />
                             <files />
                             <typeDescriptor>
                                 <type name="Required"/>
+                            </typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+            </optionalFileGroups>
+        </installStep>
+        <installStep name="Magelight UI">
+            <optionalFileGroups order="Explicit">
+                <group name="IntelEngine's windows" type="SelectAny">
+                    <plugins order="Explicit">
+                        <plugin name="Magelight UI 1.11.0 (recommended)">
+                            <description>IntelEngine's windows (story offers, a knock at your door, a task to allow) are drawn by Magelight UI. They no longer pause the game: answer them by just saying it, or press Home to choose with keys, mouse or pad. The IntelEngine dashboard uses it too.
+
+Leave this ticked unless another mod in your list already gives you Magelight UI 1.11.0 or newer (SeverActions does): then untick it, or let the newer one win in your mod manager.
+
+Magelight UI by Severause, MIT licence; it renders with Ultralight (free licence). Both licences are installed beside it, in SKSE\Plugins\Magelight\license.</description>
+                            <image path="fomod\IE-cover.jpg" />
+                            <files>
+                                <folder source="MagelightRuntime" destination="" />
+                            </files>
+                            <typeDescriptor>
+                                <type name="Recommended"/>
                             </typeDescriptor>
                         </plugin>
                     </plugins>

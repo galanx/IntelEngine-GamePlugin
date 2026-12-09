@@ -6,8 +6,13 @@
 <title>IntelEngine choice</title>
 <!--
   IntelEngine choice popup (Papyrus IntelEngine_Core.ShowChoice).
-  IN  -- Magelight.Call(view, "ieChoiceShow", '{"token":"r1","title":"..","kind":"..","body":"..","buttons":["a","b"],"timeoutMs":0}')
-  OUT -- window.ieChoice("r1|<index>")  index 0..N-1 (Esc = last), or "r1|t" when the timer ran out.
+  IN  -- Magelight.Call(view, "ieChoiceShow", '{"token":"r1","title":"..","kind":"..","body":"..","buttons":["a","b"],"timeoutMs":60000,
+                                                 "bar":true,"hint":".."}')
+         Magelight.Call(view, "ieChoicePick", "1")   the answer was given in talk: show it, then answer with it
+  OUT -- window.ieChoice("r1|<index>")  index 0..N-1, or "r1|t" when the timer ran out.
+  bar (A1, 4.2): a bar at the bottom of the screen; the game runs on behind it (VR players: a frozen game is not
+  immersive). The player takes it with the answer key (UI mode, no pause) or answers in talk; Escape gives the keys
+  back. Without "bar" (IntelEngine.ini ChoicePause=1): the old centred panel that pauses, Esc = the last button.
   Look: web/choice/preview.html's design (dashboard tokens). Text is set with textContent only.
 -->
 <style>
@@ -50,27 +55,48 @@
   .btn:focus { outline: 2px solid #fbbf24; outline-offset: 1px; }    /* what a pad or the arrow keys have selected */
   .btn.picked { filter: brightness(1.5); }
   .foot { margin-top: 10px; font-size: 10px; color: var(--gray-500); text-align: right; }
+
+  /* The bar (A1): along the bottom, the text on the left, the buttons side by side on the right. */
+  body.bar { align-items: flex-end; }
+  .panel.bar { width: 960px; max-width: 94vw; margin-bottom: 4vh; transition: opacity .35s, transform .35s; }
+  .panel.bar .head { padding: 6px 14px; }
+  .panel.bar .head h1 { font-size: 13px; }
+  .panel.bar .body { display: flex; align-items: center; gap: 14px; padding: 8px 14px 10px; }
+  .panel.bar .text { flex: 1 1 auto; min-width: 0; }
+  .panel.bar .kind { margin-bottom: 4px; }
+  .panel.bar .prompt { font-size: 13px; padding: 6px 10px; }
+  .panel.bar .btns { flex-direction: row; flex: 0 0 auto; margin-top: 0; }
+  .panel.bar .btn { width: auto; min-width: 120px; }
+  .panel.bar .timer { position: absolute; left: 0; right: 0; top: 0; margin: 0; height: 3px; border-radius: 8px 8px 0 0; }
+  .panel.bar { position: relative; }
+  .panel.bar .timer-label { display: none; }
+  .panel.bar .foot { margin: 0; padding: 0 14px 8px; text-align: left; }
+  .panel.bar.leaving { opacity: 0; transform: translateY(16px); }
+  .btn.chosen { outline: 2px solid #34d399; outline-offset: 1px; filter: brightness(1.4); }
+  .btn.chosen span::before { content: '\2713  '; color: #34d399; }
 </style>
 </head>
 <body>
 <div id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="title">
   <div class="head"><h1 id="title"></h1><span class="tag">IntelEngine</span></div>
+  <div id="timer" hidden>
+    <div class="timer"><i id="bar"></i></div>
+    <div class="timer-label"><span id="timeoutLabel"></span><span id="secs"></span></div>
+  </div>
   <div class="body">
-    <div class="kind" id="kind"></div>
-    <div class="prompt" id="text"></div>
-    <div id="timer" hidden>
-      <div class="timer"><i id="bar"></i></div>
-      <div class="timer-label"><span id="timeoutLabel"></span><span id="secs"></span></div>
+    <div class="text">
+      <div class="kind" id="kind"></div>
+      <div class="prompt" id="text"></div>
     </div>
     <div class="btns" id="btns"></div>
-    <div class="foot" id="foot"></div>
   </div>
+  <div class="foot" id="foot"></div>
 </div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var panel = $('panel'), btnsEl = $('btns'), bar = $('bar');
-  var token = '', buttons = [], timerHandle = null, tickHandle = null, heldKey = null, heldTimer = null;
+  var token = '', buttons = [], timerHandle = null, tickHandle = null, heldKey = null, heldTimer = null, isBar = false;
 
   // The panel is laid out for 1080p and scaled with the screen, by height on a wide screen and by width on a
   // square or upright surface (a headset panel), so it reads the same from a desk, a sofa and in VR.
@@ -94,7 +120,13 @@
     stopTimer();
     heldKey = null;
     if (heldTimer !== null) { clearTimeout(heldTimer); heldTimer = null; }
-    panel.classList.remove('visible');
+    if (isBar) {
+      // The bar slides away; a chosen answer stays lit while it goes.
+      panel.classList.add('leaving');
+      setTimeout(function () { panel.classList.remove('visible'); panel.classList.remove('leaving'); }, 380);
+    } else {
+      panel.classList.remove('visible');
+    }
     var tryCall = function () {
       if (typeof window.ieChoice !== 'function') return false;
       try { window.ieChoice(msg); return true; } catch (e) { console.warn('[IntelEngine] choice send failed:', e); return false; }
@@ -120,12 +152,18 @@
       var text = String(label);
       return text.charAt(0).toUpperCase() + text.slice(1);
     });
+    isBar = payload.bar === true;
+    panel.classList.toggle('bar', isBar);
+    document.body.classList.toggle('bar', isBar);
+    panel.classList.remove('leaving');
     $('title').textContent = String(payload.title || '');
     $('kind').textContent = String(payload.kind || '');
     $('text').textContent = String(payload.body || '');
     // Esc sends the last button (the caller's do-nothing answer). The footer said "no answer", but on a quest
     // offer that answer is "Not interested", which turns the quest down.
-    $('foot').textContent = '1-' + buttons.length + ' or arrows + Enter · Esc = ' + buttons[buttons.length - 1];
+    $('foot').textContent = isBar
+      ? String(payload.hint || '')
+      : '1-' + buttons.length + ' or arrows + Enter · Esc = ' + buttons[buttons.length - 1];
     btnsEl.textContent = '';
     buttons.forEach(function (label, i) {
       var b = document.createElement('button');
@@ -143,7 +181,7 @@
     $('timer').hidden = ms <= 0;
     if (ms > 0) {
       if (ms < 1000) ms = 1000;
-      $('timeoutLabel').textContent = 'No answer = ' + (buttons[buttons.length - 1] || '');
+      $('timeoutLabel').textContent = isBar ? '' : 'No answer = ' + (buttons[buttons.length - 1] || '');
       var clone = bar.cloneNode(true);                  // restart the drain
       bar.parentNode.replaceChild(clone, bar); bar = clone;
       var t0 = Date.now();
@@ -158,10 +196,20 @@
     }
 
     panel.classList.add('visible');
-    captureEscape();
+    // In the bar Escape is the host's: it gives the keys back to the game and the bar stays.
+    if (!isBar) captureEscape();
     if (btnsEl.firstChild) btnsEl.firstChild.focus();
   };
-  captureEscape();
+
+  // The answer was given in talk (the script read it): it lights up with a check mark, then the bar answers with it.
+  window.ieChoicePick = function (index) {
+    var i = parseInt(index, 10);
+    if (!token || heldKey !== null || !(i >= 0 && i < buttons.length)) return;
+    var el = btnsEl.children[i];
+    if (el) el.classList.add('chosen');
+    heldKey = { key: '', index: i };
+    heldTimer = setTimeout(function () { heldTimer = null; send(i); }, 1200);
+  };
 
   // An answer given with a key is sent when that key comes up again (or after half a second): the popup closes
   // on the answer, and a key still held then reaches the game. Enter would open a chat box, and a pad's A,
@@ -169,7 +217,7 @@
   function pick(index, key) {
     if (!token || heldKey !== null) return;
     var el = btnsEl.children[index];
-    if (el) el.classList.add('picked');
+    if (el) el.classList.add(isBar ? 'chosen' : 'picked');
     heldTimer = setTimeout(function () { heldTimer = null; send(index); }, 500);
     heldKey = { key: key, index: index };
   }
@@ -181,7 +229,7 @@
     if (!token) return;
     var k = e.key, n = parseInt(k, 10);
     if (heldKey) { e.preventDefault(); return; }
-    if (k === 'Escape') { e.preventDefault(); send(buttons.length - 1); return; }
+    if (k === 'Escape') { if (!isBar) { e.preventDefault(); send(buttons.length - 1); } return; }
     if (n >= 1 && n <= buttons.length && k.length === 1) { e.preventDefault(); pick(n - 1, k); return; }
     var els = btnsEl.children, idx = Array.prototype.indexOf.call(els, document.activeElement);
     if (k === 'Enter' || k === ' ' || k === 'e' || k === 'E') {

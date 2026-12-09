@@ -402,3 +402,6 @@ label	The letter has been folded and unfolded so often that the creases have wor
 label	Dates, names and sums run down every page in a cramped hand. Some rows have been scratched out and written over.	每一頁都用密密麻麻的字跡寫滿了日期、名字和數目。有幾行被劃掉後又重寫過。
 label	Page after page in the same hand: some entries a line long, some running on for pages.	一頁接一頁，都是同一個人的筆跡：有的記錄只有一行，有的連寫好幾頁。
 label	A few lines, written in haste.	幾行字，寫得很匆忙。
+label	Press {1} to answer, or just say it.	按 {1} 回答，或直接說出來。
+label	Press {1} to answer.	按 {1} 回答。
+label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngine 的視窗需要 Magelight UI 1.7.1 或更新版本：IntelEngine 的安裝程式已附帶。

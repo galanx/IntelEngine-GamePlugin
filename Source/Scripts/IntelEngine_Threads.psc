@@ -709,13 +709,13 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
         ElseIf spoken == 2
             answer = "Not now"
         Else
-            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks to be taken to " + place + ".", "I'll do it", "Not now")
+            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks to be taken to " + place + ".", "I'll do it", "Not now", "", 0.0, akNPC)
         EndIf
     EndIf
     StorageUtil.UnsetFloatValue(akNPC, "Intel_AskingForHelp")
     If answer != "I'll do it"
         Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " asked (" + helpKind + ", " + subject + "); not taken on (" + answer + ", spoken " + spoken + ")")
-        If answer != "" && spoken == 0   ; said in talk, they heard it themselves
+        If answer != "" && answer != "TIMED_OUT" && spoken == 0   ; said in talk, they heard it themselves; no answer is nothing to tell
             Core().SendTransientEvent(akNPC, player, player.GetDisplayName() + " did not take on what " + akNPC.GetDisplayName() + " asked; it is not " + player.GetDisplayName() + "'s errand.")
         EndIf
         Return

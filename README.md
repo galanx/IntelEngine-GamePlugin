@@ -328,7 +328,7 @@ Every setting has one name: the MCM, the dashboard's Settings tab and SkyrimNet'
 | NPCs on a task at once | 5 | 1-5 | How many NPCs can be active at once |
 | Wait at a destination (game hours) | 48 | 6-168 | How long an NPC you sent somewhere waits there for you |
 | Visit ends when you walk away (units) | 800 | 300-2000 | How far you walk before an NPC who stayed with you after a task goes back to their own day |
-| Ask before starting | Followers only (Arrange a meeting: Everyone) | Disabled / Followers only / Everyone | Set per action. With Magelight the prompt is a Magelight popup. It closes after 20 seconds, and no answer counts as a silent deny. Director actions never prompt |
+| Ask before starting | Everyone | Disabled / Followers only / Everyone | Set per action. The question is a bar at the bottom of the screen and the game goes on (since 4.2: before, it paused the game, and only followers were asked about by default): say your answer, or press Home to choose with keys, mouse or pad. No answer within 30 seconds counts as a silent deny. Director actions never ask |
 | What followers can be asked to do | All on | On/Off per action | Off: that action is refused for your active followers, without a prompt |
 | Report back after a delivery | On | On/Off | Messengers narrate delivery completion |
 | Wait for you at a meeting (game hours) | 5 | 1-12 | How long NPCs wait at meeting spots |
@@ -373,7 +373,9 @@ One switch per kind of story. The switch carries a name in plain words; the Dire
 
 ## In-Game Dashboard
 
-IntelEngine provides an optional real-time React dashboard via [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1 or newer** (recommended), with [PrismaUI](https://www.prismaui.dev/) as a frozen fallback. Install a host separately; neither runtime is bundled. With neither usable host, the dashboard is unavailable but IE gameplay and the MCM remain enabled.
+IntelEngine provides an optional real-time React dashboard via [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1 or newer** (it comes with IntelEngine's installer since 4.2), with [PrismaUI](https://www.prismaui.dev/) as a frozen fallback. With neither usable host, the dashboard is unavailable but IE gameplay and the MCM remain enabled. The dashboard pauses the game while it is open; IntelEngine's windows do not.
+
+**IntelEngine's windows** (a story's offer, a decision, a knock at your door, a task to allow, a call to arms) are a bar at the bottom of the screen since 4.2, and the game goes on behind them, in VR too. Say your answer to the person it is about (it is read from your talk, in any language), or press Home to give the bar the keys (mouse, arrows, 1-3, a pad; Escape gives them back). Unanswered, the bar slides away after its time: an offer is neither taken nor refused, a task is not allowed. In `IntelEngine.ini` under `[General]`: `ChoiceKey` (the key, as a DirectInput code; 199 = Home), `ChoicePause=1` (the old window that pauses the game, only as a way back), `ActionFormat` (`auto`, `1` or `2`: SkyrimNet's older action format or Actions V2).
 
 Open with the configured hotkey (default: Shift+7). Skyrim must have foreground focus and exactly the configured Ctrl/Shift/Alt modifiers; release a held combo after returning focus. Another host's input ownership blocks opening without stealing focus or showing a notice. Magelight preserves the dashboard's game pause and supports Escape close; PrismaUI retains its existing X/hotkey close behavior without new Escape support.
 
@@ -572,11 +574,10 @@ Both preserved legacy pairs reproduced their verified converted bytes through th
 - [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604) (MCM)
 - [PapyrusUtil](https://www.nexusmods.com/skyrimspecialedition/mods/13048) (persistent storage)
 - [powerofthree's Papyrus Extender](https://www.nexusmods.com/skyrimspecialedition/mods/22854) (package management, linked refs)
-- Papyrus MessageBox (choice prompts; only needed without Magelight UI): [Papyrus MessageBox - SKSE NG](https://www.nexusmods.com/skyrimspecialedition/mods/83578) for Skyrim 1.6 and earlier, or [PapyrusMessageBox-1.7.104](https://www.nexusmods.com/skyrimspecialedition/mods/193932) for Skyrim 1.7
+- [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1+** (comes with IntelEngine's installer, 1.11.0, recommended option; untick it when another mod already gives you 1.11.0 or newer). It draws IntelEngine's windows and the dashboard. Without it no window is shown: offers wait for another meeting and tasks that ask first are not allowed. (Papyrus MessageBox is no longer needed: no window pauses the game.)
 
 ### Optional
 
-- [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1+** — optional, recommended dashboard host. Install separately. With it, IE's choice prompts (Allow/Deny, door knock, quest offer) open as a Magelight page instead of a message box; a prompt waits while another Magelight window, such as the dashboard, holds the screen.
 - [PrismaUI](https://www.prismaui.dev/) — optional frozen dashboard fallback; no new features or fixes on this path. Neither host is required for IE gameplay.
 
 ---

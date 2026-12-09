@@ -400,3 +400,6 @@ label	The letter has been folded and unfolded so often that the creases have wor
 label	Dates, names and sums run down every page in a cramped hand. Some rows have been scratched out and written over.	날짜와 이름, 금액이 빽빽한 글씨로 모든 페이지를 채우고 있습니다. 몇몇 줄은 지워지고 그 위에 다시 쓰여 있습니다.
 label	Page after page in the same hand: some entries a line long, some running on for pages.	같은 필체로 페이지가 이어집니다. 한 줄짜리 기록도 있고, 여러 페이지에 걸친 기록도 있습니다.
 label	A few lines, written in haste.	급히 쓴 몇 줄.
+label	Press {1} to answer, or just say it.	{1} 키를 눌러 답하거나, 그냥 말로 하세요.
+label	Press {1} to answer.	{1} 키를 눌러 답하세요.
+label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngine 창에는 Magelight UI 1.7.1 이상이 필요합니다. IntelEngine 설치 프로그램에 포함되어 있습니다.

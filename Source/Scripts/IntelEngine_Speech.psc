@@ -68,3 +68,11 @@ Bool Function QuestMovesNow(Actor akWho) Global Native
 ; C9 (2026-12-09): whether this text names them (their name, whole words, any language): nobody is told a rumor
 ; about themselves.
 Bool Function NamedIn(Actor akWho, String asText) Global Native
+
+; A1 (2026-12-09): a window's answer given in talk with the person it is about: ReadWindowAnswer has it read (the lines
+; of the last afSeconds), WindowAnswer says what came: -1 being read, 0 nothing, 1..3 the button.
+Function ReadWindowAnswer(Actor akWho, String asQuestion, String asB1, String asB2, String asB3, Float afSeconds) Global Native
+Int Function WindowAnswer(Actor akWho) Global Native
+; IntelEngine.ini: the key that hands the window bar the keys (DirectInput code), and whether windows pause the game.
+Int Function ChoiceKey() Global Native
+Bool Function ChoicePauses() Global Native

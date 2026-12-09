@@ -807,7 +807,7 @@ Function InviteAlong(Actor akNPC)
             WaitForTheirSay(other, 6.0, 4.0)
         EndIf
     EndIf
-    String choice = Core().ShowChoice(akNPC.GetDisplayName(), "Come along", IntelEngine.QuestText(id, "prompt"), "I'll come along", "Not this time")
+    String choice = Core().ShowChoice(akNPC.GetDisplayName(), "Come along", IntelEngine.QuestText(id, "prompt"), "I'll come along", "Not this time", "", 0.0, akNPC)
     If IntelEngine.QuestField(id, "phase") != PHASE_PLANNED
         Return
     EndIf
@@ -815,7 +815,11 @@ Function InviteAlong(Actor akNPC)
         JoinNow(id, akNPC, "hears that " + player.GetDisplayName() + " will come along to " + IntelEngine.QuestText(id, "place") + ", and now travels with " + player.GetDisplayName() + " as a companion")
     Else
         IntelEngine.QuestEndPlanned(id, ENDING_DECLINED)
-        Core().SendTaskNarration(akNPC, "hears that " + player.GetDisplayName() + " will not come along", player)
+        If choice == "TIMED_OUT"
+            Core().SendTaskNarration(akNPC, "has no answer from " + player.GetDisplayName() + " and goes on alone", player)
+        Else
+            Core().SendTaskNarration(akNPC, "hears that " + player.GetDisplayName() + " will not come along", player)
+        EndIf
         RoadVenture = id
         RoadState = ROAD_LEAVING
         RoadSetOff = false
@@ -1156,8 +1160,14 @@ Event OnGiverArrived(Form giverForm, Int id)
         Return
     EndIf
     String prompt = IntelEngine.QuestText(id, "prompt")
-    String choice = Core().ShowChoice(giver.GetDisplayName(), "Quest offer", prompt, "I'll do it", "Not now")
+    String choice = Core().ShowChoice(giver.GetDisplayName(), "Quest offer", prompt, "I'll do it", "Not now", "", 0.0, giver)
     If IntelEngine.QuestField(id, "phase") != PHASE_PLANNED
+        Return
+    EndIf
+    If choice == "TIMED_OUT"
+        ; No answer is no refusal: the offer stays as it is and lapses by itself if it is never taken up.
+        Core().InjectFact(giver, "asked " + player.GetDisplayName() + " for help and has had no answer yet")
+        Core().DebugMsg("Quests: #" + id + " the offer had no answer; it stays open")
         Return
     EndIf
     If choice == "I'll do it" && IntelEngine.QuestAccept(id)
@@ -1486,7 +1496,7 @@ Function OfferHandOver(Int id, Quest jq)
         Return
     EndIf
     WaitForSilence(giver, 15.0)
-    String choice = Core().ShowChoice(giver.GetDisplayName(), "Hand over", "Give the " + IntelEngine.QuestText(id, "itembase") + " back to " + giver.GetDisplayName() + "?", "Hand it over", "Not yet")
+    String choice = Core().ShowChoice(giver.GetDisplayName(), "Hand over", "Give the " + IntelEngine.QuestText(id, "itembase") + " back to " + giver.GetDisplayName() + "?", "Hand it over", "Not yet", "", 0.0, giver)
     If choice != "Hand it over" || !IntelEngine.QuestHandOver(id)
         Return
     EndIf
@@ -1575,7 +1585,7 @@ Event OnOutingOffer(Form akWho, String outing)
         Return
     EndIf
     String choice = c.ShowChoice(npc.GetDisplayName(), "Come along", npc.GetDisplayName() + " asks you " + OutingAsk(kind, place) + ".", \
-        "I'll come along", "Not this time")
+        "I'll come along", "Not this time", "", 0.0, npc)
     If choice != "I'll come along"
         c.InjectFact(npc, player.GetDisplayName() + " could not come along this time; another day, perhaps.")
         c.DebugMsg("Outing: " + npc.GetDisplayName() + "'s " + kind + " was not taken up (" + choice + ")")

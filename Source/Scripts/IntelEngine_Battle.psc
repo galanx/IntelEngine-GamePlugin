@@ -1150,13 +1150,18 @@ Function HailPlayer(Actor caller)
     String body = IntelEngine.BattleSay("choice_body", theirs, others, caller.GetDisplayName())
     String choice = ""
     If othersWouldHave
-        choice = Core.ShowChoice(caller.GetDisplayName(), "Battle", body, joinTheirs, joinOthers, stayOut, 30.0)
+        choice = Core.ShowChoice(caller.GetDisplayName(), "Battle", body, joinTheirs, joinOthers, stayOut, 30.0, caller)
     Else
-        choice = Core.ShowChoice(caller.GetDisplayName(), "Battle", body, joinTheirs, stayOut, "", 30.0)
+        choice = Core.ShowChoice(caller.GetDisplayName(), "Battle", body, joinTheirs, stayOut, "", 30.0, caller)
     EndIf
     caller.ClearLookAt()
     If !IntelEngine.IsBattleActive() || PlayerBattleSide != ""
         Return          ; it is over, or they took a side by word in the meantime
+    EndIf
+    If choice == "TIMED_OUT"
+        ; No answer: nobody was turned down; the player may still take a side by word (JoinBattleByWord).
+        Core.DebugMsg("Battle: no answer to the call to arms")
+        Return
     EndIf
     If choice == joinTheirs
         JoinBattleSide(theirs)
