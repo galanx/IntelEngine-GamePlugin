@@ -1386,6 +1386,12 @@ EndFunction
 
 Int Function GetWaveSoldierCount(Int waveNum)
     ; Battlefield::WaveSize: 8+5+4+3+2 = 22 a side, the lines that draw up being the bigger part.
+    ; A6: scaled in the DLL by "Soldiers per side at most" (Battlefield::ScaledWave); the numbers below are the
+    ; full waves, for a DLL that does not answer.
+    Int scaled = IntelEngine_Speech.BattleWaveSize(waveNum)
+    If scaled > 0 || waveNum > 2
+        return scaled
+    EndIf
     If waveNum == 1
         return 8
     ElseIf waveNum == 2

@@ -65,6 +65,10 @@ Function RememberOuting(Actor akWho, String asText, String asPlace) Global Nativ
 ; moving them right now (their current package is its own). IntelEngine's own journal ties do not count.
 Bool Function QuestMovesNow(Actor akWho) Global Native
 
+; A6 (2026-12-09): how many a side brings up in this wave, as the setting "Soldiers per side at most" makes it
+; (8, 5, 4, 3, 2 at 22, the default; 0 past the fifth).
+Int Function BattleWaveSize(Int aiWave) Global Native
+
 ; C9 (2026-12-09): whether this text names them (their name, whole words, any language): nobody is told a rumor
 ; about themselves.
 Bool Function NamedIn(Actor akWho, String asText) Global Native
