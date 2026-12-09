@@ -81,6 +81,10 @@ Function EnsureMonitoringAlive()
         EndIf
         i += 1
     EndWhile
+    ; Those who wait at their meeting without a slot (B3) hold none, but only this loop looks after them.
+    If HasParkedWaiters()
+        Core.RequestTick(Core.UPDATE_INTERVAL)
+    EndIf
 EndFunction
 
 Function RestartMonitoring()
@@ -88,6 +92,10 @@ Function RestartMonitoring()
     RegisterForSingleUpdate is per-script and doesn't survive save/load.
     Without this, travel tasks loaded from a save would never be monitored.
     Also re-applies AI packages which are runtime-only and don't persist.}
+    ; No pass is running at a load: a mark saved in the middle of one would keep its slot from ever being looked at.
+    CheckingSlots = 0
+    _slotMarkedAt = None
+    CheckingParkedSince = 0.0
     Bool hasActive = false
     Int i = 0
     While i < Core.MAX_SLOTS
@@ -97,6 +105,11 @@ Function RestartMonitoring()
         EndIf
         i += 1
     EndWhile
+    ; B3: those who wait at their meeting without a slot. Their package overrides survive a save, the linked ref and the
+    ; DLL's note that they are busy do not.
+    If RecoverParkedWaiters()
+        hasActive = true
+    EndIf
     If hasActive
         Core.RequestTick(Core.UPDATE_INTERVAL)
         Core.DebugMsg("Travel monitoring restarted")
@@ -532,8 +545,19 @@ Event OnUpdate()
         i += 1
     EndWhile
 
-    If hasActiveTravelers
+    Bool hasParked = HasParkedWaiters()
+    If hasActiveTravelers || hasParked
         Core.RequestTick(Core.UPDATE_INTERVAL)
+    EndIf
+
+    ; B3: a meeting is due and every slot is taken. One who already waits at their own meeting goes on waiting without
+    ; their slot, here, before any slot of this pass is looked at.
+    If SlotWantedUntil > 0.0
+        If Utility.GetCurrentGameTime() > SlotWantedUntil
+            SlotWantedUntil = 0.0
+        ElseIf Core.FindFreeAgentSlot() < 0 && ParkOneWaiter()
+            hasParked = true
+        EndIf
     EndIf
 
     ; Now process slots — if this errors out, the next update is already scheduled
@@ -544,9 +568,22 @@ Event OnUpdate()
         EndIf
         i += 1
     EndWhile
+    If hasParked
+        CheckParkedWaiters()
+    EndIf
 EndEvent
 
 Function CheckTravelSlot(Int slot)
+    ; One look at a slot at a time, and none while its waiter is being parked (ParkWaiter): a look still under way
+    ; when the slot changed hands would time the newcomer out, or greet the player as them.
+    If !HoldSlotMark(slot)
+        Return
+    EndIf
+    CheckTravelSlotNow(slot)
+    DropSlotMark(slot)
+EndFunction
+
+Function CheckTravelSlotNow(Int slot)
     ReferenceAlias slotAlias = Core.GetAgentAlias(slot)
     If slotAlias == None
         Core.ClearSlot(slot)
@@ -1116,9 +1153,10 @@ Bool Function LingerTimeIsUp(Actor npc, Float currentTime)
 EndFunction
 
 Function CheckWaiting(Int slot, Actor npc)
+    ; slot -1: one who waits at their meeting without a slot (B3), looked after by CheckParkedWaiters with this same code.
     Actor player = Game.GetPlayer()
     Float currentTime = Utility.GetCurrentGameTime()
-    Float deadline = Core.SlotDeadlines[slot]
+    Float deadline = WaitDeadline(slot, npc)
     ; Phase: Post-meeting linger (player already met NPC, NPC hanging around)
     If StorageUtil.GetIntValue(npc, "Intel_MeetingLingering") == 1
         If ProcessLingerProximity(slot, npc)
@@ -1201,7 +1239,7 @@ Function CheckWaiting(Int slot, Actor npc)
                             StorageUtil.SetIntValue(npc, "Intel_UnlockedHomeCellId", pCell.GetFormID())
                             ; Redirect toward player — NPC will pathfind through unlocked door
                             ComeThroughDoor(npc)
-                            Core.DebugMsg(npc.GetDisplayName() + " redirected through door into " + Core.SlotTargetNames[slot] + " (player entered building)")
+                            Core.DebugMsg(npc.GetDisplayName() + " redirected through door into " + WaitPlace(slot, npc) + " (player entered building)")
                         EndIf
                         ; Still outside and on the way in, or already through the door and walking up to the
                         ; player: either way the walk goes on (the branch below would call it off).
@@ -1219,7 +1257,7 @@ Function CheckWaiting(Int slot, Actor npc)
             ; GUARD: Never approach across cell boundaries (loading screens).
             ; NPC stays put until the player enters their cell — playerNearby handles that.
             Bool sameCell = npc.GetParentCell() == player.GetParentCell()
-            If sameCell && !IsStayAtDestination(Core.SlotTargetNames[slot])
+            If sameCell && !IsStayAtDestination(WaitPlace(slot, npc))
                 If StorageUtil.GetIntValue(npc, "Intel_MeetingApproaching") != 1
                     ; Only start approach if NPC is visible — avoids ghost notifications
                     If npc.Is3DLoaded()
@@ -1290,12 +1328,12 @@ EndFunction
 Function OnPlayerArrived(Int slot, Actor npc)
     Actor player = Game.GetPlayer()
     Bool scheduled = StorageUtil.GetIntValue(npc, "Intel_IsScheduledMeeting") == 1
-    If scheduled && (Core.SlotStates[slot] != 2 || !CanKeepMeeting(npc, player) || StorageUtil.GetIntValue(npc, "Intel_MeetingLingering") == 1)
+    If scheduled && (!StillAtDestination(slot, npc) || !CanKeepMeeting(npc, player) || StorageUtil.GetIntValue(npc, "Intel_MeetingLingering") == 1)
         Return
     EndIf
     String npcName = npc.GetDisplayName()
     String playerName = player.GetDisplayName()
-    String destination = Core.SlotTargetNames[slot]
+    String destination = WaitPlace(slot, npc)
 
     Core.DebugMsg(npcName + ": Player arrived")
 
@@ -1408,7 +1446,7 @@ Function OnPlayerArrived(Int slot, Actor npc)
 EndFunction
 
 Function OnWaitTimeout(Int slot, Actor npc)
-    String destination = Core.SlotTargetNames[slot]
+    String destination = WaitPlace(slot, npc)
     Actor player = Game.GetPlayer()
     String npcName = npc.GetDisplayName()
 
@@ -1459,7 +1497,11 @@ Function OnWaitTimeout(Int slot, Actor npc)
 
     ; Clear slot but don't restore follower (they gave up)
     ; ClearSlot handles schedule cleanup (preserving future schedules)
-    Core.ClearSlot(slot, false)
+    If slot >= 0
+        Core.ClearSlot(slot, false)
+    Else
+        EndWaitWithoutSlot(npc)
+    EndIf
     ; See CompleteMeeting: one with no routine of their own is walked home instead of staying for good.
     Core.ReleaseLinger(npc)
 EndFunction
@@ -1922,6 +1964,10 @@ Function StartMeetingLinger(Int slot, Actor npc)
     Phase 2: sandbox within 200 units once close (100 units).
     Released when the player walks 800 units away.}
     Actor player = Game.GetPlayer()
+    If slot < 0 && !HoldsActor(npc)
+        ; Waiting without a slot, and the wait was ended meanwhile (a new task, a cancel): nothing to keep them for.
+        Return
+    EndIf
     Core.DebugMsg(npc.GetDisplayName() + " starting meeting linger (approach first)")
 
     ; Clear overrides WITHOUT evaluating — prevents NPC briefly reverting to base AI
@@ -1970,7 +2016,11 @@ Function CompleteMeeting(Int slot, Actor npc, Bool playerLeft = true)
 
     ; Clear the slot and restore follower status
     ; ClearSlot handles schedule cleanup (preserving future schedules)
-    Core.ClearSlotRestoreFollower(slot, npc)
+    If slot >= 0
+        Core.ClearSlotRestoreFollower(slot, npc)
+    Else
+        EndWaitWithoutSlot(npc)
+    EndIf
     ; Someone with a routine of their own goes back to it. Someone without one (many mod-added NPCs only
     ; have a sandbox package) stayed at the meeting place for good: they are walked home.
     Core.ReleaseLinger(npc)
@@ -2063,6 +2113,295 @@ Bool Function IsStayAtDestination(String destination)
         Return true
     EndIf
     Return false
+EndFunction
+
+; =============================================================================
+; B3: WAITING AT A MEETING WITHOUT A TASK SLOT
+;
+; At most five people (Core.MAX_SLOTS, fewer by the setting) can be on their way or waiting at once. A group meeting
+; with more people than that ("everyone in the hall at eight", GitHub #52) left the rest waiting for a slot until the
+; meeting could no longer be kept, because the first ones held theirs all through the meeting. Now, when a meeting is
+; due and every slot is taken (Schedule.RunScheduledTask asks WantSlotForMeeting), one who has already arrived at their
+; own meeting gives up their slot (ParkWaiter) and goes on as before: the same package, linked ref, faction and keys, and
+; the same code (CheckWaiting with slot -1), looked after by this script's own pass (CheckParkedWaiters) and known to
+; the rest of the mod as busy (HoldsActor; in the DLL, IntelEngine_Speech.WaitsWithoutSlot). Meetings that fit the slots
+; never come here. What it keeps is on the person and in a StorageUtil list on this quest ("Intel_ParkedWaiters"): no
+; new record in the save, and a save without the list has nobody parked.
+; =============================================================================
+
+Float SlotWantedUntil = 0.0     ; until when a due meeting wants a slot (game time); 0 = none
+Int CheckingSlots = 0           ; slots looked at (CheckTravelSlot) or being parked (ParkWaiter), one bit per slot
+Float[] _slotMarkedAt           ; when each of those marks was set (real seconds); None until the first mark
+Float CheckingParkedSince = 0.0 ; when CheckParkedWaiters began (real seconds); 0 = not running
+; A mark older than this is from a pass that never came back (the game's script engine can drop a stack under load):
+; it no longer counts, so a slot or the parked waiters are never left unwatched until the next load.
+Float Property MARK_STALE_SECONDS = 20.0 AutoReadOnly
+
+Float Function WaitDeadline(Int slot, Actor npc)
+    {When an arrived NPC stops waiting: their slot's deadline, or, without a slot, the copy on them (SetSlotDeadline
+    writes both, ParkWaiter once more).}
+    If slot >= 0
+        Return Core.SlotDeadlines[slot]
+    EndIf
+    Return StorageUtil.GetFloatValue(npc, "Intel_Deadline", 0.0)
+EndFunction
+
+String Function WaitPlace(Int slot, Actor npc)
+    {Where an arrived NPC waits, in the task's words: their slot's target, or, without a slot, the copy on them.}
+    If slot >= 0
+        Return Core.SlotTargetNames[slot]
+    EndIf
+    Return StorageUtil.GetStringValue(npc, "Intel_Target")
+EndFunction
+
+Bool Function StillAtDestination(Int slot, Actor npc)
+    {Still waiting at the place: their slot in state 2, or still in the list of those waiting without a slot.}
+    If slot >= 0
+        Return Core.SlotStates[slot] == 2
+    EndIf
+    Return HoldsActor(npc)
+EndFunction
+
+Bool Function HoldsActor(Actor npc)
+    {Waits at their meeting without a slot. Asked by Core (the sweep of stale packages, the walk home, a new task, a
+    cancel) and by the scripts that would take somebody over for something else.}
+    Return npc != None && StorageUtil.FormListFind(self, "Intel_ParkedWaiters", npc as Form) >= 0
+EndFunction
+
+Bool Function HasParkedWaiters()
+    Return StorageUtil.FormListCount(self, "Intel_ParkedWaiters") > 0
+EndFunction
+
+Function WantSlotForMeeting()
+    {Schedule: a meeting is due and every task slot is taken. For a tenth of a game hour (every try of the schedule asks
+    again) the next passes let one who already waits at their own meeting go on without their slot (OnUpdate).}
+    SlotWantedUntil = Utility.GetCurrentGameTime() + 0.1 / 24.0
+    Core.RequestTick(Core.UPDATE_INTERVAL)
+EndFunction
+
+Bool Function HoldSlotMark(Int slot)
+    {True when no look at this slot (CheckTravelSlot) and no parking of its waiter (ParkWaiter) is under way, and the
+    slot is now this caller's until DropSlotMark. The test and the mark go together with no call in between. A mark
+    older than MARK_STALE_SECONDS is taken over.}
+    If slot < 0 || slot >= Core.MAX_SLOTS || slot >= 5
+        Return false
+    EndIf
+    If !_slotMarkedAt
+        _slotMarkedAt = new Float[5]
+    EndIf
+    Float now = Utility.GetCurrentRealTime()
+    Int bit = 1
+    Int k = 0
+    While k < slot
+        bit *= 2
+        k += 1
+    EndWhile
+    If (CheckingSlots / bit) % 2 == 1
+        Float at = _slotMarkedAt[slot]
+        If at > 0.0 && at <= now && now - at < MARK_STALE_SECONDS
+            Return false
+        EndIf
+        CheckingSlots -= bit
+    EndIf
+    CheckingSlots += bit
+    _slotMarkedAt[slot] = now
+    Return true
+EndFunction
+
+Function DropSlotMark(Int slot)
+    Int bit = 1
+    Int k = 0
+    While k < slot
+        bit *= 2
+        k += 1
+    EndWhile
+    If (CheckingSlots / bit) % 2 == 1
+        CheckingSlots -= bit
+    EndIf
+    If _slotMarkedAt && slot >= 0 && slot < 5
+        _slotMarkedAt[slot] = 0.0
+    EndIf
+EndFunction
+
+Bool Function ParkOneWaiter()
+    {One who already waits at their own meeting goes on waiting without their slot (ParkWaiter). Someone still waiting for
+    the player first; else someone keeping the player company after the meeting (a player there early met the first ones
+    as they came, they stayed with the player, and the rest of the group never got a slot); never one walking over to the
+    player (a moment later, once there). False when nobody could be.}
+    Int pass = 0
+    While pass < 2
+        Int slot = 0
+        While slot < Core.MAX_SLOTS
+            If MayPark(slot, pass == 1) && HoldSlotMark(slot)
+                Bool parked = ParkWaiter(slot)
+                DropSlotMark(slot)
+                If parked
+                    Return true
+                EndIf
+            EndIf
+            slot += 1
+        EndWhile
+        pass += 1
+    EndWhile
+    Return false
+EndFunction
+
+Bool Function MayPark(Int slot, Bool lingering)
+    {A slot that may be given up: arrived (state 2) for a meeting the player agreed to, not arriving right now, not on the
+    way to the player; still waiting (lingering false), or keeping the player company after the meeting (true).}
+    If Core.SlotStates[slot] != 2 || Core.SlotTaskTypes[slot] != "travel"
+        Return false
+    EndIf
+    Int bit = 1
+    Int k = 0
+    While k < slot
+        bit *= 2
+        k += 1
+    EndWhile
+    If (ArrivingSlots / bit) % 2 == 1
+        Return false
+    EndIf
+    ReferenceAlias slotAlias = Core.GetAgentAlias(slot)
+    If slotAlias == None
+        Return false
+    EndIf
+    Actor npc = slotAlias.GetActorReference()
+    If npc == None || npc.IsDead() || StorageUtil.GetIntValue(npc, "Intel_IsScheduledMeeting") != 1
+        Return false
+    EndIf
+    If StorageUtil.GetIntValue(npc, "Intel_MeetingApproaching") == 1 || StorageUtil.GetIntValue(npc, "Intel_MeetingLingerApproaching") == 1
+        Return false
+    EndIf
+    Return (StorageUtil.GetIntValue(npc, "Intel_MeetingLingering") == 1) == lingering
+EndFunction
+
+Bool Function ParkWaiter(Int slot)
+    {This slot's waiter goes on waiting at their meeting without it. Nothing of theirs is touched (package, linked ref,
+    task faction, keys, the schedule's row): only the slot is given up (Core.HandOverSlot). Called with the slot's mark.}
+    ReferenceAlias slotAlias = Core.GetAgentAlias(slot)
+    Actor npc = None
+    If slotAlias != None
+        npc = slotAlias.GetActorReference()
+    EndIf
+    If npc == None || Core.SlotStates[slot] != 2
+        Return false
+    EndIf
+    String place = Core.SlotTargetNames[slot]
+    ; What the wait reads from the slot stays on them (AllocateSlot and SetSlotDeadline wrote it there; once more here).
+    StorageUtil.SetFloatValue(npc, "Intel_Deadline", Core.SlotDeadlines[slot])
+    StorageUtil.SetStringValue(npc, "Intel_Target", place)
+    StorageUtil.SetIntValue(npc, "Intel_State", 2)
+    ; Known as busy before the slot goes: the sweep of stale packages asks HoldsActor, the DLL's choosers this note.
+    StorageUtil.FormListAdd(self, "Intel_ParkedWaiters", npc as Form, false)
+    IntelEngine_Speech.WaitsWithoutSlot(npc, true)
+    If !Core.HandOverSlot(slot, npc)
+        ForgetParked(npc)
+        Return false
+    EndIf
+    Core.DebugMsg(npc.GetDisplayName() + " waits at " + place + " without a task slot now: slot " + slot + " is free for a meeting that is due")
+    Return true
+EndFunction
+
+Bool Function ForgetParked(Actor npc)
+    {Out of the list of those waiting without a slot, and no longer busy in the DLL's eyes. True when they were in it.}
+    If npc == None
+        Return false
+    EndIf
+    Int removed = StorageUtil.FormListRemove(self, "Intel_ParkedWaiters", npc as Form, true)
+    IntelEngine_Speech.WaitsWithoutSlot(npc, false)
+    Return removed > 0
+EndFunction
+
+Function EndWaitWithoutSlot(Actor npc)
+    {The end of a wait without a slot, as Core.ClearSlot ends one in a slot: the history entry, then everything of the
+    task comes off (Core.ReleaseAgent: packages, linked refs, faction, keys, the schedule's row unless a later one waits;
+    a follower is a teammate again). The callers then send them on as for a slot (Core.ReleaseLinger after a meeting).}
+    If !ForgetParked(npc)
+        Return      ; ended already, by another caller
+    EndIf
+    Core.DebugMsg("Ending the wait without a slot: " + npc.GetDisplayName() + " [result='" + StorageUtil.GetStringValue(npc, "Intel_Result") + "']")
+    String histType = StorageUtil.GetStringValue(npc, "Intel_TaskType")
+    If histType != ""
+        Core.SaveTaskToHistory(npc, histType, StorageUtil.GetStringValue(npc, "Intel_Target"), StorageUtil.GetStringValue(npc, "Intel_Result"), \
+            StorageUtil.GetStringValue(npc, "Intel_Message"), StorageUtil.GetStringValue(npc, "Intel_DeliveryMeetLocation"))
+    EndIf
+    Core.ReleaseAgent(npc, -1)
+    Core.PushDashboardState()
+EndFunction
+
+Function CheckParkedWaiters()
+    {This script's pass over those who wait at their meeting without a slot, with the same CheckWaiting as for a slot.
+    One pass at a time (one that never came back counts for MARK_STALE_SECONDS only).}
+    Float now = Utility.GetCurrentRealTime()
+    If CheckingParkedSince > 0.0 && CheckingParkedSince <= now && now - CheckingParkedSince < MARK_STALE_SECONDS
+        Return
+    EndIf
+    CheckingParkedSince = now
+    Int i = StorageUtil.FormListCount(self, "Intel_ParkedWaiters") - 1
+    While i >= 0
+        Actor npc = StorageUtil.FormListGet(self, "Intel_ParkedWaiters", i) as Actor
+        If npc == None
+            StorageUtil.FormListRemoveAt(self, "Intel_ParkedWaiters", i)
+        Else
+            CheckParkedWaiter(npc)
+        EndIf
+        i -= 1
+    EndWhile
+    CheckingParkedSince = 0.0
+EndFunction
+
+Function CheckParkedWaiter(Actor npc)
+    If npc.IsDead()
+        Core.DebugMsg(npc.GetDisplayName() + " died while waiting at their meeting without a slot")
+        EndWaitWithoutSlot(npc)
+        Return
+    EndIf
+    If Core.FindSlotByAgent(npc) >= 0
+        ; A task of their own in a slot, started by something that did not end this wait (a new task does:
+        ; Core.OverrideExistingTask). Its packages are theirs now: only the wait is forgotten.
+        Core.DebugMsg(npc.GetDisplayName() + " has a task of their own now: their wait without a slot is forgotten")
+        ForgetParked(npc)
+        Return
+    EndIf
+    If StorageUtil.GetIntValue(npc, "Intel_IsScheduledMeeting") != 1 || StorageUtil.GetStringValue(npc, "Intel_TaskType") == ""
+        ; Released whole by something else (the dashboard's Remove, SkyrimNet's package page): nothing left to look after.
+        Core.DebugMsg(npc.GetDisplayName() + " was released elsewhere: their wait without a slot is forgotten")
+        ForgetParked(npc)
+        Return
+    EndIf
+    If npc.IsDisabled()
+        ; As CheckTravelSlot does for one in a slot.
+        String offDest = StorageUtil.GetStringValue(npc, "Intel_MeetingDest")
+        If offDest == ""
+            offDest = WaitPlace(-1, npc)
+        EndIf
+        Core.NotifyPlayer(npc.GetDisplayName() + " could not come to the meeting at " + offDest + ". It is off.")
+        EndWaitWithoutSlot(npc)
+        If Core.Schedule
+            Core.Schedule.ClearScheduleSlotByAgent(npc)
+        EndIf
+        Return
+    EndIf
+    CheckWaiting(-1, npc)
+EndFunction
+
+Bool Function RecoverParkedWaiters()
+    {At a load: those waiting without a slot are busy again in the DLL's eyes and get their linked ref back, by the same
+    rule as one in a slot (RelinkAfterLoad). True when anyone waits so.}
+    Int n = StorageUtil.FormListCount(self, "Intel_ParkedWaiters")
+    Int i = n - 1
+    While i >= 0
+        Actor npc = StorageUtil.FormListGet(self, "Intel_ParkedWaiters", i) as Actor
+        If npc != None && !npc.IsDead()
+            IntelEngine_Speech.WaitsWithoutSlot(npc, true)
+            RelinkAfterLoad(npc)
+        EndIf
+        i -= 1
+    EndWhile
+    If n > 0
+        Core.DebugMsg("Recovered " + n + " waiting at their meeting without a task slot")
+    EndIf
+    Return n > 0
 EndFunction
 
 ; =============================================================================

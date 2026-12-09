@@ -1770,8 +1770,9 @@ Function StartLinger(Int id)
         IntelEngine.ArcLingerOver(id)
         Return
     EndIf
-    If c.FindSlotByActor(who) >= 0
-        ; An errand of IntelEngine's, or following the player: their own packages already keep them right.
+    If c.FindSlotByActor(who) >= 0 || c.WaitsWithoutSlot(who)
+        ; An errand of IntelEngine's (or a wait at a meeting without a slot, B3), or following the player: their own
+        ; packages already keep them right.
         IntelEngine.ArcLingerOver(id)
         Return
     EndIf
