@@ -2966,7 +2966,7 @@ Function OnReturnedFromDelivery(Int slot, Actor agent)
     String question = StorageUtil.GetStringValue(agent, "Intel_MessageQuestion")
     Bool asks = question != "" && !IntelEngine.IsNoneWord(question)
     If asks
-        CollectAnswer(agent, 5)
+        CollectAnswer(agent, 2)   ; (the shared monitoring tick waits meanwhile: two seconds at most)
     EndIf
     String answer = StorageUtil.GetStringValue(agent, "Intel_MessageAnswer")
     StorageUtil.UnsetStringValue(agent, "Intel_MessageQuestion")
@@ -3120,7 +3120,9 @@ Function ArrivedOnLead(Int slot, Actor agent, Actor target, Bool toPlace)
     String place = Core.SlotTargetNames[slot]
     Actor player = Game.GetPlayer()
     Core.DebugMsg(agent.GetDisplayName() + " led the way to " + place)
-    Core.NotifyPlayer(agent.GetDisplayName() + " brought you to " + place)
+    If agent.GetParentCell() == player.GetParentCell()
+        Core.NotifyPlayer(agent.GetDisplayName() + " brought you to " + place)
+    EndIf
     Core.RemoveIntelPackages(agent)
     PO3_SKSEFunctions.SetLinkedRef(agent, None, Core.IntelEngine_TravelTarget)
     StorageUtil.SetStringValue(agent, "Intel_Result", "success")

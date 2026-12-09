@@ -410,3 +410,10 @@ label	{1} wants to lead you to {2}.	{1} möchte Euch den Weg zeigen: {2}.
 label	{1} is leading the way to {2}	{1} zeigt Euch den Weg: {2}
 label	{1} brought you to {2}	{1} hat Euch hingeführt: {2}
 label	{1} gave up leading the way to {2}	{1} hat aufgegeben, Euch hinzuführen: {2}
+label	{1} asks you to come for a drink with them at {2}.	{1} lädt Euch auf einen Trunk ein. Ort: {2}.
+label	{1} asks you to come for a drink with them at the inn.	{1} lädt Euch auf einen Trunk im Gasthaus ein.
+label	{1} asks you to share a meal with them at {2}.	{1} lädt Euch zu einem gemeinsamen Mahl ein. Ort: {2}.
+label	{1} asks you to share a meal with them at the inn.	{1} lädt Euch zu einem gemeinsamen Mahl im Gasthaus ein.
+label	{1} asks you to go round the market in {2} with them.	{1} möchte mit Euch über den Markt gehen. Ort: {2}.
+label	{1} asks you to go hunting with them.	{1} möchte mit Euch auf die Jagd gehen.
+label	{1} asks you to take a walk with them.	{1} möchte mit Euch einen Spaziergang machen.

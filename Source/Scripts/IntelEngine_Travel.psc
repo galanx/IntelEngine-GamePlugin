@@ -293,7 +293,12 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
     String legTime = thenTime
     If secondLeg
         If legTime == "" || IntelEngine.IsNoneWord(legTime)
-            legTime = "in 3 hours"
+            ; No time said: an hour after they can be at the first place (three hours at least).
+            Float legHours = (IntelEngine.CalculateDeadlineFromDistance(akNPC, destMarker, false, 1.0, 12.0) - Utility.GetCurrentGameTime()) * 24.0 + 1.0
+            If legHours < 3.0
+                legHours = 3.0
+            EndIf
+            legTime = "in " + (legHours as Int) + " hours"
         EndIf
         If IntelEngine.ResolveAnyDestination(akNPC, thenPlace) == None && IntelEngine.ResolveSkyrimNetPlace(akNPC, thenPlace) == None
             Core.TellFailure(akNPC, akNPC.GetDisplayName() + " does not know a place called '" + thenPlace + "' to meet at: nothing was arranged.")
@@ -319,18 +324,6 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
             Return false
         EndIf
     EndIf
-    If secondLeg && Core.Schedule
-        ; The meeting sends them on from wherever they are when its time comes and has them wait there for the player
-        ; (asked no second time: the window named both legs). No time said: in three hours.
-        If Core.Schedule.ScheduleMeeting(akNPC, thenPlace, legTime, "Second leg")
-            ; The player is to be met at B, not at A: the first stop is theirs alone (no waiting for the player
-            ; there, and no "stood up" when the player does not come to it).
-            waitForPlayer = 0
-        Else
-            Core.DebugMsg("GoToLocation: the second leg to '" + thenPlace + "' could not be arranged")
-        EndIf
-    EndIf
-
     ; Register event AFTER confirmation (not in YAML — prevents event on deny silent)
     SkyrimNetApi.RegisterEvent("intel_task_event", akNPC.GetDisplayName() + " departed for " + destination + " (task in progress)", akNPC, None)
 
@@ -358,6 +351,19 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
 
     ; Allocate slot
     Core.AllocateSlot(slot, akNPC, "travel", destination, speed, taskOrigin)
+
+    If secondLeg && Core.Schedule
+        ; The second leg, once the first has its slot (booked before, it stayed when the first could not start): a
+        ; meeting that sends them on from wherever they are when its time comes and has them wait there for the
+        ; player (asked no second time: the window named both legs).
+        If Core.Schedule.ScheduleMeeting(akNPC, thenPlace, legTime, "Second leg")
+            ; The player is to be met at B, not at A: the first stop is theirs alone (no waiting for the player
+            ; there, and no "stood up" when the player does not come to it).
+            waitForPlayer = 0
+        Else
+            Core.DebugMsg("GoToLocation: the second leg to '" + thenPlace + "' could not be arranged")
+        EndIf
+    EndIf
 
     ; Store wait hours - deadline will be calculated on arrival, not now
     StorageUtil.SetFloatValue(akNPC, "Intel_WaitHours", waitHours)

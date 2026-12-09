@@ -408,3 +408,10 @@ label	{1} wants to lead you to {2}.	{1}이(가) 당신을 {2}(으)로 안내하�
 label	{1} is leading the way to {2}	{1}: {2}(으)로 길을 안내합니다
 label	{1} brought you to {2}	{1}: {2}에 도착했습니다
 label	{1} gave up leading the way to {2}	{1}: {2} 안내를 포기했습니다
+label	{1} asks you to come for a drink with them at {2}.	{1}이(가) {2}에서 함께 한잔하자고 합니다.
+label	{1} asks you to come for a drink with them at the inn.	{1}이(가) 여관에서 함께 한잔하자고 합니다.
+label	{1} asks you to share a meal with them at {2}.	{1}이(가) {2}에서 함께 식사하자고 합니다.
+label	{1} asks you to share a meal with them at the inn.	{1}이(가) 여관에서 함께 식사하자고 합니다.
+label	{1} asks you to go round the market in {2} with them.	{1}이(가) {2} 시장을 함께 둘러보자고 합니다.
+label	{1} asks you to go hunting with them.	{1}이(가) 함께 사냥하러 가자고 합니다.
+label	{1} asks you to take a walk with them.	{1}이(가) 함께 산책하자고 합니다.

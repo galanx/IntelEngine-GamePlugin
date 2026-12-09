@@ -2158,6 +2158,10 @@ Event OnInvitedVisit(String eventName, String strArg, Float numArg, Form sender)
     If who.IsDead() || who.IsInCombat() || who.IsDisabled() || IntelEngine.StoryPartyHeld(who) || !IntelEngine.LivingWorldMayMove(who, "quest")
         Return
     EndIf
+    ; Nothing is said or recorded for a visit that cannot start now (asked again later).
+    If Core.IsUnsuitableTaskAgent(who) || (Core.FindFreeAgentSlot() < 0 && Core.FindSlotByAgent(who) < 0)
+        Return
+    EndIf
     String name = who.GetDisplayName()
     String pname = player.GetDisplayName()
     String narration
@@ -2177,6 +2181,11 @@ Event OnInvitedVisit(String eventName, String strArg, Float numArg, Form sender)
     StorageUtil.SetIntValue(who, "Intel_InvitedVisit", 1)
     If !DispatchToTarget(who, player, narration, "story")
         StorageUtil.UnsetIntValue(who, "Intel_InvitedVisit")
+        If _dispatchRefusal == "door"
+            ; They came and were sent away, or nobody came to the door: the invitation was taken up all the same
+            ; (else the same person knocked again every ten minutes).
+            IntelEngine.LivingWorldMomentDispatched(who, "invited_visit")
+        EndIf
         Return
     EndIf
     ; Counted as a visit, and the invitation is used up (LivingWorldBridge::OnStoryDispatched).
@@ -7498,9 +7507,10 @@ Function KnockAtTheDoor(Actor npc, Bool heard)
     EndIf
 EndFunction
 
-Event OnKnockAgain(String eventName, String strArg, Float numArg, Form sender)
-    {The visitor knocks again after a pause, twice at most, while nobody has come to the door.}
-    Actor npc = sender as Actor
+Event OnKnockAgain(Form akNpc)
+    {The visitor knocks again after a pause, twice at most, while nobody has come to the door. (A created mod event
+    calls its handler with exactly what was pushed: one form.)}
+    Actor npc = akNpc as Actor
     Int k = 0
     While k < 2 && npc != None
         Utility.Wait(18.0)

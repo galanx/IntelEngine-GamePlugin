@@ -410,3 +410,10 @@ label	{1} wants to lead you to {2}.	{1} don me t'çue deri te {2}.
 label	{1} is leading the way to {2}	{1} po t'prin deri te {2}
 label	{1} brought you to {2}	{1} të çoi deri te {2}
 label	{1} gave up leading the way to {2}	{1} hoqi dorë prej rrugës deri te {2}
+label	{1} asks you to come for a drink with them at {2}.	{1} të fton me pi një gotë bashkë te {2}.
+label	{1} asks you to come for a drink with them at the inn.	{1} të fton me pi një gotë bashkë në han.
+label	{1} asks you to share a meal with them at {2}.	{1} të fton me hangër bukë bashkë te {2}.
+label	{1} asks you to share a meal with them at the inn.	{1} të fton me hangër bukë bashkë në han.
+label	{1} asks you to go round the market in {2} with them.	{1} të fton me u endë bashkë nëpër tregun e {2}.
+label	{1} asks you to go hunting with them.	{1} të fton me dalë bashkë për gjah.
+label	{1} asks you to take a walk with them.	{1} të fton me dalë bashkë për shëtitje.

@@ -137,7 +137,13 @@ label	Give the {1} back to {2}?	Give the {1} back to {2}?
 label	I'll come along	I'll come along
 label	Not this time	Not this time
 label	Your share of the spoils: {1} gold.	Your share of the spoils: {1} gold.
-label	{1} asks you {2}.	{1} asks you {2}.
+label	{1} asks you to come for a drink with them at the inn.	{1} asks you to come for a drink with them at the inn.
+label	{1} asks you to come for a drink with them at {2}.	{1} asks you to come for a drink with them at {2}.
+label	{1} asks you to go hunting with them.	{1} asks you to go hunting with them.
+label	{1} asks you to go round the market in {2} with them.	{1} asks you to go round the market in {2} with them.
+label	{1} asks you to share a meal with them at the inn.	{1} asks you to share a meal with them at the inn.
+label	{1} asks you to share a meal with them at {2}.	{1} asks you to share a meal with them at {2}.
+label	{1} asks you to take a walk with them.	{1} asks you to take a walk with them.
 label	All scheduled tasks cancelled	All scheduled tasks cancelled
 label	at {1}	at {1}
 label	in {1} days at {2}	in {1} days at {2}

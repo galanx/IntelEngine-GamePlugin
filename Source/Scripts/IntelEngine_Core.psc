@@ -3909,7 +3909,7 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     ; One window at a time. The one before is waited for, a little: with the game running, a question asked a minute
     ; ago may no longer fit what is going on, so after half a minute this one is not asked (the caller's no-answer).
     Float waitedForTurn = 0.0
-    While _mlRequest != "" && waitedForTurn < 30.0
+    While _mlRequest != "" && waitedForTurn < CHOICE_SECONDS + 15.0   ; as long as the window before can be up
         Utility.WaitMenuMode(0.25)
         waitedForTurn += 0.25
     EndWhile
@@ -4075,7 +4075,9 @@ EndFunction
 
 Function ForgetOpenChoice()
     {At a load: a window that was up when the game was saved is not there any more (Magelight's views and events
-    belong to the session). Its caller, waiting in a saved stack, gets no answer.}
+    belong to the session). Its caller, waiting in a saved stack, gets no answer. The notice that Magelight is
+    missing may be given again (once a load: it was once a save, for ever).}
+    _mlMissingTold = False
     If _mlRequest != ""
         _mlResult = "t"
     EndIf

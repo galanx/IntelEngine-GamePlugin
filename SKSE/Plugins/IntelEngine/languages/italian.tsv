@@ -411,3 +411,10 @@ label	{1} wants to lead you to {2}.	{1} vuole accompagnarti a {2}.
 label	{1} is leading the way to {2}	{1} ti fa strada verso {2}
 label	{1} brought you to {2}	{1} ti ha accompagnato a {2}
 label	{1} gave up leading the way to {2}	{1} ha rinunciato ad accompagnarti a {2}
+label	{1} asks you to come for a drink with them at {2}.	{1} ti invita a bere qualcosa insieme a {2}.
+label	{1} asks you to come for a drink with them at the inn.	{1} ti invita a bere qualcosa insieme alla locanda.
+label	{1} asks you to share a meal with them at {2}.	{1} ti invita a condividere un pasto a {2}.
+label	{1} asks you to share a meal with them at the inn.	{1} ti invita a condividere un pasto alla locanda.
+label	{1} asks you to go round the market in {2} with them.	{1} ti invita a fare insieme un giro al mercato di {2}.
+label	{1} asks you to go hunting with them.	{1} ti invita ad andare a caccia insieme.
+label	{1} asks you to take a walk with them.	{1} ti invita a fare una passeggiata insieme.

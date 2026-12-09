@@ -2833,19 +2833,26 @@ Function WatchTheDead()
                     who.MoveTo(anchor, 120.0, 60.0, 0.0)
                 EndIf
             ElseIf at == DEAD_AWAY && !live && !who.Is3DLoaded()
+                ; Only where the ground is not in the game now: nobody appears, or falls dead, before the player's
+                ; eyes. Otherwise it waits for a later look.
                 If phase < 0
                     ; Given up before anyone heard of it: back where the game keeps them, alive.
-                    who.MoveToMyEditorLocation()
-                    who.Enable()
-                    Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " was never said to be dead: back where they live")
-                ElseIf anchor != None
+                    who.MoveToMyEditorLocation()   ; (still out of the world: moved, not shown)
+                    If !Core().GroundInGame(who)
+                        who.Enable()
+                        Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " was never said to be dead: back where they live")
+                        ForgetDead(who, i)
+                    EndIf
+                ElseIf anchor == None
+                    ForgetDead(who, i)
+                ElseIf !Core().GroundInGame(anchor)
                     ; The story is over and the body was never laid out: it lies by the place all the same.
                     who.MoveTo(anchor, 120.0, 60.0, 0.0)
                     who.Enable()
                     who.Kill()
                     Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " lies dead by the place")
+                    ForgetDead(who, i)
                 EndIf
-                ForgetDead(who, i)
             EndIf
         EndIf
         i -= 1

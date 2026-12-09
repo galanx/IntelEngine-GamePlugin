@@ -410,3 +410,10 @@ label	{1} wants to lead you to {2}.	{1}があなたを{2}へ案内したがっ�
 label	{1} is leading the way to {2}	{1}が{2}へ案内している
 label	{1} brought you to {2}	{1}があなたを{2}へ案内した
 label	{1} gave up leading the way to {2}	{1}は{2}への案内を諦めた
+label	{1} asks you to come for a drink with them at {2}.	{1}が{2}で一杯やろうと誘っている。
+label	{1} asks you to come for a drink with them at the inn.	{1}が宿屋で一杯やろうと誘っている。
+label	{1} asks you to share a meal with them at {2}.	{1}が{2}で一緒に食事をしようと誘っている。
+label	{1} asks you to share a meal with them at the inn.	{1}が宿屋で一緒に食事をしようと誘っている。
+label	{1} asks you to go round the market in {2} with them.	{1}が{2}の市場を一緒に見て回ろうと誘っている。
+label	{1} asks you to go hunting with them.	{1}が一緒に狩りに行こうと誘っている。
+label	{1} asks you to take a walk with them.	{1}が一緒に散歩しようと誘っている。

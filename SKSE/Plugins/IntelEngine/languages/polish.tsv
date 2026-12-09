@@ -410,3 +410,10 @@ label	{1} wants to lead you to {2}.	{1} chce wskazać ci drogę. Cel: {2}.
 label	{1} is leading the way to {2}	{1} prowadzi. Cel: {2}
 label	{1} brought you to {2}	{1}: jesteście na miejscu. Cel: {2}
 label	{1} gave up leading the way to {2}	{1}: prowadzenie przerwane. Cel: {2}
+label	{1} asks you to come for a drink with them at {2}.	{1} zaprasza cię na wspólny kufel. Miejsce: {2}.
+label	{1} asks you to come for a drink with them at the inn.	{1} zaprasza cię na wspólny kufel w karczmie.
+label	{1} asks you to share a meal with them at {2}.	{1} zaprasza cię na wspólny posiłek. Miejsce: {2}.
+label	{1} asks you to share a meal with them at the inn.	{1} zaprasza cię na wspólny posiłek w karczmie.
+label	{1} asks you to go round the market in {2} with them.	{1} zaprasza cię na wspólny obchód targu. Miejsce: {2}.
+label	{1} asks you to go hunting with them.	{1} zaprasza cię na wspólne polowanie.
+label	{1} asks you to take a walk with them.	{1} zaprasza cię na wspólny spacer.

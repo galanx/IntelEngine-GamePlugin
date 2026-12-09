@@ -411,3 +411,10 @@ label	{1} wants to lead you to {2}.	{1} хочет проводить вас. К
 label	{1} is leading the way to {2}	{1} показывает дорогу. Куда: {2}
 label	{1} brought you to {2}	{1}: вы на месте. Куда: {2}
 label	{1} gave up leading the way to {2}	{1} больше не провожает вас. Куда: {2}
+label	{1} asks you to come for a drink with them at {2}.	{1} зовёт вас выпить вместе. Место: {2}.
+label	{1} asks you to come for a drink with them at the inn.	{1} зовёт вас выпить вместе в таверне.
+label	{1} asks you to share a meal with them at {2}.	{1} зовёт вас разделить трапезу. Место: {2}.
+label	{1} asks you to share a meal with them at the inn.	{1} зовёт вас разделить трапезу в таверне.
+label	{1} asks you to go round the market in {2} with them.	{1} зовёт вас пройтись по рынку. Место: {2}.
+label	{1} asks you to go hunting with them.	{1} зовёт вас вместе на охоту.
+label	{1} asks you to take a walk with them.	{1} зовёт вас вместе прогуляться.

@@ -811,6 +811,13 @@ Function InviteAlong(Actor akNPC)
     If IntelEngine.QuestField(id, "phase") != PHASE_PLANNED
         Return
     EndIf
+    If choice == "TIMED_OUT"
+        ; No answer (or a window that could not be shown) is no refusal: the invitation stands, and the player may
+        ; still ask to come along (TakePlayerAlong); it lapses by itself if never taken up.
+        Core().InjectFact(akNPC, "asked " + player.GetDisplayName() + " to come along to " + IntelEngine.QuestText(id, "place") + " and has had no answer yet")
+        Core().DebugMsg("Quests: #" + id + " the invitation along had no answer; it stays open")
+        Return
+    EndIf
     If choice == "I'll come along"
         JoinNow(id, akNPC, "hears that " + player.GetDisplayName() + " will come along to " + IntelEngine.QuestText(id, "place") + ", and now travels with " + player.GetDisplayName() + " as a companion")
     Else
@@ -1584,10 +1591,12 @@ Event OnOutingOffer(Form akWho, String outing)
     If npc.IsDead() || npc.IsInCombat() || !npc.Is3DLoaded() || npc.GetDistance(player) > 1500.0 || player.IsInCombat()
         Return
     EndIf
-    String choice = c.ShowChoice(npc.GetDisplayName(), "Come along", npc.GetDisplayName() + " asks you " + OutingAsk(kind, place) + ".", \
+    String choice = c.ShowChoice(npc.GetDisplayName(), "Come along", OutingAsk(npc.GetDisplayName(), kind, place), \
         "I'll come along", "Not this time", "", 0.0, npc)
     If choice != "I'll come along"
-        c.InjectFact(npc, player.GetDisplayName() + " could not come along this time; another day, perhaps.")
+        If choice != "TIMED_OUT"   ; (no answer is no word of the player's: nothing is put in their mouth)
+            c.InjectFact(npc, player.GetDisplayName() + " could not come along this time; another day, perhaps.")
+        EndIf
         c.DebugMsg("Outing: " + npc.GetDisplayName() + "'s " + kind + " was not taken up (" + choice + ")")
         Return
     EndIf
@@ -1604,21 +1613,23 @@ Event OnOutingOffer(Form akWho, String outing)
     c.DebugMsg("Outing: " + npc.GetDisplayName() + " and the player set out (" + kind + " " + place + ")")
 EndEvent
 
-String Function OutingAsk(String kind, String place)
-    {The asking, to the player: "to come for a drink with them at the Bannered Mare".}
-    If place == ""
-        place = "the inn"
-    EndIf
-    If kind == "drink"
-        Return "to come for a drink with them at " + place
+String Function OutingAsk(String name, String kind, String place)
+    {The window's sentence, whole for each kind so that every language pack has it as one sentence (translated here,
+    IntelEngine.L): "Lydia asks you to come for a drink with them at the Bannered Mare."}
+    If kind == "drink" && place != ""
+        Return IntelEngine.L(name + " asks you to come for a drink with them at " + place + ".")
+    ElseIf kind == "drink"
+        Return IntelEngine.L(name + " asks you to come for a drink with them at the inn.")
+    ElseIf kind == "meal" && place != ""
+        Return IntelEngine.L(name + " asks you to share a meal with them at " + place + ".")
     ElseIf kind == "meal"
-        Return "to share a meal with them at " + place
-    ElseIf kind == "market"
-        Return "to go round the market in " + place + " with them"
+        Return IntelEngine.L(name + " asks you to share a meal with them at the inn.")
+    ElseIf kind == "market" && place != ""
+        Return IntelEngine.L(name + " asks you to go round the market in " + place + " with them.")
     ElseIf kind == "hunt"
-        Return "to go hunting with them"
+        Return IntelEngine.L(name + " asks you to go hunting with them.")
     EndIf
-    Return "to take a walk with them"
+    Return IntelEngine.L(name + " asks you to take a walk with them.")
 EndFunction
 
 String Function OutingGo(String kind, String place)
