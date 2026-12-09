@@ -291,8 +291,10 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
     ; ends the whole request with the reason, so nothing is half done.
     Bool secondLeg = !isScheduled && thenPlace != "" && !IntelEngine.IsNoneWord(thenPlace)
     String legTime = thenTime
+    Bool legTimeChosen = false
     If secondLeg
         If legTime == "" || IntelEngine.IsNoneWord(legTime)
+            legTimeChosen = true
             ; No time said: an hour after they can be at the first place (three hours at least).
             Float legHours = (IntelEngine.CalculateDeadlineFromDistance(akNPC, destMarker, false, 1.0, 12.0) - Utility.GetCurrentGameTime()) * 24.0 + 1.0
             If legHours < 3.0
@@ -360,6 +362,11 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
             ; The player is to be met at B, not at A: the first stop is theirs alone (no waiting for the player
             ; there, and no "stood up" when the player does not come to it).
             waitForPlayer = 0
+            If legTimeChosen && StorageUtil.GetFloatValue(akNPC, "Intel_ScheduledDepartureHours") > 1.0
+                ; The time was chosen here as the first place's time plus an hour: they leave for B from A, not from
+                ; where they stand now (the estimate is from here, and set them off for B before they reached A).
+                StorageUtil.SetFloatValue(akNPC, "Intel_ScheduledDepartureHours", 1.0)
+            EndIf
         Else
             Core.DebugMsg("GoToLocation: the second leg to '" + thenPlace + "' could not be arranged")
         EndIf

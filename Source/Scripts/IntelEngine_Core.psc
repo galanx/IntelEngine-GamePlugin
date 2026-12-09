@@ -2485,6 +2485,15 @@ Int Function ShowTaskConfirmationForAction(Actor npc, String promptText, String 
 
     ; mode 1 (follower matched) or mode 2 (everyone) — show prompt
     ; Unanswered, the request counts as Deny (Silent) once the time is up, so it never holds up the game.
+    If !ChoiceHostReady()
+        ; No window can be shown (no Magelight UI 1.7.1 or newer): the task goes ahead, as tasks did without a window
+        ; before; a silent "no" here stopped every task of everyone, the defaults being "Everyone" now.
+        If !_mlMissingTold
+            _mlMissingTold = True
+            NotifyPlayer("IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.")
+        EndIf
+        Return 0
+    EndIf
     String result = ShowChoice(npc.GetDisplayName(), "Task permission", promptText, "Allow", "Deny", "Deny (Silent)", PROMPT_SECONDS_TASK, npc)
     If result == "Deny"
         Return 1
@@ -3900,8 +3909,13 @@ String Function ChoiceKeyName(Int code)
 EndFunction
 
 ; Returns "0".."2" (button index), "t" (no answer in time) or "" (no window could be shown).
+Bool Function ChoiceHostReady()
+    {Can a window be shown at all (Magelight UI 1.7.1 or newer)?}
+    Return SKSE.GetPluginVersion("Magelight") > 0 && Magelight.GetVersion() >= 10701
+EndFunction
+
 String Function ShowMagelightChoice(String asTitle, String asKind, String asBody, String asB1, String asB2, String asB3, Int aiCount, Float afTimeoutSecs, Actor akWith = None)
-    If SKSE.GetPluginVersion("Magelight") <= 0 || Magelight.GetVersion() < 10701
+    If !ChoiceHostReady()
         DebugMsg("ShowChoice: no usable Magelight (1.7.1 or newer): nothing is asked")
         Return ""
     EndIf
