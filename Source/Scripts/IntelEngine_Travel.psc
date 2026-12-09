@@ -557,6 +557,9 @@ Event OnUpdate()
             SlotWantedUntil = 0.0
         ElseIf Core.FindFreeAgentSlot() < 0 && ParkOneWaiter()
             hasParked = true
+            ; One slot for the one asking: asked again if they still need one (else the next pass parked a second
+            ; waiter for a meeting that had taken the first's slot already).
+            SlotWantedUntil = 0.0
         EndIf
     EndIf
 
@@ -2292,12 +2295,17 @@ Bool Function ParkWaiter(Int slot)
     StorageUtil.SetStringValue(npc, "Intel_Target", place)
     StorageUtil.SetIntValue(npc, "Intel_State", 2)
     ; Known as busy before the slot goes: the sweep of stale packages asks HoldsActor, the DLL's choosers this note.
+    ; (Being parked: the pass over the parked leaves them alone until the slot has been given up. A second pass of the
+    ; shared tick could find them listed and still in their slot in between, and forget them.)
+    StorageUtil.SetIntValue(npc, "Intel_Parking", 1)
     StorageUtil.FormListAdd(self, "Intel_ParkedWaiters", npc as Form, false)
     IntelEngine_Speech.WaitsWithoutSlot(npc, true)
     If !Core.HandOverSlot(slot, npc)
+        StorageUtil.UnsetIntValue(npc, "Intel_Parking")
         ForgetParked(npc)
         Return false
     EndIf
+    StorageUtil.UnsetIntValue(npc, "Intel_Parking")
     Core.DebugMsg(npc.GetDisplayName() + " waits at " + place + " without a task slot now: slot " + slot + " is free for a meeting that is due")
     Return true
 EndFunction
@@ -2366,6 +2374,9 @@ Function CheckParkedWaiters()
 EndFunction
 
 Function CheckParkedWaiter(Actor npc)
+    If StorageUtil.GetIntValue(npc, "Intel_Parking") == 1
+        Return   ; being parked right now (ParkWaiter): looked at on the next pass
+    EndIf
     If npc.IsDead()
         Core.DebugMsg(npc.GetDisplayName() + " died while waiting at their meeting without a slot")
         EndWaitWithoutSlot(npc)
@@ -2407,6 +2418,9 @@ Bool Function RecoverParkedWaiters()
     Int i = n - 1
     While i >= 0
         Actor npc = StorageUtil.FormListGet(self, "Intel_ParkedWaiters", i) as Actor
+        If npc != None
+            StorageUtil.UnsetIntValue(npc, "Intel_Parking")   ; a parking cut off by the save is over
+        EndIf
         If npc != None && !npc.IsDead()
             IntelEngine_Speech.WaitsWithoutSlot(npc, true)
             RelinkAfterLoad(npc)
