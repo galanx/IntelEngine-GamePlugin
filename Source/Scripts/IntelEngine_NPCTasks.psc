@@ -2961,7 +2961,10 @@ Function OnReturnedFromDelivery(Int slot, Actor agent)
     String targetName = Core.SlotTargetNames[slot]
     String agentName = agent.GetDisplayName()
     Actor player = Game.GetPlayer()
-    Bool playerPresent = (agent.GetParentCell() == player.GetParentCell())
+    ; With the player: in their cell, or (out of doors, where a cell's border runs through every street) loaded and
+    ; within talking reach. The cell alone was asked, and an answer brought back across such a border was dropped.
+    Bool playerPresent = (agent.GetParentCell() == player.GetParentCell()) \
+        || (agent.Is3DLoaded() && player.Is3DLoaded() && agent.GetDistance(player) <= 1500.0)
 
     ; A4: a question's answer is told on return whatever "report back" says (it is what the errand was for). An answer
     ; still on its way is waited for a few seconds at most; none at all is said as such.

@@ -305,19 +305,35 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
     Bool secondLeg = !isScheduled && thenPlace != "" && !IntelEngine.IsNoneWord(thenPlace)
     String legTime = thenTime
     Bool legTimeChosen = false
+    Float legOnward = 1.0   ; game hours from the first place to the second (a time chosen here)
     If secondLeg
+        ObjectReference thenRef = IntelEngine.ResolveAnyDestination(akNPC, thenPlace)
+        If thenRef == None
+            thenRef = IntelEngine.ResolveSkyrimNetPlace(akNPC, thenPlace)
+        EndIf
+        If thenRef == None
+            Core.TellFailure(akNPC, akNPC.GetDisplayName() + " does not know a place called '" + thenPlace + "' to meet at: nothing was arranged.")
+            Return false
+        EndIf
         If legTime == "" || IntelEngine.IsNoneWord(legTime)
             legTimeChosen = true
-            ; No time said: an hour after they can be at the first place (three hours at least).
-            Float legHours = (IntelEngine.CalculateDeadlineFromDistance(akNPC, destMarker, false, 1.0, 12.0) - Utility.GetCurrentGameTime()) * 24.0 + 1.0
+            ; No time said: the way to the first place, an hour there, and the way on from it to the second (three
+            ; hours at least). It was the way to the first place and one hour: they left it the moment they came,
+            ; and were hours late where the second place lay far from the first.
+            Float nowDays = Utility.GetCurrentGameTime()
+            Float legFirst = (IntelEngine.CalculateDeadlineFromDistance(akNPC, destMarker, false, 1.0, 12.0) - nowDays) * 24.0
+            legOnward = (IntelEngine.CalculateDeadlineFromDistance(destMarker, thenRef, false, 1.0, 12.0) - nowDays) * 24.0
+            If legOnward > 2.0 && (destMarker.IsInInterior() || thenRef.IsInInterior())
+                legOnward = 2.0   ; (indoors the two places are measured in rooms of their own: the figure means nothing)
+            EndIf
+            If legOnward < 1.0
+                legOnward = 1.0
+            EndIf
+            Float legHours = legFirst + 1.0 + legOnward
             If legHours < 3.0
                 legHours = 3.0
             EndIf
-            legTime = "in " + (legHours as Int) + " hours"
-        EndIf
-        If IntelEngine.ResolveAnyDestination(akNPC, thenPlace) == None && IntelEngine.ResolveSkyrimNetPlace(akNPC, thenPlace) == None
-            Core.TellFailure(akNPC, akNPC.GetDisplayName() + " does not know a place called '" + thenPlace + "' to meet at: nothing was arranged.")
-            Return false
+            legTime = "in " + Math.Ceiling(legHours) + " hours"
         EndIf
         If IntelEngine.ParseTimeCondition(legTime) < 0.0
             Core.TellFailure(akNPC, akNPC.GetDisplayName() + " could not make out when that was meant to be (\"" + legTime + "\"): nothing was arranged.")
@@ -375,10 +391,10 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
             ; The player is to be met at B, not at A: the first stop is theirs alone (no waiting for the player
             ; there, and no "stood up" when the player does not come to it).
             waitForPlayer = 0
-            If legTimeChosen && StorageUtil.GetFloatValue(akNPC, "Intel_ScheduledDepartureHours") > 1.0
-                ; The time was chosen here as the first place's time plus an hour: they leave for B from A, not from
-                ; where they stand now (the estimate is from here, and set them off for B before they reached A).
-                StorageUtil.SetFloatValue(akNPC, "Intel_ScheduledDepartureHours", 1.0)
+            If legTimeChosen
+                ; The time was chosen here: they leave for B from A, the way on before the meeting, not from where
+                ; they stand now (the schedule's estimate is from here, and set them off for B before they reached A).
+                StorageUtil.SetFloatValue(akNPC, "Intel_ScheduledDepartureHours", legOnward)
             EndIf
         Else
             Core.DebugMsg("GoToLocation: the second leg to '" + thenPlace + "' could not be arranged")

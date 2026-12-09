@@ -10,6 +10,7 @@ Int Property SLOTS = 4 AutoReadOnly
 Int Property PHASE_PLANNED = 0 AutoReadOnly
 Int Property PHASE_OPEN = 1 AutoReadOnly
 Int Property ENDING_DONE = 10 AutoReadOnly
+Int Property ENDING_LAPSED = 17 AutoReadOnly   ; never offered: dropped, or run out before anyone heard of it
 Int Property ENDING_SETTLED = 18 AutoReadOnly
 Int Property ENDING_STAYEDOUT = 19 AutoReadOnly
 Int Property EFFECT_PAYGOLD = 1 AutoReadOnly
@@ -762,6 +763,9 @@ Event OnAskerArrived(Form askerForm, Int id)
             Return
         EndIf
     EndIf
+    ; The asker has spoken of it to the player, near them: whoever of the story was found dead is dead from now on,
+    ; whatever becomes of the story (WatchTheDead).
+    TheDeadAreTold(id)
     ; The player may answer in their own words: a yes or a no said to the one who asked is taken as said, and the
     ; window comes only when nothing was said or nothing was decided.
     Int spoken = SpokenAnswer(id, asker, beganAt)
@@ -2855,6 +2859,20 @@ Bool Function TheDeadGone(Int id)
     Return true
 EndFunction
 
+Function TheDeadAreTold(Int id)
+    {The asker has made their request to the player (OnAskerArrived): the player has heard that these people were
+    found dead. A story that is dropped or runs out after that leaves them dead; one that never got this far gives
+    them back alive (WatchTheDead).}
+    Int k = 0
+    While k < 3
+        Actor who = IntelEngine.ArcForm(id, "cluedead" + k) as Actor
+        If who != None && StorageUtil.GetIntValue(who, "Intel_ArcDead", 0) == id
+            StorageUtil.SetIntValue(who, "Intel_ArcDeadTold", id)
+        EndIf
+        k += 1
+    EndWhile
+EndFunction
+
 Function WatchTheDead()
     {Every look: the story's own dead are moved on by what is true now (as the captives are).}
     Int i = StorageUtil.FormListCount(self, "Intel_ArcDead") - 1
@@ -2868,7 +2886,7 @@ Function WatchTheDead()
             Int id = StorageUtil.GetIntValue(who, "Intel_ArcDead", 0)
             Int k = StorageUtil.GetIntValue(who, "Intel_ArcDeadClue", 0)
             Int at = StorageUtil.GetIntValue(who, "Intel_ArcDeadAt", DEAD_TOTAKE)
-            Int phase = IntelEngine.ArcField(id, "phase")   ; -1 dropped, 0 planned, 1 open, 2 ended
+            Int phase = IntelEngine.ArcField(id, "phase")   ; -1 gone from the book, 0 planned, 1 open, 2 ended
             Bool live = phase == PHASE_PLANNED || phase == PHASE_OPEN
             ObjectReference anchor = IntelEngine.ArcForm(id, "clueanchor" + k) as ObjectReference
             If at == DEAD_TOTAKE
@@ -2887,7 +2905,13 @@ Function WatchTheDead()
             ElseIf at == DEAD_AWAY && !live && !who.Is3DLoaded()
                 ; Only where the ground is not in the game now: nobody appears, or falls dead, before the player's
                 ; eyes. Otherwise it waits for a later look.
-                If phase < 0
+                ; Never told to the player: the story is gone from the book, or it was dropped or ran out before its
+                ; asker had made their request (ending Lapsed, and no mark of the request: TheDeadAreTold). A dropped
+                ; or lapsed story has phase 2 and ending 17, never a phase below 0: the phase alone was asked here,
+                ; and a hunt that ran out before anyone heard of it had its person laid out dead for nothing.
+                Bool untold = phase < 0 || (IntelEngine.ArcField(id, "ending") == ENDING_LAPSED \
+                    && StorageUtil.GetIntValue(who, "Intel_ArcDeadTold", 0) != id)
+                If untold
                     ; Given up before anyone heard of it: back where the game keeps them, alive.
                     who.MoveToMyEditorLocation()   ; (still out of the world: moved, not shown)
                     If !Core().GroundInGame(who)
@@ -2896,7 +2920,15 @@ Function WatchTheDead()
                         ForgetDead(who, i)
                     EndIf
                 ElseIf anchor == None
-                    ForgetDead(who, i)
+                    ; Said to be dead, and the place has no ground to lie on: dead where the game keeps them (left
+                    ; out of the world alive, they were gone for good and dead for nobody).
+                    who.MoveToMyEditorLocation()
+                    If !Core().GroundInGame(who)
+                        who.Enable()
+                        who.Kill()
+                        Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " lies dead where they lived (the place has no ground for them)")
+                        ForgetDead(who, i)
+                    EndIf
                 ElseIf !Core().GroundInGame(anchor)
                     ; The story is over and the body was never laid out: it lies by the place all the same.
                     who.MoveTo(anchor, 120.0, 60.0, 0.0)
@@ -2915,6 +2947,7 @@ Function ForgetDead(Actor who, Int i)
     StorageUtil.UnsetIntValue(who, "Intel_ArcDead")
     StorageUtil.UnsetIntValue(who, "Intel_ArcDeadClue")
     StorageUtil.UnsetIntValue(who, "Intel_ArcDeadAt")
+    StorageUtil.UnsetIntValue(who, "Intel_ArcDeadTold")
     StorageUtil.FormListRemoveAt(self, "Intel_ArcDead", i)
 EndFunction
 

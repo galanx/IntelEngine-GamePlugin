@@ -3894,6 +3894,7 @@ Float Property CHOICE_SECONDS = 60.0 AutoReadOnly   ; how long a window waits wh
 
 String _mlRequest = ""
 String _mlResult = ""
+String _mlLoadedOver = ""   ; the window that was up when the game was last loaded (ForgetOpenChoice)
 Int _mlView = 0
 Int _mlCount = 0
 Bool _mlTimed = False
@@ -3989,6 +3990,13 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     While _mlRequest != "" && waitedForTurn < CHOICE_SECONDS + 15.0   ; as long as the window before can be up
         Utility.WaitMenuMode(0.25)
         waitedForTurn += 0.25
+        If _mlRequest != "" && _mlRequest == _mlLoadedOver && waitedForTurn >= 3.0
+            ; The window that was up when the game was loaded: its caller ends it within a moment of the load
+            ; (ForgetOpenChoice). Still here three seconds on, that caller did not come back with the save (its
+            ; stack was lost), and nobody would ever end it: every window after it went unasked for good.
+            DebugMsg("ShowChoice: the window of the save before had nobody left to end it: cleared")
+            _mlRequest = ""
+        EndIf
     EndWhile
     If _mlRequest != ""
         DebugMsg("ShowChoice: an earlier window is still open: not asked")
@@ -3998,18 +4006,21 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     If !Magelight.IsReady()
         Return EndML(token, "")
     EndIf
+    _mlResult = ""
     _mlPaused = IntelEngine_Speech.ChoicePauses()
     If _mlPaused
         ; (The way back: the old window that pauses, over any other page that holds the keys only once it lets go.)
-        While Magelight.IsReady() && Magelight.IsUIModeActive() && waitedForTurn < 120.0
+        While _mlResult == "" && Magelight.IsReady() && Magelight.IsUIModeActive() && waitedForTurn < 120.0
             Utility.WaitMenuMode(0.25)
             waitedForTurn += 0.25
         EndWhile
+        If _mlResult != ""
+            Return EndML(token, "t")   ; a load came meanwhile (ForgetOpenChoice): not asked in the game after it
+        EndIf
         If Magelight.IsUIModeActive()
             Return EndML(token, "")
         EndIf
     EndIf
-    _mlResult = ""
     _mlCount = aiCount
     _mlTimed = afTimeoutSecs > 0.0
     _mlDomReady = False
@@ -4155,6 +4166,7 @@ Function ForgetOpenChoice()
     belong to the session). Its caller, waiting in a saved stack, gets no answer. The notice that Magelight is
     missing may be given again (once a load: it was once a save, for ever).}
     _mlMissingTold = False
+    _mlLoadedOver = _mlRequest   ; (ShowMagelightChoice clears it when nobody is left to end it)
     If _mlRequest != ""
         _mlResult = "t"
     EndIf

@@ -2693,7 +2693,18 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
         If exteriorDoor != None
             ; NPC stays at their origin (unloaded/far away) — player never sees them.
             ; The prompt fires before MoveTo, slot allocation, or package application.
+            ; The question stays up for a minute with the game running on behind it (4.2: no window pauses), and
+            ; IsActive is only set further down: a second story started in that minute (its callers ask IsActive
+            ; and ArrivalHandling) was overwritten by this one when the answer came, and its visitor was left in
+            ; a slot. The latch every caller asks is held for the question, and let go as soon as it is answered.
+            Bool heldForKnock = !ArrivalHandling
+            If heldForKnock
+                ArrivalHandling = true
+            EndIf
             String knockResult = AskAtTheDoor(npc)
+            If heldForKnock
+                ArrivalHandling = false
+            EndIf
 
             npc.MoveTo(exteriorDoor, 0.0, 0.0, 0.0, false)
             If knockResult == "Let them in"

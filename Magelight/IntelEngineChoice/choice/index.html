@@ -148,6 +148,9 @@
     payload = payload || {};
     stopTimer();
     if (leaveHandle !== null) { clearTimeout(leaveHandle); leaveHandle = null; }
+    // A pick still held (shown, not yet sent) was the window before's: sent now, it would answer this one.
+    heldKey = null;
+    if (heldTimer !== null) { clearTimeout(heldTimer); heldTimer = null; }
     token = String(payload.token || '');
     // The labels are script strings, and the game's string pool keeps one spelling per word whatever its case:
     // "Deny" arrived as "deny" between "Allow" and "Deny (Silent)". Labels are sentence case: first letter up.
