@@ -2531,6 +2531,22 @@ Int Function ShowTaskConfirmationForAction(Actor npc, String promptText, String 
         EndIf
     EndIf
 
+    ; Prepared for SkyrimNet's Actions V2 (announced, not released as of 4.2). With it SkyrimNet checks by itself, before
+    ; an action reaches this script, that the NPC really agreed to act (a model step the player never sees; its own
+    ; confirmation window is switched off in IntelEngine's V2 files, so nobody is ever asked twice). "Everyone" became
+    ; the default in 4.2 to stop tasks started by mistake, which is what that check is for: so for the tasks whose V2
+    ; description says "only because {player} asked", the question steps back to followers, as it was up to 4.1.1.
+    ; Not for going somewhere (an NPC may set off there on their own idea, and that is what the question is for), and
+    ; not for a meeting (asked about everyone before 4.2 too). IntelEngine.ini AskAfterActionCheck=always keeps every
+    ; question as set. Nothing changes on a SkyrimNet without Actions V2 (the native is false there).
+    If mode == 2 && taskOrigin == "SkyrimNet dialogue action" && !npc.IsPlayerTeammate() \
+        && (actionName == "DeliverMessage" || actionName == "FetchPerson" || actionName == "EscortTarget" || actionName == "SearchForActor" \
+            || actionName == "ScheduleFetch" || actionName == "ScheduleDelivery") \
+        && IntelEngine_Speech.ActionCheckStandsIn()
+        DebugMsg("Task permission: " + actionName + " of " + npc.GetDisplayName() + " is not asked about (SkyrimNet's own check passed it; AskAfterActionCheck=auto)")
+        Return 0
+    EndIf
+
     If mode == 0
         Return 0  ; disabled
     EndIf
