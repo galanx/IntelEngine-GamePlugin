@@ -657,6 +657,56 @@ Int Function SpokenAnswer(Int id, Actor asker, Float beganAt)
     Return answer
 EndFunction
 
+Function LateAnswer(Int id, Actor asker)
+    {D2a (the user, 2026-12-09: "guardrails should be present to prevent these edge cases"): an offer the window got no
+    answer to is listened for three minutes longer. A yes or a no the player says to the one who asked while they are
+    still near (walking back, or caught up with) is read from the talk as at once (IntelEngine.ArcReadOffer) and taken:
+    "I accept" said a minute late no longer waits for the next time they ask. Nothing heard: the offer stays deferred.}
+    Actor player = Game.GetPlayer()
+    Float lastRead = Utility.GetCurrentRealTime()
+    Float waited = 0.0
+    While waited < 180.0
+        Utility.Wait(1.0)
+        waited += 1.0
+        If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker == None || asker.IsDead() || asker.IsInCombat()
+            Return
+        EndIf
+        Float since = IntelEngine.GetSecondsSincePlayerSpoke()
+        Bool newLine = since >= 0.0 && since < Utility.GetCurrentRealTime() - lastRead
+        If newLine && asker.Is3DLoaded() && asker.GetDistance(player) <= 1500.0
+            lastRead = Utility.GetCurrentRealTime()
+            ; What the asker says to it belongs to the talk that is read.
+            Utility.Wait(1.5)
+            Quests().WaitForTheirSay(asker, 20.0)
+            IntelEngine.ArcReadOffer(id)
+            Int answer = -1
+            Float reading = 0.0
+            While answer < 0 && reading < 26.0
+                Utility.Wait(0.5)
+                reading += 0.5
+                answer = IntelEngine.ArcOfferSpoken(id)
+            EndWhile
+            If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED
+                Return
+            EndIf
+            If answer == 1
+                Core().DebugMsg("Arcs: #" + id + " a yes was said to " + asker.GetDisplayName() + " after the window: taken on")
+                If IntelEngine.ArcAccept(id)
+                    Open(id)
+                ElseIf IntelEngine.ArcField(id, "phase") == PHASE_PLANNED
+                    Core().NotifyPlayer("You have two active stories. This offer will still be here later.")
+                EndIf
+                Return
+            ElseIf answer == 2
+                Core().DebugMsg("Arcs: #" + id + " a no was said to " + asker.GetDisplayName() + " after the window: turned down")
+                IntelEngine.ArcDecline(id)
+                Return
+            EndIf
+            lastRead = Utility.GetCurrentRealTime()
+        EndIf
+    EndWhile
+EndFunction
+
 Event OnAskerArrived(Form askerForm, Int id)
     {The asker reached the player and was told to speak (StoryEngine, seek_player arrival). Once their say is over, the
     player chooses in the popup.}
@@ -739,6 +789,7 @@ Event OnAskerArrived(Form askerForm, Int id)
     If choice != "I'll do it" && choice != "Not now"
         IntelEngine.ArcOfferDeferred(id)
         Core().StoryEngine.VisitOver(asker)
+        LateAnswer(id, asker)
         Return
     EndIf
     If choice == "I'll do it"
