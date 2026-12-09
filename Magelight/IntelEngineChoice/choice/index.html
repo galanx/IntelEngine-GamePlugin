@@ -107,6 +107,7 @@
   fit();
   window.addEventListener('resize', fit);
 
+  var leaveHandle = null;
   function stopTimer() {
     if (timerHandle !== null) { clearTimeout(timerHandle); timerHandle = null; }
     if (tickHandle !== null) { clearInterval(tickHandle); tickHandle = null; }
@@ -123,7 +124,8 @@
     if (isBar) {
       // The bar slides away; a chosen answer stays lit while it goes.
       panel.classList.add('leaving');
-      setTimeout(function () { panel.classList.remove('visible'); panel.classList.remove('leaving'); }, 380);
+      // (Kept, so that a bar shown within the slide cancels it: it hid the next bar, which then timed out unseen.)
+      leaveHandle = setTimeout(function () { leaveHandle = null; panel.classList.remove('visible'); panel.classList.remove('leaving'); }, 380);
     } else {
       panel.classList.remove('visible');
     }
@@ -145,6 +147,7 @@
     }
     payload = payload || {};
     stopTimer();
+    if (leaveHandle !== null) { clearTimeout(leaveHandle); leaveHandle = null; }
     token = String(payload.token || '');
     // The labels are script strings, and the game's string pool keeps one spelling per word whatever its case:
     // "Deny" arrived as "deny" between "Allow" and "Deny (Silent)". Labels are sentence case: first letter up.
@@ -208,6 +211,7 @@
     var el = btnsEl.children[i];
     if (el) el.classList.add('chosen');
     heldKey = { key: '', index: i };
+    stopTimer();   // an answer given in the last moments is not overtaken by the window's own clock
     heldTimer = setTimeout(function () { heldTimer = null; send(i); }, 1200);
   };
 
@@ -218,6 +222,7 @@
     if (!token || heldKey !== null) return;
     var el = btnsEl.children[index];
     if (el) el.classList.add(isBar ? 'chosen' : 'picked');
+    stopTimer();   // (as above)
     heldTimer = setTimeout(function () { heldTimer = null; send(index); }, 500);
     heldKey = { key: key, index: index };
   }
