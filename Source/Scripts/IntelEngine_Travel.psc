@@ -2330,7 +2330,8 @@ Function EndWaitWithoutSlot(Actor npc)
 EndFunction
 
 Function EndAllWaitsWithoutSlot()
-    {Core.ForceResetAllSlots (the player's "reset all tasks"): every wait without a slot ends, as every slot is cleared.}
+    {Core.ForceResetAllSlots, the player's reset of every task in the MCM: every wait without a slot ends, as every slot
+    is cleared.}
     Int i = StorageUtil.FormListCount(self, "Intel_ParkedWaiters") - 1
     While i >= 0
         Actor npc = StorageUtil.FormListGet(self, "Intel_ParkedWaiters", i) as Actor
