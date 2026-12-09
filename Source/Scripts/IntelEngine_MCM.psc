@@ -1806,7 +1806,8 @@ Bool Function IsScheduleCancelOption(Int optionId)
             If display != "Empty"
                 Bool confirm = ShowMessage(ScheduleRow(display, true), true, "$Yes", "$No")
                 If confirm
-                    Core.Schedule.ClearScheduleSlot(i)
+                    ; B3: ends the wait of one who waits at that meeting without a task slot too.
+                    Core.Schedule.CancelRow(i)
                     ForcePageReset()
                 EndIf
             EndIf

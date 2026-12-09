@@ -589,7 +589,8 @@ Bool Function FetchNPC(Actor akAgent, String targetName, String failReason = "no
 
     ; Don't interrupt if the target is actively doing their own task
     Int existingSlot = Core.FindSlotByAgent(targetNPC)
-    If existingSlot >= 0
+    ; (B3: waiting at their meeting without a task slot is a task of their own too.)
+    If existingSlot >= 0 || Core.WaitsWithoutSlot(targetNPC)
         Core.DebugMsg("FetchNPC: " + targetNPC.GetDisplayName() + " is busy in slot " + existingSlot + " - cannot fetch")
         Core.SendTaskNarration(akAgent, akAgent.GetDisplayName() + " tried to fetch " + targetNPC.GetDisplayName() + " but they are busy with another task.")
         Return false
@@ -1265,7 +1266,8 @@ Bool Function EscortTarget(Actor akAgent, String targetName, String destination 
     ; they're already doing their own task (e.g., escorting someone else).
     ; FindSlotByAgent checks if they're the primary actor in a slot.
     Int existingSlot = Core.FindSlotByAgent(targetNPC)
-    If existingSlot >= 0
+    ; (B3: waiting at their meeting without a task slot is a task of their own too.)
+    If existingSlot >= 0 || Core.WaitsWithoutSlot(targetNPC)
         ; Target is actively doing a task — don't interrupt, reject this escort instead
         Core.DebugMsg("EscortTarget: " + targetNPC.GetDisplayName() + " is busy in slot " + existingSlot + " - cannot escort")
         Core.SendTaskNarration(akAgent, akAgent.GetDisplayName() + " tried to escort " + targetNPC.GetDisplayName() + " but they are busy with another task.")

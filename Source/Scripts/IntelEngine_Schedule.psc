@@ -833,13 +833,29 @@ Function CancelSchedule(Actor npc)
     EndWhile
 EndFunction
 
+Bool Function CancelRow(Int slot)
+    {The player calls off a row (the dashboard, the MCM). One who waits at that meeting without a task slot (B3) has no
+    row among the tasks: calling off their meeting's row ends the wait too (true then), as the task's own cancel would.}
+    Bool ended = false
+    If slot >= 0 && slot < MAX_SCHEDULED
+        Actor waiting = ScheduledAgents[slot]
+        If waiting != None && Travel && Travel.HoldsActor(waiting)
+            StorageUtil.SetStringValue(waiting, "Intel_Result", "cancelled")
+            Travel.EndWaitWithoutSlot(waiting)
+            ended = true
+        EndIf
+    EndIf
+    ClearScheduleSlot(slot)
+    Return ended
+EndFunction
+
 Function CancelAllSchedules()
     {Cancel all scheduled tasks}
 
     Int i = 0
     While i < MAX_SCHEDULED
         If ScheduledAgents[i] != None
-            ClearScheduleSlot(i)
+            CancelRow(i)
         EndIf
         i += 1
     EndWhile

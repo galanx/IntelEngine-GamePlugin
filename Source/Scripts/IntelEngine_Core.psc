@@ -3867,6 +3867,10 @@ Function ForceResetAllSlots()
         ClearSlot(i, true)
         i += 1
     EndWhile
+    ; B3: and every wait at a meeting without a task slot (the sweep below would leave them be: OwnsPackagesOf).
+    If Travel
+        Travel.EndAllWaitsWithoutSlot()
+    EndIf
 
     ; This is what a player reaches for when an NPC is stuck, and clearing the task slots did nothing for an
     ; NPC that no slot knew about any more. Every IntelEngine package that nothing accounts for comes off
@@ -4346,12 +4350,11 @@ Event OnDashboardCancelSchedule(String eventName, String strArg, Float numArg, F
     Int slot = numArg as Int
     If Schedule
         ; B3: one who waits at their meeting without a task slot has no row among the tasks: their meeting's row is
-        ; where the player calls them off, so cancelling it ends the wait too.
+        ; where the player calls them off, so cancelling it ends the wait too (Schedule.CancelRow).
         Actor waiting = Schedule.GetScheduleActor(slot)
-        If waiting != None && WaitsWithoutSlot(waiting) && CancelCurrentTask(waiting, true)
+        If Schedule.CancelRow(slot) && waiting != None
             NotifyPlayer(waiting.GetDisplayName() + "'s task cancelled.")
         EndIf
-        Schedule.ClearScheduleSlot(slot)
         DebugMsg("Dashboard: Cancelled scheduled task in slot " + slot)
         PushDashboardState()
     EndIf

@@ -2329,6 +2329,20 @@ Function EndWaitWithoutSlot(Actor npc)
     Core.PushDashboardState()
 EndFunction
 
+Function EndAllWaitsWithoutSlot()
+    {Core.ForceResetAllSlots (the player's "reset all tasks"): every wait without a slot ends, as every slot is cleared.}
+    Int i = StorageUtil.FormListCount(self, "Intel_ParkedWaiters") - 1
+    While i >= 0
+        Actor npc = StorageUtil.FormListGet(self, "Intel_ParkedWaiters", i) as Actor
+        If npc == None
+            StorageUtil.FormListRemoveAt(self, "Intel_ParkedWaiters", i)
+        Else
+            EndWaitWithoutSlot(npc)
+        EndIf
+        i -= 1
+    EndWhile
+EndFunction
+
 Function CheckParkedWaiters()
     {This script's pass over those who wait at their meeting without a slot, with the same CheckWaiting as for a slot.
     One pass at a time (one that never came back counts for MARK_STALE_SECONDS only).}
