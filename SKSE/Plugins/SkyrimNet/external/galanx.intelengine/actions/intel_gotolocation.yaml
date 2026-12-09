@@ -11,6 +11,7 @@ description: >
   - a place is only mentioned or talked about, with no setting off now;
   - you mean to go LATER (that is planning a meeting for later);
   - the destination is a PERSON (fetching a person or delivering a message is for that);
+  - {{ player.name }} comes with you to be shown the way ("take me to the Bannered Mare"): that is leading the way;
   - it is your daily routine (work, meals, sleep): the game handles that;
   - you are already there;
   - you are fetching, escorting or searching for someone right now: finish or stop that first.
@@ -131,8 +132,9 @@ parameterMapping:
     optional: true
     default: "none"
     description: >
-      Only with a second place: when to be there, in English whatever language is spoken ("tonight", "by evening",
-      "in 3 hours", "tomorrow 08:00"). "none" (in English) when no time was said.
+      Only with a second place: when to be there, in English in one of these forms whatever language is spoken:
+      "today 18:00", "tomorrow 08:00", "in 2 hours", or a part of the day ("at dawn", "tonight", "tomorrow
+      morning"). "none" (in English) when no time was said.
 
 eligibilityRules:
   - conditions:

@@ -48,6 +48,7 @@ description: >
   - No travel keyword was spoken — someone just mentioned a place in conversation
   - You want to go LATER — use ScheduleMeeting instead
   - The destination is a PERSON — use FetchPerson or DeliverMessage instead
+  - {{ player.name }} comes with you and wants to be shown the way ("take me to the Bannered Mare") — use LeadTheWay
   - Normal daily routine (going to work, eating, sleeping) — the game handles this
   - You are already at the destination
   - You are CURRENTLY fetching someone (FetchPerson), escorting someone (EscortTarget),
@@ -111,8 +112,9 @@ parameterMapping:
   - type: dynamic
     name: thenTime
     description: >
-      Only with a second place: when to be there, in English whatever language you are speaking ("tonight", "by
-      evening", "in 3 hours", "tomorrow 08:00"). "none" (in English) when no time was said.
+      Only with a second place: when to be there, in English in one of these forms whatever language you are
+      speaking: "today 18:00", "tomorrow 08:00", "in 2 hours", or a part of the day ("at dawn", "tonight",
+      "tomorrow morning"). "none" (in English) when no time was said.
 
 eligibilityRules:
   - conditions:

@@ -287,14 +287,31 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
     EndIf
 
     ; A5 (GitHub #69): "go to A, then meet me at B". The second leg is a meeting at B, arranged once the trip is allowed.
+    ; Its place and time are checked before anyone is asked, like the first leg's: one that cannot be found or read
+    ; ends the whole request with the reason, so nothing is half done.
     Bool secondLeg = !isScheduled && thenPlace != "" && !IntelEngine.IsNoneWord(thenPlace)
+    String legTime = thenTime
+    If secondLeg
+        If legTime == "" || IntelEngine.IsNoneWord(legTime)
+            legTime = "in 3 hours"
+        EndIf
+        If IntelEngine.ResolveAnyDestination(akNPC, thenPlace) == None && IntelEngine.ResolveSkyrimNetPlace(akNPC, thenPlace) == None
+            Core.TellFailure(akNPC, akNPC.GetDisplayName() + " does not know a place called '" + thenPlace + "' to meet at: nothing was arranged.")
+            Return false
+        EndIf
+        If IntelEngine.ParseTimeCondition(legTime) < 0.0
+            Core.TellFailure(akNPC, akNPC.GetDisplayName() + " could not make out when that was meant to be (\"" + legTime + "\"): nothing was arranged.")
+            Return false
+        EndIf
+    EndIf
     ; MCM task confirmation prompt (skip for scheduled meetings - player already agreed)
     If !isScheduled
-        String asking = akNPC.GetDisplayName() + " wants to travel to " + destination + "."
+        Int confirmResult
         If secondLeg
-            asking = akNPC.GetDisplayName() + " wants to travel to " + destination + ", then meet you at " + thenPlace + "."
+            confirmResult = Core.ShowTaskConfirmationForAction(akNPC, akNPC.GetDisplayName() + " wants to travel to " + destination + ", then meet you at " + thenPlace + ".", "GoToLocation", taskOrigin)
+        Else
+            confirmResult = Core.ShowTaskConfirmationForAction(akNPC, akNPC.GetDisplayName() + " wants to travel to " + destination + ".", "GoToLocation", taskOrigin)
         EndIf
-        Int confirmResult = Core.ShowTaskConfirmationForAction(akNPC, asking, "GoToLocation", taskOrigin)
         If confirmResult == 1
             Core.SendTaskNarration(akNPC, Game.GetPlayer().GetDisplayName() + " told " + akNPC.GetDisplayName() + " they cannot go to " + destination + ".")
             Return false
@@ -305,11 +322,11 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
     If secondLeg && Core.Schedule
         ; The meeting sends them on from wherever they are when its time comes and has them wait there for the player
         ; (asked no second time: the window named both legs). No time said: in three hours.
-        String when = thenTime
-        If when == "" || IntelEngine.IsNoneWord(when)
-            when = "in 3 hours"
-        EndIf
-        If !Core.Schedule.ScheduleMeeting(akNPC, thenPlace, when, "Second leg")
+        If Core.Schedule.ScheduleMeeting(akNPC, thenPlace, legTime, "Second leg")
+            ; The player is to be met at B, not at A: the first stop is theirs alone (no waiting for the player
+            ; there, and no "stood up" when the player does not come to it).
+            waitForPlayer = 0
+        Else
             Core.DebugMsg("GoToLocation: the second leg to '" + thenPlace + "' could not be arranged")
         EndIf
     EndIf
