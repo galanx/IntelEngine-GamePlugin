@@ -69,6 +69,13 @@ Bool Function QuestMovesNow(Actor akWho) Global Native
 ; (8, 5, 4, 3, 2 at 22, the default; 0 past the fifth).
 Int Function BattleWaveSize(Int aiWave) Global Native
 
+; A4 (2026-12-09): a question delivered out of the player's hearing: one model call for the recipient's answer
+; (their bio and what they remember). Returns the request's stamp, 0 when nothing could be asked.
+Int Function AskForAnswer(Actor akRecipient, Actor akCourier, String asQuestion, String asMessage) Global Native
+
+; The answer to the courier's request: "" while awaited, "-" when there is none (never invented), else the answer.
+String Function TakeAnswer(Actor akCourier, Int aiStamp) Global Native
+
 ; C9 (2026-12-09): whether this text names them (their name, whole words, any language): nobody is told a rumor
 ; about themselves.
 Bool Function NamedIn(Actor akWho, String asText) Global Native

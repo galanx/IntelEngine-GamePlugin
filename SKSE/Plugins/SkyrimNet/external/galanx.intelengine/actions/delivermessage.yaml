@@ -10,6 +10,7 @@ description: >
   - "warn Adrianne about the bandits"
   - "let Nazeem know I'm looking for him"
   - "go deliver this message to Jarl Balgruuf"
+  - "go ask Alvor whether my sword is ready" (a question: fill question; you come back with the answer)
 
   NEVER trigger on your own initiative. NEVER trigger because:
   - You think someone should be told something
@@ -46,7 +47,8 @@ parameterMapping:
   - type: dynamic
     name: msgContent
     description: >
-      The specific message to deliver. Must be a concrete statement {{ player.name }} asked you to relay.
+      The specific message to deliver. Must be a concrete statement {{ player.name }} asked you to relay, or, when
+      you are only sent to ask something, the question itself.
       Copy any place names in the message EXACTLY from the game/context, in the game's language; NEVER translate them.
   - type: dynamic
     name: meetLocation
@@ -66,6 +68,12 @@ parameterMapping:
   - type: static
     value: "SkyrimNet dialogue action"
     name: taskOrigin
+  - type: dynamic
+    name: question
+    description: >
+      Only when {{ player.name }} wants an answer brought back ("ask Alvor whether my sword is ready", "find out from
+      Ysolda if she will come", "ask Brenuin what he saw and come back"): the question to ask, as {{ player.name }}
+      put it, in the language spoken. Otherwise "none" (in English).
 
 eligibilityRules:
   - conditions:

@@ -720,7 +720,7 @@ EndFunction
 ; DELIVER MESSAGE API
 ; =============================================================================
 
-Bool Function DeliverMessage(Actor akAgent, String targetName, String msgContent, String meetLocation = "none", String meetTime = "none", String taskOrigin = "SkyrimNet dialogue action")
+Bool Function DeliverMessage(Actor akAgent, String targetName, String msgContent, String meetLocation = "none", String meetTime = "none", String taskOrigin = "SkyrimNet dialogue action", String question = "none")
     {
     Send an NPC to deliver a message to another NPC.
     If meetLocation and meetTime are provided, the recipient will be
@@ -748,6 +748,11 @@ Bool Function DeliverMessage(Actor akAgent, String targetName, String msgContent
         Return false
     EndIf
 
+    ; A4 (GitHub #72): a question whose answer is to be brought back. Only asked: the question is the message.
+    Bool asks = question != "" && !IntelEngine.IsNoneWord(question)
+    If asks && (msgContent == "" || IntelEngine.IsNoneWord(msgContent))
+        msgContent = question
+    EndIf
     If msgContent == ""
         Core.SendTaskNarration(akAgent, akAgent.GetDisplayName() + " was asked to deliver a message but no message was provided.")
         Return false
@@ -847,6 +852,14 @@ Bool Function DeliverMessage(Actor akAgent, String targetName, String msgContent
     StorageUtil.SetFormValue(akAgent, "Intel_TargetNPC", targetNPC)
     StorageUtil.SetFormValue(akAgent, "Intel_DestMarker", destMarker)
     StorageUtil.SetStringValue(akAgent, "Intel_Message", msgContent)
+    ; A4: the question and its answer of an earlier errand never carry over.
+    StorageUtil.UnsetStringValue(akAgent, "Intel_MessageAnswer")
+    StorageUtil.UnsetIntValue(akAgent, "Intel_AnswerStamp")
+    If asks
+        StorageUtil.SetStringValue(akAgent, "Intel_MessageQuestion", question)
+    Else
+        StorageUtil.UnsetStringValue(akAgent, "Intel_MessageQuestion")
+    EndIf
 
     ; Store meeting request data (if the message asks target to meet somewhere)
     StorageUtil.SetStringValue(akAgent, "Intel_DeliveryMeetLocation", meetLocation)
@@ -2816,16 +2829,29 @@ Function OnArrivedToDeliver(Int slot, Actor agent, Actor target)
     String agentName = agent.GetDisplayName()
     String targetName = target.GetDisplayName()
 
+    String question = StorageUtil.GetStringValue(agent, "Intel_MessageQuestion")
+    Bool asks = question != "" && !IntelEngine.IsNoneWord(question)
+    String asked = ""
+    If asks && question != msgContent
+        asked = ", and asked, for " + player.GetDisplayName() + ": \"" + question + "\""
+    ElseIf asks
+        asked = ", a question from " + player.GetDisplayName() + " whose answer is to be taken back"
+    EndIf
     If playerPresent
         ; Player is here — full narration to target
         Core.NotifyPlayer(agentName + " delivered the message")
         agent.SetLookAt(target)
         target.SetLookAt(agent)
         Utility.Wait(0.5)
-        Core.SendTaskNarration(target, agentName + " found " + targetName + " and delivered a message: \"" + msgContent + "\"", agent)
+        Core.SendTaskNarration(target, agentName + " found " + targetName + " and delivered a message: \"" + msgContent + "\"" + asked, agent)
+        ; Heard live: the answer is given where the player hears it, nothing to bring back.
+        StorageUtil.UnsetStringValue(agent, "Intel_MessageQuestion")
     Else
-        ; Player absent — persistent event so both parties recall the delivery
-        Core.SendPersistentMemory(target, agent, agentName + " came and told " + targetName + ": \"" + msgContent + "\"")
+        Core.SendPersistentMemory(target, agent, agentName + " came and told " + targetName + ": \"" + msgContent + "\"" + asked)
+        If asks
+            ; A4: the recipient's answer, from one model call; collected on the way back (CheckDeliveryReturnArrival).
+            StorageUtil.SetIntValue(agent, "Intel_AnswerStamp", IntelEngine_Speech.AskForAnswer(target, agent, question, msgContent))
+        EndIf
     EndIf
 
     StorageUtil.SetStringValue(agent, "Intel_Result", "delivered")
@@ -2876,6 +2902,7 @@ EndFunction
 
 Function CheckDeliveryReturnArrival(Int slot, Actor agent)
     Actor player = Game.GetPlayer()
+    CollectAnswer(agent)
 
     If agent.Is3DLoaded() && player.Is3DLoaded()
         Float dist = agent.GetDistance(player)
@@ -2893,6 +2920,37 @@ Function CheckDeliveryReturnArrival(Int slot, Actor agent)
     EndIf
 EndFunction
 
+Function CollectAnswer(Actor agent, Int waitSeconds = 0)
+    {A4: takes the recipient's answer once it has come (memories for both), waiting up to waitSeconds for it. Nothing
+    is invented: a request that came to nothing leaves no answer.}
+    Int stamp = StorageUtil.GetIntValue(agent, "Intel_AnswerStamp")
+    If stamp <= 0
+        Return
+    EndIf
+    String answer = IntelEngine_Speech.TakeAnswer(agent, stamp)
+    While answer == "" && waitSeconds > 0
+        Utility.Wait(1.0)
+        waitSeconds -= 1
+        answer = IntelEngine_Speech.TakeAnswer(agent, stamp)
+    EndWhile
+    If answer == ""
+        Return          ; still awaited
+    EndIf
+    StorageUtil.UnsetIntValue(agent, "Intel_AnswerStamp")
+    If answer == "-"
+        Core.DebugMsg(agent.GetDisplayName() + ": no answer came to bring back")
+        Return
+    EndIf
+    StorageUtil.SetStringValue(agent, "Intel_MessageAnswer", answer)
+    Actor target = StorageUtil.GetFormValue(agent, "Intel_TargetNPC") as Actor
+    String playerName = Game.GetPlayer().GetDisplayName()
+    If target != None
+        String targetName = target.GetDisplayName()
+        Core.SendPersistentMemory(target, agent, targetName + " gave " + agent.GetDisplayName() + " an answer to take back to " + playerName + ": \"" + answer + "\"")
+        Core.SendPersistentMemory(agent, target, targetName + " answered " + playerName + "'s question: \"" + answer + "\"")
+    EndIf
+EndFunction
+
 Function OnReturnedFromDelivery(Int slot, Actor agent)
     ; Immediately mark slot inactive so the 0.5s monitoring loop doesn't re-enter
     ; during the Utility.Wait below. ClearSlotRestoreFollower does the full cleanup.
@@ -2903,7 +2961,31 @@ Function OnReturnedFromDelivery(Int slot, Actor agent)
     Actor player = Game.GetPlayer()
     Bool playerPresent = (agent.GetParentCell() == player.GetParentCell())
 
-    If playerPresent && StorageUtil.GetIntValue(player, "Intel_DeliveryReportBack") == 1
+    ; A4: a question's answer is told on return whatever "report back" says (it is what the errand was for). An answer
+    ; still on its way is waited for a few seconds at most; none at all is said as such.
+    String question = StorageUtil.GetStringValue(agent, "Intel_MessageQuestion")
+    Bool asks = question != "" && !IntelEngine.IsNoneWord(question)
+    If asks
+        CollectAnswer(agent, 5)
+    EndIf
+    String answer = StorageUtil.GetStringValue(agent, "Intel_MessageAnswer")
+    StorageUtil.UnsetStringValue(agent, "Intel_MessageQuestion")
+    StorageUtil.UnsetStringValue(agent, "Intel_MessageAnswer")
+    StorageUtil.UnsetIntValue(agent, "Intel_AnswerStamp")
+    If asks && playerPresent
+        Core.RemoveIntelPackages(agent, false)
+        PO3_SKSEFunctions.SetLinkedRef(agent, player as ObjectReference, Core.IntelEngine_TravelTarget)
+        ActorUtil.AddPackageOverride(agent, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
+        agent.EvaluatePackage()
+        agent.SetLookAt(player)
+        Utility.Wait(0.5)
+        If answer != ""
+            Core.SendTaskNarration(agent, agentName + " came back from " + targetName + " with the answer to " + player.GetDisplayName() + "'s question \"" + question + "\". " + targetName + " said: \"" + answer + "\"", player)
+        Else
+            Core.SendTaskNarration(agent, agentName + " came back from " + targetName + ", who heard the question \"" + question + "\", but brings no answer back.", player)
+        EndIf
+        Utility.Wait(2.0)
+    ElseIf playerPresent && StorageUtil.GetIntValue(player, "Intel_DeliveryReportBack") == 1
         ; Stop travel and sandbox near player so agent doesn't walk away
         Core.RemoveIntelPackages(agent, false)
         PO3_SKSEFunctions.SetLinkedRef(agent, player as ObjectReference, Core.IntelEngine_TravelTarget)

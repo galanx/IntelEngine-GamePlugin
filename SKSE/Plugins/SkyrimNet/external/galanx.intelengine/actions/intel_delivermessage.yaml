@@ -5,7 +5,8 @@ summary: "Set off now to find someone {{ player.name }} named and tell them what
 description: >
   Leave where you are, go and find a specific person, and tell them something: only because {{ player.name }}
   has just asked you to ("go tell Alvor the shipment arrived", "warn Adrianne about the bandits", "let Nazeem
-  know I'm looking for him"), and you agree to go now.
+  know I'm looking for him"), and you agree to go now. Sent to ask someone something and bring the answer back
+  ("go ask Alvor whether my sword is ready"), you name the question too.
 
   Do NOT use this when:
   - it would be your own idea: you think someone should know, the talk is about another person, you want to
@@ -45,8 +46,9 @@ parameterMapping:
     slot: message
     kind: text
     description: >
-      The words {{ player.name }} asked you to relay, as a concrete statement. Place names in it exactly as they
-      stand in the game and the conversation, in the game's language, never translated.
+      The words {{ player.name }} asked you to relay, as a concrete statement, or, when you are only sent to ask
+      something, the question itself. Place names in it exactly as they stand in the game and the conversation, in
+      the game's language, never translated.
   - type: dynamic
     name: meetLocation
     slot: meeting_place
@@ -69,6 +71,16 @@ parameterMapping:
   - type: static
     value: "SkyrimNet dialogue action"
     name: taskOrigin
+  - type: dynamic
+    name: question
+    slot: question
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      Only when {{ player.name }} wants an answer brought back ("ask Alvor whether my sword is ready", "find out from
+      Ysolda if she will come"): the question to ask, as {{ player.name }} put it, in the language spoken. You come
+      back with the answer. Otherwise "none" (in English).
 
 eligibilityRules:
   - conditions:
