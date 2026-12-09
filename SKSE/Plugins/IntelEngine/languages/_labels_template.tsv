@@ -102,6 +102,7 @@ label	{1}: {2} failed.	{1}: {2} failed.
 label	{1}: {2} started.	{1}: {2} started.
 label	IntelEngine: Slot {1} cleared	IntelEngine: Slot {1} cleared
 label	{1} arrived - {2} is still on the way	{1} arrived - {2} is still on the way
+label	{1} brought you to {2}	{1} brought you to {2}
 label	{1} brought {2}	{1} brought {2}
 label	{1} cannot deliver a message to themselves.	{1} cannot deliver a message to themselves.
 label	{1} cannot deliver a message to {2}, who is dead.	{1} cannot deliver a message to {2}, who is dead.
@@ -114,17 +115,20 @@ label	{1} delivered a message to {2} and is heading back	{1} delivered a message
 label	{1} delivered the message	{1} delivered the message
 label	{1} escorted {2} to {3}	{1} escorted {2} to {3}
 label	{1} found {2}	{1} found {2}
+label	{1} gave up leading the way to {2}	{1} gave up leading the way to {2}
 label	{1} gave up the search for {2}	{1} gave up the search for {2}
 label	{1} is already right here; no delivery task started.	{1} is already right here; no delivery task started.
 label	{1} is escorting {2} to {3}	{1} is escorting {2} to {3}
 label	{1} is going to escort {2} to {3}	{1} is going to escort {2} to {3}
 label	{1} is going to search for {2}	{1} is going to search for {2}
+label	{1} is leading the way to {2}	{1} is leading the way to {2}
 label	{1} lost their escort target	{1} lost their escort target
 label	{1} returned from delivering message to {2}	{1} returned from delivering message to {2}
 label	{1} wants to deliver a message to {2}.	{1} wants to deliver a message to {2}.
 label	{1} wants to escort {2} to {3}.	{1} wants to escort {2} to {3}.
 label	{1} wants to go fetch {2}.	{1} wants to go fetch {2}.
 label	{1} wants to help search for {2}.	{1} wants to help search for {2}.
+label	{1} wants to lead you to {2}.	{1} wants to lead you to {2}.
 label	{1} went to deliver a message to {2}	{1} went to deliver a message to {2}
 label	{1} went to find {2}	{1} went to find {2}
 label	{1}: {2} refused - {3}	{1}: {2} refused - {3}
@@ -206,3 +210,5 @@ label	{1} headed off to {2}	{1} headed off to {2}
 label	{1} left {2}	{1} left {2}
 label	{1} met you at {2}	{1} met you at {2}
 label	{1} never made it to the meeting at {2}	{1} never made it to the meeting at {2}
+label	{1} wants to travel to {2}, then meet you at {3}.	{1} wants to travel to {2}, then meet you at {3}.
+label	{1} wants to travel to {2}.	{1} wants to travel to {2}.

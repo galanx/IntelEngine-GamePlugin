@@ -963,6 +963,7 @@ Function ReleaseAgent(Actor agent, Int slot)
 
     ; Clear current meeting flag (always — this task is done)
     StorageUtil.UnsetIntValue(agent, "Intel_IsScheduledMeeting")
+    StorageUtil.UnsetIntValue(agent, "Intel_LeadPlace")   ; A3: a lead to a place is over with its task
 
     ; Only clear schedule arrays + keys if the NPC has no FUTURE schedule.
     ; A new schedule (e.g., "meet me tomorrow" during linger) must survive.

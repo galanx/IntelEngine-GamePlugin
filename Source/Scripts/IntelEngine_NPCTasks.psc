@@ -896,6 +896,87 @@ EndFunction
 ; SEARCH FOR ACTOR API
 ; =============================================================================
 
+Bool Function LeadTheWay(Actor akAgent, String place, Int speed = 0, String taskOrigin = "SkyrimNet dialogue action")
+    {A3 (GitHub #73): lead the player to a place, the two of them together ("take me to the Bannered Mare"). The walk
+    of SearchForActor with the place's marker for its goal (Intel_LeadPlace): it waits when the player falls behind
+    and gives up after the same hours. The setting "Search for someone" governs it too (asking, followers).}
+    If akAgent == None || place == "" || IntelEngine.IsNoneWord(place)
+        Return false
+    EndIf
+    If Core.RefusesTask(akAgent, "SearchForActor")
+        Return false
+    EndIf
+    If akAgent.IsDead() || akAgent.IsInCombat()
+        Core.DebugMsg("LeadTheWay: agent dead or in combat")
+        Return false
+    EndIf
+    If Core.IsDuplicateTask(akAgent, "search_for_actor", place)
+        Return false
+    EndIf
+    ; Everything that can make it impossible is checked before the player is asked (as GoToLocation does).
+    ObjectReference destMarker = Travel.ResolveDestination(akAgent, place)
+    If destMarker == None
+        Core.TellFailure(akAgent, akAgent.GetDisplayName() + " was asked to lead the way to '" + place + "' but a route could not be determined.")
+        Return false
+    EndIf
+    Int homeCellId = IntelEngine.GetLastResolvedHomeCellId()   ; read at once: the next lookup replaces it
+    If Core.FindFreeAgentSlot() < 0 && Core.FindSlotByAgent(akAgent) < 0
+        Core.TellFailure(akAgent, akAgent.GetDisplayName() + " cannot take on this task right now.")
+        Return false
+    EndIf
+
+    Int confirmResult = Core.ShowTaskConfirmationForAction(akAgent, akAgent.GetDisplayName() + " wants to lead you to " + place + ".", "SearchForActor", taskOrigin)
+    If confirmResult == 1
+        Core.SendTaskNarration(akAgent, Game.GetPlayer().GetDisplayName() + " told " + akAgent.GetDisplayName() + " not to lead the way to " + place + ".")
+        Return false
+    ElseIf confirmResult == 2
+        Return false
+    EndIf
+
+    SkyrimNetApi.RegisterEvent("intel_task_event", akAgent.GetDisplayName() + " is leading the way to " + place, akAgent, None)
+    Core.OverrideExistingTask(akAgent)
+    Int slot = Core.ClaimFreeAgentSlot()
+    If slot < 0
+        Core.TellFailure(akAgent, akAgent.GetDisplayName() + " cannot take on this task right now.")
+        Return false
+    EndIf
+
+    Core.AllocateSlot(slot, akAgent, "search_for_actor", place, speed, taskOrigin)
+    Core.SetSlotDeadline(slot, Utility.GetCurrentGameTime() + SEARCH_MAX_HOURS / 24.0)
+    StorageUtil.UnsetFormValue(akAgent, "Intel_TargetNPC")
+    StorageUtil.SetFormValue(akAgent, "Intel_DestMarker", destMarker)
+    StorageUtil.SetIntValue(akAgent, "Intel_LeadPlace", 1)
+    ; Someone's home: its door opens for the two of them while the lead lasts (GoToLocation's anti-trespass; the
+    ; slot's end locks it again).
+    If homeCellId != 0
+        IntelEngine.SetHomeDoorAccessForCell(homeCellId, true)
+        StorageUtil.SetIntValue(akAgent, "Intel_UnlockedHomeCellId", homeCellId)
+    EndIf
+
+    If !WaitToSetOff(slot, akAgent, "search_for_actor", None)
+        Return true
+    EndIf
+
+    Core.DismissFollowerForTask(akAgent)
+
+    PO3_SKSEFunctions.SetLinkedRef(akAgent, destMarker, Core.IntelEngine_TravelTarget)
+    Package travelPkg = Core.GetTravelPackage(speed)
+    ActorUtil.AddPackageOverride(akAgent, travelPkg, Core.PRIORITY_TRAVEL, 1)
+    Utility.Wait(0.1)
+    akAgent.EvaluatePackage()
+
+    Core.NotifyPlayer(akAgent.GetDisplayName() + " is leading the way to " + place)
+
+    Core.InitializeStuckTrackingForSlot(slot, akAgent)
+    Core.InitializeDepartureTracking(slot, akAgent)
+    Core.InitOffScreenTracking(slot, akAgent, destMarker)
+
+    IntelEngine.ArmProximityArrival(slot, akAgent as ObjectReference, destMarker, Self, "IntelEngine_NPCTasks", "OnProximityArrived")
+
+    SetOffDone(akAgent)
+    Return true
+EndFunction
+
 Bool Function SearchForActor(Actor akAgent, String targetName, Int speed = 0, String taskOrigin = "SkyrimNet dialogue action")
     {
     Search for a target NPC together.
@@ -1013,6 +1094,7 @@ Bool Function SearchForActor(Actor akAgent, String targetName, Int speed = 0, St
 
     ; Allocate slot
     Core.AllocateSlot(slot, akAgent, "search_for_actor", targetNPC.GetDisplayName(), speed, taskOrigin)
+    StorageUtil.UnsetIntValue(akAgent, "Intel_LeadPlace")
 
     ; A search had no time limit at all (the distance-based deadline is not used: the pace is the
     ; player's). This one is only the last resort for a search that nothing else brings to an end.
@@ -1105,8 +1187,8 @@ Bool Function EscortTarget(Actor akAgent, String targetName, String destination 
     ; (a summoned "Shadow <player name>" across the map) and walked off to it. Lead the player instead.
     Actor player = Game.GetPlayer()
     If targetName == player.GetDisplayName() || targetName == player.GetActorBase().GetName()
-        Core.DebugMsg("EscortTarget: target is the player, leading them there via GoToLocation")
-        Return Travel.GoToLocation(akAgent, destination, 0, 1, false, taskOrigin)
+        Core.DebugMsg("EscortTarget: target is the player, leading them there (LeadTheWay)")
+        Return LeadTheWay(akAgent, destination, 0, taskOrigin)
     EndIf
 
     ; Duplicate action guard
@@ -1623,6 +1705,21 @@ Function GiveUpSearch(Int slot, Actor agent)
     String agentName = agent.GetDisplayName()
     String targetName = Core.SlotTargetNames[slot]
     Actor player = Game.GetPlayer()
+    If StorageUtil.GetIntValue(agent, "Intel_LeadPlace") == 1
+        ; A3: a lead to a place that ran out of time (the player never caught up).
+        StorageUtil.UnsetIntValue(agent, "Intel_LeadPlace")
+        Core.DebugMsg(agentName + " gave up leading the way to " + targetName)
+        If agent.Is3DLoaded() && agent.GetParentCell() == player.GetParentCell()
+            Core.SendTaskNarration(agent, agentName + " gave up leading the way to " + targetName + ".", player)
+        Else
+            Core.SendTransientEvent(agent, player, agentName + " gave up leading the way to " + targetName + ".")
+        EndIf
+        Core.NotifyPlayer(agentName + " gave up leading the way to " + targetName)
+        StorageUtil.SetStringValue(agent, "Intel_Result", "gave_up")
+        Core.ClearSlotRestoreFollower(slot, agent)
+        Core.ReleaseLinger(agent)
+        Return
+    EndIf
     Core.DebugMsg(agentName + " gave up the search for " + targetName)
     If agent.Is3DLoaded() && agent.GetParentCell() == player.GetParentCell()
         Core.SendTaskNarration(agent, agentName + " gave up the search for " + targetName + ".", player)
@@ -2833,9 +2930,15 @@ EndFunction
 
 Function HandleSearchState(Int slot, Actor agent, Int taskState)
     Actor target = StorageUtil.GetFormValue(agent, "Intel_TargetNPC") as Actor
+    ; A3: leading the player to a place is this same walk, with the place's marker for its goal (LeadTheWay).
+    Bool toPlace = StorageUtil.GetIntValue(agent, "Intel_LeadPlace") == 1
+    ObjectReference goal = target
+    If toPlace
+        goal = StorageUtil.GetFormValue(agent, "Intel_DestMarker") as ObjectReference
+    EndIf
 
     ; (Disabled counts as gone, see HandleFetchState.)
-    If target == None || target.IsDead() || target.IsDisabled()
+    If goal == None || (!toPlace && (target.IsDead() || target.IsDisabled()))
         Core.NotifyPlayer(agent.GetDisplayName() + " could not find their target")
         Core.ClearSlot(slot, true)
         Core.ReleaseLinger(agent)
@@ -2844,8 +2947,8 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
 
     ; Agent off-screen — check estimated travel time for teleport
     If !agent.Is3DLoaded()
-        If Core.HandleOffScreenTravel(slot, agent, target)
-            OnArrivedAtSearchTarget(slot, agent, target)
+        If Core.HandleOffScreenTravel(slot, agent, goal)
+            ArrivedOnLead(slot, agent, target, toPlace)
         EndIf
         Return
     EndIf
@@ -2858,14 +2961,14 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
         ; Reached a waypoint the stuck recovery sent them to (Layer B): on to the target again. The other
         ; tasks check this in CheckArrivalAtTarget; a search did not, and the agent stood at the waypoint,
         ; for good when the player was watching (no teleport in view).
-        If Core.CheckWaypointArrival(slot, agent, target as ObjectReference)
+        If Core.CheckWaypointArrival(slot, agent, goal)
             Return
         EndIf
-        If target.Is3DLoaded()
-            Float distToTarget = agent.GetDistance(target)
-            If distToTarget <= IntelEngine.GetArrivalThreshold(agent, target as ObjectReference)
+        If goal.Is3DLoaded()
+            Float distToTarget = agent.GetDistance(goal)
+            If distToTarget <= IntelEngine.GetArrivalThreshold(agent, goal)
                 ; Arrived at target!
-                OnArrivedAtSearchTarget(slot, agent, target)
+                ArrivedOnLead(slot, agent, target, toPlace)
                 Return
             EndIf
         EndIf
@@ -2905,7 +3008,7 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
                 Core.DebugMsg(agent.GetDisplayName() + " resuming search, player caught up")
                 ActorUtil.RemovePackageOverride(agent, Core.SandboxNearPlayerPackage)
                 Package travelPkg = Core.GetTravelPackage(Core.SlotSpeeds[slot])
-                PO3_SKSEFunctions.SetLinkedRef(agent, target, Core.IntelEngine_TravelTarget)
+                PO3_SKSEFunctions.SetLinkedRef(agent, goal, Core.IntelEngine_TravelTarget)
                 ActorUtil.AddPackageOverride(agent, travelPkg, Core.PRIORITY_TRAVEL, 1)
                 agent.EvaluatePackage()
                 Core.SetSlotState(slot, agent, 1)  ; back to searching
@@ -2923,6 +3026,29 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
                 Core.SetSlotDeadline(slot, searchLimit)
             EndIf
         EndIf
+    EndIf
+EndFunction
+
+Function ArrivedOnLead(Int slot, Actor agent, Actor target, Bool toPlace)
+    {The end of a lead: at the person (SearchForActor) or at the place (LeadTheWay).}
+    If !toPlace
+        OnArrivedAtSearchTarget(slot, agent, target)
+        Return
+    EndIf
+    String place = Core.SlotTargetNames[slot]
+    Actor player = Game.GetPlayer()
+    Core.DebugMsg(agent.GetDisplayName() + " led the way to " + place)
+    Core.NotifyPlayer(agent.GetDisplayName() + " brought you to " + place)
+    Core.RemoveIntelPackages(agent)
+    PO3_SKSEFunctions.SetLinkedRef(agent, None, Core.IntelEngine_TravelTarget)
+    StorageUtil.SetStringValue(agent, "Intel_Result", "success")
+    StorageUtil.UnsetIntValue(agent, "Intel_LeadPlace")
+    Core.ClearSlotRestoreFollower(slot, agent)
+    Core.ReleaseLinger(agent)
+    If agent.GetParentCell() == player.GetParentCell()
+        Core.SendTaskNarration(agent, agent.GetDisplayName() + " led " + player.GetDisplayName() + " to " + place + ".", player)
+    Else
+        Core.SendTransientEvent(agent, player, agent.GetDisplayName() + " reached " + place + ".")
     EndIf
 EndFunction
 

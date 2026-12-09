@@ -1,0 +1,90 @@
+version: 2
+name: Intel_LeadTheWay
+label: lead the way
+summary: "Lead {{ player.name }} to a named place now: you guide, they follow, you travel together."
+description: >
+  Set off now to lead {{ player.name }} to a place, the two of you travelling together, waiting for them when
+  they fall behind: {{ player.name }} asked you to take them there or show them the way ("take me to the Bannered
+  Mare", "show me the way to Dragonsreach", "lead the way to Riverwood").
+
+  Do NOT use this when:
+  - the goal is a person rather than a place (that is leading to someone);
+  - {{ player.name }} stays behind and you go alone (that is going to a place);
+  - you are to go later (that is planning a meeting for later).
+category: movement
+risk: medium
+group: intel_task
+exclusive: true
+
+questEditorId: IntelEngine
+scriptName: IntelEngine_NPCTasks
+executionFunctionName: LeadTheWay
+
+enabled: true
+defaultPriority: 6
+availableForVirtualNpc: false
+useConfirmationWindow: false
+tags: []
+
+parameterMapping:
+  - type: speaker
+    name: akAgent
+    description: You (the one leading the way)
+  - type: dynamic
+    name: place
+    slot: destination
+    kind: text
+    description: >
+      The place you lead {{ player.name }} to: a real place of Skyrim, copied exactly as it stands in the game and
+      the conversation, in the game's language, never translated; or "<Name>'s house" for someone's home, or "home"
+      for your own (these two in English). Named places nearby (rooms and spots people have named):
+      {% for place in get_place_names("nearby") %}{{ place }}; {% endfor %}
+      Never a person's name alone, never a made-up place, never a vague spot ("over there").
+  - type: dynamic
+    name: speed
+    slot: pace
+    kind: number
+    min: 0
+    max: 2
+    optional: true
+    default: 0
+    buckets:
+      - key: walk
+        min: 0
+        max: 0
+        representative: 0
+        criterion: "No hurry."
+      - key: jog
+        min: 1
+        max: 1
+        representative: 1
+        criterion: "A brisk pace."
+      - key: run
+        min: 2
+        max: 2
+        representative: 2
+        criterion: "Urgent: hurry, run."
+    description: "How fast you go: 0 walk, 1 jog, 2 run."
+  - type: static
+    value: "SkyrimNet dialogue action"
+    name: taskOrigin
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_not_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

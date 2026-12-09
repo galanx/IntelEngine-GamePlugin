@@ -406,3 +406,7 @@ label	Press {1} to answer, or just say it.	按 {1} 回答，或直接說出來�
 label	Press {1} to answer.	按 {1} 回答。
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngine 的視窗需要 Magelight UI 1.7.1 或更新版本：IntelEngine 的安裝程式已附帶。
 label	{1} wants to travel to {2}, then meet you at {3}.	{1}想去{2}，然後在{3}與你會合。
+label	{1} wants to lead you to {2}.	{1}想帶你去{2}。
+label	{1} is leading the way to {2}	{1}正在帶路前往{2}
+label	{1} brought you to {2}	{1}帶你到了{2}
+label	{1} gave up leading the way to {2}	{1}不再帶路去{2}了

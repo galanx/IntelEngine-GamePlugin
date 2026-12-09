@@ -10,7 +10,7 @@ description: >
   Do NOT use this when:
   - {{ player.name }} stays behind and you go alone to bring the person back (that is fetching a person);
   - you are only to carry words to someone (that is delivering a message);
-  - the goal is a place rather than a person (that is going to a place).
+  - the goal is a place rather than a person (that is leading the way to a place).
 category: movement
 risk: medium
 group: intel_task

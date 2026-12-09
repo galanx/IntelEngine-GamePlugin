@@ -406,3 +406,7 @@ label	Press {1} to answer, or just say it.	Drückt {1}, um zu antworten, oder sa
 label	Press {1} to answer.	Drückt {1}, um zu antworten.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Die Fenster von IntelEngine brauchen Magelight UI 1.7.1 oder neuer: Es liegt dem Installer von IntelEngine bei.
 label	{1} wants to travel to {2}, then meet you at {3}.	{1} möchte nach {2} reisen und Euch dann bei {3} treffen.
+label	{1} wants to lead you to {2}.	{1} möchte Euch den Weg zeigen: {2}.
+label	{1} is leading the way to {2}	{1} zeigt Euch den Weg: {2}
+label	{1} brought you to {2}	{1} hat Euch hingeführt: {2}
+label	{1} gave up leading the way to {2}	{1} hat aufgegeben, Euch hinzuführen: {2}

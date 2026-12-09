@@ -1,0 +1,64 @@
+customCategory: intel_travel
+name: LeadTheWay
+description: >
+  Lead {{ player.name }} to a PLACE now, the two of you together: you guide, they follow, and you wait for them
+  when they fall behind.
+
+  Examples:
+  - "take me to the Bannered Mare", "show me the way to Dragonsreach", "lead the way to Riverwood",
+    "can you show me where the College is?"
+
+  DECISION RULES:
+  - The goal is a PERSON = SearchForActor
+  - {{ player.name }} stays behind and you go alone = GoToLocation
+  - You are to go LATER = ScheduleMeeting
+
+  PLACE: a real place of Skyrim, copied exactly as it stands in the game and the context, in the game's language,
+  never translated; or "<Name>'s house" for someone's home, or "home" for your own (these two in English).
+  Named places nearby (rooms and spots people have named):
+  {% for place in get_place_names("nearby") %}{{ place }}; {% endfor %}
+  Never a person's name alone, never a made-up place, never a vague spot ("over there", "behind the house").
+
+questEditorId: IntelEngine
+scriptName: IntelEngine_NPCTasks
+executionFunctionName: LeadTheWay
+
+parameterMapping:
+  - type: speaker
+    name: akAgent
+    description: You (the one leading the way)
+  - type: dynamic
+    name: place
+    description: >
+      The place you lead {{ player.name }} to (see PLACE above).
+  - type: dynamic
+    name: speed
+    description: >
+      Travel speed: 0=walk (default), 1=jog, 2=run (urgent).
+  - type: static
+    value: "SkyrimNet dialogue action"
+    name: taskOrigin
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true
+
+enabled: true
+defaultPriority: 6
+tags: []
