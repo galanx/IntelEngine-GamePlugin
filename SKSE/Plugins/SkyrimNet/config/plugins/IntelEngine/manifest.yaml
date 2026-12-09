@@ -741,6 +741,15 @@ schema:
       max: 5
       category: "Politics"
 
+    - name: "Soldiers per side at most"
+      path: "politics.battle_soldiers"
+      type: "int"
+      description: "How many soldiers a side brings up in a battle at most. Lower it on a weaker PC."
+      defaultValue: 22
+      min: 6
+      max: 22
+      category: "Politics"
+
     - name: "Political Engine integration (experimental)"
       path: "politics.pe_integration"
       type: "bool"
