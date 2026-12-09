@@ -2440,8 +2440,8 @@ Int Function ShowTaskConfirmationForAction(Actor npc, String promptText, String 
         Return 0
     EndIf
 
-    If taskOrigin == "Director"
-        Return 0  ; Director-dispatched actions skip the confirmation prompt
+    If taskOrigin == "Director" || taskOrigin == "Second leg"
+        Return 0  ; Director-dispatched actions skip the confirmation prompt; so does a trip's second leg (its window named both)
     EndIf
 
     Int mode = 0

@@ -406,3 +406,4 @@ label	A few lines, written in haste.	Unas pocas líneas, escritas con prisa.
 label	Press {1} to answer, or just say it.	Pulsa {1} para responder, o simplemente dilo.
 label	Press {1} to answer.	Pulsa {1} para responder.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Las ventanas de IntelEngine necesitan Magelight UI 1.7.1 o posterior: viene con el instalador de IntelEngine.
+label	{1} wants to travel to {2}, then meet you at {3}.	{1} quiere ir a {2} y luego reunirse contigo en {3}.

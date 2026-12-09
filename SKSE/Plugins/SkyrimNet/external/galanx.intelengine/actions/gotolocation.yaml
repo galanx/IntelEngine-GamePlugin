@@ -55,6 +55,9 @@ description: >
     Do NOT interrupt an active travel task with a new GoToLocation.
   GOING TOGETHER: when several of you are told to go somewhere (e.g. "Lydia, Uthgerd, wait for me at the
   Bannered Mare"), one of you uses this action and names the others in companions, so you travel as a group.
+  GOING ON AFTERWARDS: told to go somewhere first and then meet {{ player.name }} at another place ("the Bee and Barb
+  first, then meet me at the docks by evening"), go to the first place and name the second in thenPlace (and its time
+  in thenTime): you will go on there and wait.
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_Travel
@@ -99,6 +102,17 @@ parameterMapping:
       Write the word "none" in English, whatever language you are speaking.
       Write the name exactly as it stands in the game and the context, in the game's language and in its plain
       form: no case ending, no article, never translated.
+  - type: dynamic
+    name: thenPlace
+    description: >
+      Only when told to go on somewhere afterwards ("the Bee and Barb first, then meet me at the docks"): that second
+      place, exactly as it stands in the game and the context, in the game's language, never translated. Otherwise
+      "none" (in English).
+  - type: dynamic
+    name: thenTime
+    description: >
+      Only with a second place: when to be there, in English whatever language you are speaking ("tonight", "by
+      evening", "in 3 hours", "tomorrow 08:00"). "none" (in English) when no time was said.
 
 eligibilityRules:
   - conditions:

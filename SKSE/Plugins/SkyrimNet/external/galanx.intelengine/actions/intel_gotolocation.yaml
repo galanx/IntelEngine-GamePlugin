@@ -17,6 +17,10 @@ description: >
 
   Going together: when several of you are told to go somewhere ("Lydia, Uthgerd, wait for me at the
   Bannered Mare"), one of you sets off with this and names the others as companions, so you travel as a group.
+
+  Going on afterwards: told to go somewhere first and then meet {{ player.name }} at another place ("the Bee and Barb
+  first, then meet me at the docks by evening"), set off for the first place and name the second (and its time):
+  you will go on there and wait.
 category: movement
 risk: medium
 group: intel_task
@@ -110,6 +114,25 @@ parameterMapping:
       Unbroken, Lydia"): they come along at your pace and you arrive together. "none" when you go alone; write
       "none" in English whatever language is spoken. Each name exactly as it stands in the game and the
       conversation, in the game's language and in its plain form: no case ending, no article, never translated.
+  - type: dynamic
+    name: thenPlace
+    slot: then_place
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      Only when told to go on somewhere afterwards ("the Bee and Barb first, then meet me at the docks"): that second
+      place, exactly as it stands in the game and the conversation, in the game's language, never translated.
+      Otherwise "none" (in English).
+  - type: dynamic
+    name: thenTime
+    slot: then_time
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      Only with a second place: when to be there, in English whatever language is spoken ("tonight", "by evening",
+      "in 3 hours", "tomorrow 08:00"). "none" (in English) when no time was said.
 
 eligibilityRules:
   - conditions:

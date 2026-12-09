@@ -406,3 +406,4 @@ label	A few lines, written in haste.	Несколько строк, написа
 label	Press {1} to answer, or just say it.	Нажмите {1}, чтобы ответить, или просто скажите это.
 label	Press {1} to answer.	Нажмите {1}, чтобы ответить.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Окнам IntelEngine нужен Magelight UI 1.7.1 или новее: он входит в установщик IntelEngine.
+label	{1} wants to travel to {2}, then meet you at {3}.	{1} хочет отправиться в {2}, а потом встретиться с вами в {3}.

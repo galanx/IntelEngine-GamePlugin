@@ -198,7 +198,7 @@ EndFunction
 ; MAIN API - GoToLocation
 ; =============================================================================
 
-Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int waitForPlayer = 1, Bool isScheduled = false, String taskOrigin = "SkyrimNet dialogue action", String companions = "")
+Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int waitForPlayer = 1, Bool isScheduled = false, String taskOrigin = "SkyrimNet dialogue action", String companions = "", String thenPlace = "", String thenTime = "")
     {
     Send an NPC to a destination. Supports both named and semantic locations.
 
@@ -286,14 +286,31 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
         Return false
     EndIf
 
+    ; A5 (GitHub #69): "go to A, then meet me at B". The second leg is a meeting at B, arranged once the trip is allowed.
+    Bool secondLeg = !isScheduled && thenPlace != "" && !IntelEngine.IsNoneWord(thenPlace)
     ; MCM task confirmation prompt (skip for scheduled meetings - player already agreed)
     If !isScheduled
-        Int confirmResult = Core.ShowTaskConfirmationForAction(akNPC, akNPC.GetDisplayName() + " wants to travel to " + destination + ".", "GoToLocation", taskOrigin)
+        String asking = akNPC.GetDisplayName() + " wants to travel to " + destination + "."
+        If secondLeg
+            asking = akNPC.GetDisplayName() + " wants to travel to " + destination + ", then meet you at " + thenPlace + "."
+        EndIf
+        Int confirmResult = Core.ShowTaskConfirmationForAction(akNPC, asking, "GoToLocation", taskOrigin)
         If confirmResult == 1
             Core.SendTaskNarration(akNPC, Game.GetPlayer().GetDisplayName() + " told " + akNPC.GetDisplayName() + " they cannot go to " + destination + ".")
             Return false
         ElseIf confirmResult == 2
             Return false
+        EndIf
+    EndIf
+    If secondLeg && Core.Schedule
+        ; The meeting sends them on from wherever they are when its time comes and has them wait there for the player
+        ; (asked no second time: the window named both legs). No time said: in three hours.
+        String when = thenTime
+        If when == "" || IntelEngine.IsNoneWord(when)
+            when = "in 3 hours"
+        EndIf
+        If !Core.Schedule.ScheduleMeeting(akNPC, thenPlace, when, "Second leg")
+            Core.DebugMsg("GoToLocation: the second leg to '" + thenPlace + "' could not be arranged")
         EndIf
     EndIf
 
