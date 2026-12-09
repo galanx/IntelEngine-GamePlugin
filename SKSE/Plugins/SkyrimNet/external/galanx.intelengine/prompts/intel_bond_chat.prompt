@@ -10,9 +10,9 @@ What {{ npc_name }} remembers that may have to do with {{ player_name }} (the me
 The last things said between {{ npc_name }} and {{ player_name }}:
 {{ talk }}
 
-Going only by what is written above, answer {% if ask_heart %}three questions{% else %}one question{% endif %}. Judge what passed between the two, not how often they met; what was said later counts for more than what was said earlier; between two answers that both fit, take the lesser one.
+Going only by what is written above, answer {% if ask_heart %}four questions{% else %}two questions{% endif %}. Judge what passed between the two, not how often they met; what was said later counts for more than what was said earlier; between two answers that both fit, take the lesser one.
 
-{% if ask_heart %}1. {% endif %}"standing": how {{ npc_name }} stands toward {{ player_name }} now.{% if not ask_heart %} Courting, flirting or tenderness between the two is not what is asked: judge only how far {{ npc_name }} likes and trusts {{ player_name }} as a person.{% endif %} One of:
+1. "standing": how {{ npc_name }} stands toward {{ player_name }} now.{% if not ask_heart %} Courting, flirting or tenderness between the two is not what is asked: judge only how far {{ npc_name }} likes and trusts {{ player_name }} as a person.{% endif %} One of:
 - stranger: nothing has passed between them that either would remember
 - acquaintance: they have dealt with each other (trade, small talk, a favour) without warmth or ill will worth the name
 - friend: {{ npc_name }} likes {{ player_name }}: warmth, thanks, trust or good company, shown more than once

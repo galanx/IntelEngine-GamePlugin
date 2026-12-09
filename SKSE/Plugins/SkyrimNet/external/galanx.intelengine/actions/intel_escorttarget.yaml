@@ -8,8 +8,8 @@ description: >
   safety").
 
   Do NOT use this when:
-  - the one to be taken is {{ player.name }} or yourself: going somewhere yourself, or leading
-    {{ player.name }}, is going to a place;
+  - the one to be taken is {{ player.name }} or yourself: going somewhere yourself is going to a place, and
+    showing {{ player.name }} the way is leading the way;
   - the person is to be brought HERE (that is fetching a person);
   - they are only to be told to come (that is delivering a message).
 category: movement
