@@ -2695,7 +2695,7 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
                 EndIf
                 letIn = true
                 ; Fall through to normal dispatch below
-            Else ; "Send them away", "Ignore" or "TIMED_OUT"
+            Else ; "Send them away" or "TIMED_OUT" (nobody came to the door)
                 TurnedFromTheDoor(npc, player, knockResult == "Send them away")
                 _dispatchRefusal = "door"
                 ActiveStoryType = ""
@@ -7460,13 +7460,57 @@ Float DoorSince = 0.0       ; real seconds: since when they have been on the way
 Float DoorWalk = 0.0        ; real seconds the way to the door is given
 Bool DoorAsking = false     ; the choice is open, or waits its turn behind another window (OnDoorKnock)
 
+Actor KnockOpenFor          ; the visitor whose knock is being answered (they knock again while it is open)
+
 String Function AskAtTheDoor(Actor npc)
     {This visitor stands at the door of the home the player is in: whether they come in is the player's word. Returns
-    "Let them in", "Send them away", "Ignore" or "TIMED_OUT".}
+    "Let them in", "Send them away" or "TIMED_OUT" (nobody came to the door in a minute).
+    A2 (the user, 2026-12-08): a knock is heard at the door, again after a pause or two; the people in the house hear it
+    too; there is no Ignore button, not answering is it; and it may be answered in talk ("come in", "go away").}
     String npcName = npc.GetDisplayName()
-    Return Core.ShowChoice(npcName, "At the door", npcName + " is knocking at your door.", \
-        "Let them in", "Send them away", "Ignore", 30.0)
+    KnockOpenFor = npc
+    KnockAtTheDoor(npc, true)
+    RegisterForModEvent("IntelEngine_KnockAgain", "OnKnockAgain")
+    Int handle = ModEvent.Create("IntelEngine_KnockAgain")
+    If handle
+        ModEvent.PushForm(handle, npc)
+        ModEvent.Send(handle)
+    EndIf
+    String answer = Core.ShowChoice(npcName, "At the door", npcName + " is knocking at your door.", \
+        "Let them in", "Send them away", "", 60.0, npc)
+    KnockOpenFor = None
+    Return answer
 EndFunction
+
+Function KnockAtTheDoor(Actor npc, Bool heard)
+    {A knock at the door of the home the player is in. The sound is Simply Knock's where that mod is installed
+    (IntelEngine ships none of its own): played at the door on the inside, so it is louder near it. heard: also a short
+    event, so whoever is in the house can say someone is at the door.}
+    ObjectReference homeDoor = IntelEngine.GetPlayerHomeInteriorDoor()
+    If homeDoor != None && Game.IsPluginInstalled("SimplyKnock.esp")
+        Sound knock = Game.GetFormFromFile(0x000853, "SimplyKnock.esp") as Sound   ; _SK_DoorKnockSM
+        If knock != None
+            knock.Play(homeDoor)
+        EndIf
+    EndIf
+    If heard
+        Core.SendTransientEvent(Game.GetPlayer(), npc, "There is a knock at the door.")
+    EndIf
+EndFunction
+
+Event OnKnockAgain(String eventName, String strArg, Float numArg, Form sender)
+    {The visitor knocks again after a pause, twice at most, while nobody has come to the door.}
+    Actor npc = sender as Actor
+    Int k = 0
+    While k < 2 && npc != None
+        Utility.Wait(18.0)
+        If KnockOpenFor != npc
+            Return
+        EndIf
+        KnockAtTheDoor(npc, false)
+        k += 1
+    EndWhile
+EndEvent
 
 Function TurnedFromTheDoor(Actor npc, Actor player, Bool sentAway)
     {What a visitor who was not let in knows afterwards: told to go, or nobody answered.}
@@ -7476,8 +7520,10 @@ Function TurnedFromTheDoor(Actor npc, Actor player, Bool sentAway)
         Core.InjectFact(npc, "went to visit " + playerName + " at home but was turned away at the door")
         Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door but was told to go away")
     Else
-        Core.InjectFact(npc, "went to visit " + playerName + " at home but nobody answered the door")
-        Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door but got no answer")
+        ; Not offended: as far as they know nobody was in (the user: "they aren't mad, they just think nobody was there to
+        ; open it").
+        Core.InjectFact(npc, "went to visit " + playerName + " at home and knocked, but nobody came to the door; it seemed nobody was in")
+        Core.SendPersistentMemory(npc, player, npcName + " knocked on " + playerName + "'s door, but nobody came to open it; it seemed nobody was home")
     EndIf
 EndFunction
 
