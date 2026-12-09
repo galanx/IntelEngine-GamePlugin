@@ -87,3 +87,8 @@ Int Function WindowAnswer(Actor akWho) Global Native
 ; IntelEngine.ini: the key that hands the window bar the keys (DirectInput code), and whether windows pause the game.
 Int Function ChoiceKey() Global Native
 Bool Function ChoicePauses() Global Native
+
+; B3 (2026-12-09): one who waits at their meeting without a task slot (Travel.ParkWaiter) counts as busy with a task for
+; the DLL's choosers (the story director, the scenes between NPCs, the people a search asks, the greetings of those who
+; know the player), as one in a slot does. Not saved: Travel says it again at every load.
+Function WaitsWithoutSlot(Actor akActor, Bool abWaits) Global Native

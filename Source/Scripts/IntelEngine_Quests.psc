@@ -922,7 +922,7 @@ Function WalkOn(Actor npc, IntelEngine_Core c)
         Utility.Wait(0.5)
         waited += 1
     EndWhile
-    If c.IsFollowingPlayer(npc) || c.FindSlotByAgent(npc) >= 0
+    If c.IsFollowingPlayer(npc) || c.FindSlotByAgent(npc) >= 0 || c.WaitsWithoutSlot(npc)
         c.DebugMsg("Quests: " + npc.GetDisplayName() + " is not walked home: still following (" + c.IsFollowingPlayer(npc) + ") or on a task")
         Return
     EndIf

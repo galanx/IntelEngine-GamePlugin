@@ -1393,7 +1393,7 @@ Bool Function DispatchNPCSocial(Actor npc, Actor target, String narration, Strin
     ; Not someone who is already in a task (as its agent or as the one being fetched), in another story
     ; role, with the player, or never sent on errands: they got a second slot and a jog override on top of
     ; what they were doing. The meeting then counts as having happened off-screen, as with no free slot.
-    If slot >= 0 && (Core.FindSlotByActor(npc) >= 0 || HoldsActor(npc) || IntelEngine.StoryPartyHeld(npc) || Core.IsUnsuitableTaskAgent(npc) || IntelEngine.QuestInvolves(npc))
+    If slot >= 0 && (Core.FindSlotByActor(npc) >= 0 || Core.WaitsWithoutSlot(npc) || HoldsActor(npc) || IntelEngine.StoryPartyHeld(npc) || Core.IsUnsuitableTaskAgent(npc) || IntelEngine.QuestInvolves(npc))
         Core.DebugMsg("NPC Social: " + npc.GetDisplayName() + " is not free to walk over")
         Core.ReleaseSlotClaim(slot)
         slot = -1
@@ -4978,7 +4978,7 @@ Function HandleQuestDispatch(Actor npc, String narration, String response, Bool 
         EndIf
         ; Guard: not a member who is in a task or another story role already. The cooldown check that
         ; catches this for everyone else is skipped for faction couriers: they got a second task slot.
-        If Core.FindSlotByActor(factionMember) >= 0 || HoldsActor(factionMember)
+        If Core.FindSlotByActor(factionMember) >= 0 || Core.WaitsWithoutSlot(factionMember) || HoldsActor(factionMember)
             RefuseQuest("Story DM: quest/" + questSubTypeStr + " rejected -- " + alliedFaction + " member " + factionMember.GetDisplayName() + " is busy")
             return
         EndIf

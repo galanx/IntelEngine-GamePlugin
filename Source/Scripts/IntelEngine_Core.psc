@@ -855,9 +855,10 @@ Event OnSkyrimNetPackageRemoved(String eventName, String strArg, Float numArg, F
     If parts.Length < 3 || parts[0] != SN_TASK_ROW || parts[2] != SN_PKG_OWNER
         Return
     EndIf
-    If FindSlotByAgent(npc) < 0
+    If FindSlotByAgent(npc) < 0 && !WaitsWithoutSlot(npc)
         ; No task of their own: the one fetched or escorted in somebody else's, or packages left on them with no
-        ; slot at all. Removed all the same, instead of the row coming straight back.
+        ; slot at all. Removed all the same, instead of the row coming straight back. (Waiting at a meeting without a
+        ; slot, B3, is a task of their own: cancelled below, like one in a slot.)
         Int theirs = FindSlotByActor(npc)
         If theirs >= 0
             ClearSlot(theirs)
@@ -1093,7 +1094,9 @@ Bool Function CancelCurrentTask(Actor akNPC, Bool force = false)
         Return false
     EndIf
     Int slot = FindSlotByAgent(akNPC)
-    If slot < 0
+    ; B3: waiting at their meeting without a slot is a task too; the same rules end it.
+    Bool parked = slot < 0 && WaitsWithoutSlot(akNPC)
+    If slot < 0 && !parked
         Return false
     EndIf
 
@@ -1136,7 +1139,11 @@ Bool Function CancelCurrentTask(Actor akNPC, Bool force = false)
     EndIf
 
     StorageUtil.SetStringValue(akNPC, "Intel_Result", "cancelled")
-    ClearSlotRestoreFollower(slot, akNPC)
+    If parked
+        Travel.EndWaitWithoutSlot(akNPC)
+    Else
+        ClearSlotRestoreFollower(slot, akNPC)
+    EndIf
     If StoryEngine && StoryEngine.IsActive && StoryEngine.ActiveStoryNPC == akNPC
         If StoryEngine.ActiveNarration != ""
             InjectFact(akNPC, "stopped before finishing: " + StoryEngine.ActiveNarration)
@@ -1240,6 +1247,37 @@ Function SetSlotDeadline(Int slot, Float deadline)
             StorageUtil.SetFloatValue(agent, "Intel_Deadline", deadline)
         EndIf
     EndIf
+EndFunction
+
+Bool Function HandOverSlot(Int slot, Actor akAgent)
+    {B3 (Travel.ParkWaiter): one who has arrived at their meeting gives up their slot for a meeting that is due, and goes
+    on waiting without it. Only the slot is freed (its arrays, the alias, the DLL's per-slot state and trackers): unlike
+    ClearSlot nothing of the NPC is touched (packages, linked refs, faction, keys, the schedule's row), and no history is
+    written (that comes when the wait ends: Travel.EndWaitWithoutSlot).}
+    If !SlotHolds(slot, akAgent) || SlotStates[slot] != 2
+        Return false
+    EndIf
+    ; State 0 with the agent still in the alias first ("being finished": not handed out, SlotIsVacant), then the alias.
+    SlotStates[slot] = 0
+    SlotTaskTypes[slot] = ""
+    SlotTargetNames[slot] = ""
+    SlotDeadlines[slot] = 0.0
+    SlotSpeeds[slot] = 0
+    StorageUtil.UnsetIntValue(akAgent, "Intel_Slot")
+    GetAgentAlias(slot).Clear()
+    ; The trip's per-slot trackers (idle since the arrival) and the DLL's copy of the slot.
+    IntelEngine.ResetDepartureSlot(slot, None)
+    IntelEngine.ResetOffScreenSlot(slot)
+    IntelEngine.DisarmProximityArrival(slot)
+    IntelEngine.ClearSlotState(slot)
+    DebugMsg("Slot " + slot + " handed over: " + akAgent.GetDisplayName() + " waits on without it")
+    PushDashboardState()
+    Return true
+EndFunction
+
+Bool Function WaitsWithoutSlot(Actor npc)
+    {B3: waits at their meeting without a task slot (Travel.HoldsActor): as busy with their task as one in a slot.}
+    Return Travel && Travel.HoldsActor(npc)
 EndFunction
 
 Function ClearSlotRestoreFollower(Int slot, Actor akAgent)
@@ -1409,10 +1447,10 @@ Function ReleaseLinger(Actor npc)
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalTopic")
     StorageUtil.UnsetIntValue(npc, "Intel_LingerFollowSeen")
     DebugMsg("Linger release START: " + npc.GetDisplayName() + " [formID=" + npc.GetFormID() + ", 3Dloaded=" + npc.Is3DLoaded() + ", isTeammate=" + npc.IsPlayerTeammate() + "]")
-    If FindSlotByActor(npc) >= 0
-        ; A new IntelEngine task holds them, as its agent or as the person being fetched or escorted. Its
-        ; packages and its travel target are in place; the sandbox of that task may be this same package.
-        ; Nothing of theirs is touched: only the old linger is forgotten.
+    If FindSlotByActor(npc) >= 0 || WaitsWithoutSlot(npc)
+        ; A new IntelEngine task holds them, as its agent or as the person being fetched or escorted (or waiting at
+        ; their meeting without a slot, B3). Its packages and its travel target are in place; the sandbox of that
+        ; task may be this same package. Nothing of theirs is touched: only the old linger is forgotten.
         DebugMsg("Linger release: " + npc.GetDisplayName() + " has a new task -> left to it")
         StorageUtil.UnsetIntValue(npc, "Intel_MeetingLingerApproaching")
         StorageUtil.UnsetIntValue(npc, "Intel_LingerFarTicks")
@@ -1495,6 +1533,15 @@ Bool Function IsDuplicateTask(Actor npc, String taskType, String target)
     If !npc.IsInFaction(IntelEngine_TaskFaction)
         Return false
     EndIf
+    ; B3: waiting at their meeting without a slot. As for one in a slot (below): no other task replaces the meeting
+    ; until they have met the player.
+    If WaitsWithoutSlot(npc)
+        If StorageUtil.GetIntValue(npc, "Intel_MeetingLingering") != 1
+            DebugMsg("New " + taskType + " task ignored: " + npc.GetDisplayName() + " is on a scheduled meeting (waiting without a slot)")
+            Return true
+        EndIf
+        Return false
+    EndIf
     ; Flagged as on a task, but in no slot: a task that never got going. Its fields are left over, and the same
     ; request was refused for good ("Duplicate task ignored") although nobody was doing it.
     If FindSlotByAgent(npc) < 0
@@ -1527,6 +1574,10 @@ Function OverrideExistingTask(Actor npc)
         If existingSlot >= 0
             DebugMsg(npc.GetDisplayName() + " overriding active task in slot " + existingSlot)
             ClearSlot(existingSlot, true)
+        ElseIf WaitsWithoutSlot(npc)
+            ; B3: the same for a wait at a meeting without a slot (ClearSlot would have ended it in one).
+            DebugMsg(npc.GetDisplayName() + " overriding their wait at a meeting without a slot")
+            Travel.EndWaitWithoutSlot(npc)
         EndIf
     EndIf
     ReleaseStoryClaims(npc)
@@ -1885,12 +1936,20 @@ Bool Function TakenOverElsewhere(Actor npc)
     If NPCTasks && NPCTasks.HoldsActor(npc)
         Return true
     EndIf
+    ; B3: waiting at their meeting without a slot.
+    If Travel && Travel.HoldsActor(npc)
+        Return true
+    EndIf
     Return false
 EndFunction
 
 Bool Function OwnsPackagesOf(Actor npc)
     {Does any live IntelEngine state account for this NPC running one of our packages?}
     If FindSlotByActor(npc) >= 0
+        Return true
+    EndIf
+    ; B3: one who waits at their meeting without a slot keeps the package of the trip's wait (Travel.ParkWaiter).
+    If Travel && Travel.HoldsActor(npc)
         Return true
     EndIf
     If StorageUtil.FormListFind(self, "Intel_WalkHomeActors", npc as Form) >= 0
@@ -3808,6 +3867,10 @@ Function ForceResetAllSlots()
         ClearSlot(i, true)
         i += 1
     EndWhile
+    ; B3: and every wait at a meeting without a task slot (the sweep below would leave them be: OwnsPackagesOf).
+    If Travel
+        Travel.EndAllWaitsWithoutSlot()
+    EndIf
 
     ; This is what a player reaches for when an NPC is stuck, and clearing the task slots did nothing for an
     ; NPC that no slot knew about any more. Every IntelEngine package that nothing accounts for comes off
@@ -4286,7 +4349,12 @@ EndEvent
 Event OnDashboardCancelSchedule(String eventName, String strArg, Float numArg, Form sender)
     Int slot = numArg as Int
     If Schedule
-        Schedule.ClearScheduleSlot(slot)
+        ; B3: one who waits at their meeting without a task slot has no row among the tasks: their meeting's row is
+        ; where the player calls them off, so cancelling it ends the wait too (Schedule.CancelRow).
+        Actor waiting = Schedule.GetScheduleActor(slot)
+        If Schedule.CancelRow(slot) && waiting != None
+            NotifyPlayer(waiting.GetDisplayName() + "'s task cancelled.")
+        EndIf
         DebugMsg("Dashboard: Cancelled scheduled task in slot " + slot)
         PushDashboardState()
     EndIf
