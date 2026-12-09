@@ -4,7 +4,7 @@
 
 New features and fixes from reports since 4.1.1. Install it over 4.1.1; settings and saves carry over. Going back to 4.1.1 with a save made on this build forgets what the mod had read of how people stand with you (it is read again over time).
 
-**What was tested.** 78 offline checks. Nothing in this build has been played yet: the author tests it on a full load order before it is released.
+**What was tested.** 79 offline checks. Nothing in this build has been played yet: the author tests it on a full load order before it is released.
 
 **New**
 
@@ -20,6 +20,9 @@ New features and fixes from reports since 4.1.1. Install it over 4.1.1; settings
 - **A search by name and pages of twenty** on the dashboard's "Your People" and "How people stand with you".
 - **Someone who came from elsewhere to find you asks after you in town.** You may see them do it, or hear of it later as talk.
 - **Ready for SkyrimNet's Actions V2.** Every IntelEngine action also comes in SkyrimNet's new action format, which SkyrimNet has announced but not released yet. When your SkyrimNet supports it, IntelEngine offers its new actions; on SkyrimNet 1.4.2 and older it keeps offering the actions you know (checked against SkyrimNet 1.4.2's own validator and source; the new format could not be tried yet, as no SkyrimNet with it is out). To choose yourself, set `ActionFormat` in `IntelEngine.ini` under `[General]`: `auto` (the default), `1` (always the older format, also the way back if the new one misbehaves) or `2` (always the new one, only for a SkyrimNet that has it). On SkyrimNet's new format, your per-action settings for IntelEngine's actions start fresh, as they are new actions there.
+- **People in a story can tell you where it stands.** The person a story waits on, and the one who asked for help, now know what it waits for and can tell you in their own words if you ask them. When a talk with them has gone round twice without settling anything, they can say plainly what they need to hear from you. Nothing is written on the screen. Suggested by whyregister and DizzyDedman.
+- **"Go there first, then meet me elsewhere."** Ask someone to go to one place and then meet you at another ("the Bee and Barb first, then meet me at the docks by evening"): one window asks about both, and when the time comes they go on to the second place and wait for you there. Suggested by WingedGuardian (GitHub #69).
+- **A setting for the size of battles.** "Soldiers per side at most" (with the politics settings, on SkyrimNet's page and the dashboard) makes every wave of a battle smaller on a weaker PC. 22 is as before. Suggested by kiloughs (GitHub #9).
 
 **Fixed**
 
