@@ -6,7 +6,7 @@
     <Website>https://github.com/galanx/IntelEngine-GamePlugin</Website>
     <Description>AI-powered NPC autonomy mod for Skyrim. Gives NPCs the ability to travel, perform tasks, create dynamic story events, and engage in faction politics and wars — all powered by SkyrimNet's LLM integration.
 
-Requirements: SKSE, SkyrimNet Beta 27 minimum (tested with official Beta 28), PapyrusExtender (po3), PapyrusUtil, SkyUI, Magelight UI (offered by this installer; it shows IntelEngine's windows without pausing the game)</Description>
+Requirements: SKSE, SkyrimNet 1.3.1 or newer (developed on 1.4.2), PapyrusExtender (po3), PapyrusUtil, SkyUI, Magelight UI (offered by this installer; it shows IntelEngine's windows without pausing the game)</Description>
     <Groups>
         <element>SkyrimNet</element>
         <element>AI</element>
