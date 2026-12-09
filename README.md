@@ -579,6 +579,7 @@ Both preserved legacy pairs reproduced their verified converted bytes through th
 ### Optional
 
 - [PrismaUI](https://www.prismaui.dev/) — optional frozen dashboard fallback; no new features or fixes on this path. Neither host is required for IE gameplay.
+- SkyrimNet Relationships (2.1 or later) and SkyrimNet Kinship (1.10 or later) — read through their own interfaces for who someone is to you (bond, romance, your children). IntelEngine keeps its own reading of how people stand with you without them.
 
 ---
 
