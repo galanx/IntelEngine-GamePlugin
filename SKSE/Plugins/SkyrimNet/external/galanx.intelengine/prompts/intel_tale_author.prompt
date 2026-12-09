@@ -29,7 +29,7 @@ and choices that matter. It should feel like a quest written by Bethesda's best 
 with ONLY one JSON object, nothing before or after it.
 
 [ user ]
-# The town: {{ town }}{% if hold %} ({{ hold }}){% endif %}
+# The town: {{ town }}{% if length(hold) > 0 %} ({{ hold }}){% endif %}
 
 {{ player_name }} is a {{ player_race }} {{ player_sex }}, level {{ player_level }}. {% if exists("asked") %}{{ asker_name }} ({{ asker }}) is talking with {{ player_name }} right now and has just asked for help. Write the story that grows from it.
 

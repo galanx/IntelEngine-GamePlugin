@@ -47,7 +47,7 @@ declined: {{ player_name }} has turned it down, kindly or not.
 {% endif %}
 
 [ question invited choice ]
-Has {{ player_name }} invited {{ npc_name }} to come and see them some time, in words they meant: to visit at {{ player_name }}'s home ("come by my house some time", "you are welcome at my home any time"), or to meet again ("see you around", "let us have a drink again soon")? Only an invitation from {{ player_name }} to {{ npc_name }}; a plan made for a set day, an order, or {{ npc_name }} inviting {{ player_name }} is not that.{% if invite_taken %} {{ npc_name }} already came to {{ player_name }} on an invitation {{ invite_taken }}: count only one given after that visit.{% endif %}
+Has {{ player_name }} invited {{ npc_name }} to come and see them some time, in words they meant: to visit at {{ player_name }}'s home ("come by my house some time", "you are welcome at my home any time"), or to meet again ("see you around", "let us have a drink again soon")? Only an invitation from {{ player_name }} to {{ npc_name }}; a plan made for a set day, an order, or {{ npc_name }} inviting {{ player_name }} is not that.{% if length(invite_taken) > 0 %} {{ npc_name }} already came to {{ player_name }} on an invitation {{ invite_taken }}: count only one given after that visit.{% endif %}
 [ criteria ]
 none: No such invitation is in what is written above.
 home: {{ player_name }} asked {{ npc_name }} to visit them at their home.
