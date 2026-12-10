@@ -12,7 +12,7 @@
 
 [ question turn choice ]
 {% if decision %}
-Read the conversation above. Has {{ player_name }} already told {{ npc_name }} their decision, in their own words? Name the answer that says the same as what {{ player_name }} actually said to {{ npc_name }}. Only {{ player_name }}'s own lines count, and only a plain statement of it: a question, a hint, a greeting, or words about something else is no decision, and then the answer is none.
+Read the conversation above. Has {{ player_name }} already settled this with {{ npc_name }}? Name the answer that says the same as what {{ player_name }} settled on. It is {{ player_name }}'s decision that counts, and it is made in one of two ways. The first: {{ player_name }} states it plainly; then nothing more is needed. The second: {{ player_name }} proposes it (a proposal may be put as a question), {{ npc_name }} agrees to it, and {{ player_name }} then confirms it or says the matter is settled; in this second way {{ npc_name }}'s agreement alone settles nothing, and without a line of {{ player_name }}'s after it that confirms it the answer is none. What was settled need not use an answer's words: when it is the heart of exactly one answer and goes against no part of that answer, that is the answer. A question left open, a proposal {{ npc_name }} did not agree to or {{ player_name }} did not stand by, a hint, a greeting, or words about something else is no decision, and then the answer is none.
 {% else %}
 Read the conversation above. Which of these outcomes has it come to, going only by what was actually said? An outcome about {{ npc_name }} has happened only when {{ npc_name }}'s own lines say it: what {{ player_name }} claims, asks or already knows is not {{ npc_name }}'s answer, and neither is a greeting, a gesture or talk about something else.
 {% if allow_none %}
@@ -26,7 +26,7 @@ Name the outcome closest to where the conversation ended.
 {{ o.key }}: {{ o.text }}
 {% endfor %}
 {% if allow_none %}
-{% if decision %}none: {{ player_name }} has not plainly told {{ npc_name }} any of these yet.
+{% if decision %}none: {{ player_name }} has not settled any of these with {{ npc_name }} yet.
 {% else %}none: None of these has happened yet; the conversation has not come to it.
 {% endif %}{% endif %}
 [ end criteria ]

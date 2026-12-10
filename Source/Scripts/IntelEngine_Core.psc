@@ -1949,6 +1949,13 @@ Function CheckWalkHomeActors()
                 npc.EvaluatePackage()
                 DebugMsg("Walk home: " + npc.GetDisplayName() + " had lost where it leads; pointed home again")
             EndIf
+            If !done && IntelEngine_Speech.WalkLook(npc, home, IntelEngine_TravelTarget, TravelPackage_Walk) == "still"
+                ; Our walk runs, it has a target, nothing holds them, and they have not taken a step (the DLL wrote
+                ; what it saw to the log). The package is put on afresh, as a story's walker that stalls gets it.
+                ActorUtil.RemovePackageOverride(npc, TravelPackage_Walk)
+                ActorUtil.AddPackageOverride(npc, TravelPackage_Walk, PRIORITY_TRAVEL, 1)
+                npc.EvaluatePackage()
+            EndIf
             If done
                 If !npc.Is3DLoaded() && !IsFollowingPlayer(npc)
                     ; Nobody is watching: finish the walk where they belong. "Home" can be a location's map

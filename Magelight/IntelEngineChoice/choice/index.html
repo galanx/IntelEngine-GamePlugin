@@ -56,21 +56,33 @@
   .btn.picked { filter: brightness(1.5); }
   .foot { margin-top: 10px; font-size: 10px; color: var(--gray-500); text-align: right; }
 
-  /* The bar (A1): along the bottom, the text on the left, the buttons side by side on the right. */
+  /* The bar (A1): along the bottom, the text on the left, the buttons side by side on the right. Answers that are
+     whole sentences (a story's decision) do not fit beside the text: then they go below it, and wrap among
+     themselves. (They used to keep their full width whatever the bar's: the text was squeezed to no width at
+     all, one letter a line, and the bar grew over the whole screen with its hint cut off, 2026-12-10.) */
   body.bar { align-items: flex-end; }
   .panel.bar { width: 960px; max-width: 94vw; margin-bottom: 4vh; transition: opacity .35s, transform .35s; }
   .panel.bar .head { padding: 6px 14px; }
   .panel.bar .head h1 { font-size: 13px; }
-  .panel.bar .body { display: flex; align-items: center; gap: 14px; padding: 8px 14px 10px; }
-  .panel.bar .text { flex: 1 1 auto; min-width: 0; }
+  .panel.bar .body { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 14px 10px; }
+  .panel.bar .text { flex: 1 1 300px; min-width: min(300px, 100%); }
   .panel.bar .kind { margin-bottom: 4px; }
   .panel.bar .prompt { font-size: 13px; padding: 6px 10px; }
-  .panel.bar .btns { flex-direction: row; flex: 0 0 auto; margin-top: 0; }
-  .panel.bar .btn { width: auto; min-width: 120px; }
+  .panel.bar .btns { flex-direction: row; flex-wrap: wrap; flex: 0 1 auto; min-width: 0; max-width: 100%; margin-top: 0;
+                     margin-left: auto; justify-content: flex-end; }
+  .panel.bar .btn { width: auto; flex: 0 1 auto; min-width: 120px; max-width: 100%; text-align: left; }
+  /* Answers that do not fit in one row beside the text stand one below the other, each across the bar (the user,
+     2026-12-10: "they should probably stack on top of each other"). The page sets .stack after measuring (stackIfLong). */
+  .panel.bar.stack .body { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .panel.bar.stack .text { flex: 0 0 auto; min-width: 0; }
+  .panel.bar.stack .btns { flex-direction: column; flex-wrap: nowrap; margin-left: 0; width: 100%; }
+  .panel.bar.stack .btn { width: 100%; }
   .panel.bar .timer { position: absolute; left: 0; right: 0; top: 0; margin: 0; height: 3px; border-radius: 8px 8px 0 0; }
   .panel.bar { position: relative; }
   .panel.bar .timer-label { display: none; }
-  .panel.bar .foot { margin: 0; padding: 0 14px 8px; text-align: left; }
+  /* The one line that says how the bar is answered (the game keeps the mouse until the answer key is pressed): not
+     in the smallest, dimmest type of the page. */
+  .panel.bar .foot { margin: 0; padding: 0 14px 8px; text-align: left; font-size: 12px; color: var(--gray-400); }
   .panel.bar.leaving { opacity: 0; transform: translateY(16px); }
   .btn.chosen { outline: 2px solid #34d399; outline-offset: 1px; filter: brightness(1.4); }
   .btn.chosen span::before { content: '\2713  '; color: #34d399; }
@@ -104,8 +116,18 @@
     var k = Math.min((window.innerHeight || 1080) / 1080, (window.innerWidth || 1920) / 1920);
     panel.style.zoom = String(Math.min(Math.max(k, 0.6), 2.6) * 1.25);
   }
+  // The bar's answers sit in one row beside the text when they fit there (a task's Allow / Deny). When they do not
+  // (a decision's whole sentences), they are stacked one below the other. Measured, so that it holds for any
+  // language, any screen and any number of answers.
+  function stackIfLong() {
+    panel.classList.remove('stack');
+    var kids = btnsEl.children, text = panel.querySelector('.text');
+    if (!isBar || !kids.length || !text) return;
+    var first = kids[0].getBoundingClientRect(), last = kids[kids.length - 1].getBoundingClientRect(), beside = text.getBoundingClientRect();
+    if (Math.abs(first.top - last.top) > 2 || first.left < beside.right - 1) panel.classList.add('stack');
+  }
   fit();
-  window.addEventListener('resize', fit);
+  window.addEventListener('resize', function () { fit(); stackIfLong(); });
 
   var leaveHandle = null;
   var endsAt = 0, wholeMs = 0, heldLeft = null;
@@ -257,6 +279,7 @@
     }
 
     panel.classList.add('visible');
+    stackIfLong();
     // In the bar Escape is the host's: it gives the keys back to the game and the bar stays.
     if (!isBar) captureEscape();
     if (btnsEl.firstChild) btnsEl.firstChild.focus();
