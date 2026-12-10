@@ -2112,8 +2112,14 @@ Bool Function DispatchArcOffer(Actor asker, Int arcId)
     String why = ""
     If IsActive || ArrivalHandling
         why = "another story visitor is on the way"
-    ElseIf asker.IsDead() || asker.IsInCombat() || IntelEngine.StoryPartyHeld(asker) || narration == ""
+    ElseIf asker.IsDead() || asker.IsInCombat() || narration == ""
         why = "they cannot come now"
+    ElseIf IntelEngine.StoryPartyHeld(asker) && !WithinAWord(asker)
+        ; Somebody who travels with the player is not sent after them; standing with the player they say it where
+        ; they stand. (A report on 4.1.1, 2026-12-10: Ysolda travelled with the player and had a trouble that was
+        ; talk in town. Fourteen times in twenty-five minutes her offer went out and was refused as "cannot come
+        ; now", the player beside her and speaking to her, and the story never began.)
+        why = "they travel with the player, and the player is not within a word of them"
     ElseIf (IntelEngine.IsHighStatusNPC(asker) || IntelEngine.IsJarl(asker)) && !WithinAWord(asker)
         ; A jarl, a steward, a court wizard or a housecarl never sets out to find the player; with the player in the
         ; same room they say it where they stand. (GitHub #67: Farengar's story, rumoured in town, was refused again
@@ -2203,8 +2209,11 @@ Bool Function DispatchArcVisit(Actor who, Int arcId, String narration)
     String why = ""
     If IsActive || ArrivalHandling
         why = "another story visitor is on the way"
-    ElseIf who.IsDead() || who.IsInCombat() || IntelEngine.StoryPartyHeld(who)
+    ElseIf who.IsDead() || who.IsInCombat()
         why = "they cannot come now"
+    ElseIf IntelEngine.StoryPartyHeld(who) && !WithinAWord(who)
+        ; As with a story's asker (DispatchArcOffer): one who travels with the player says it where they stand.
+        why = "they travel with the player, and the player is not within a word of them"
     ElseIf IntelEngine.IsHighStatusNPC(who) || IntelEngine.IsJarl(who)
         why = "a high-status NPC does not travel"
     ElseIf !IntelEngine.LivingWorldMayMove(who, "quest")
