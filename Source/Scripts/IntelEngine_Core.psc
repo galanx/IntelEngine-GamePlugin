@@ -3951,7 +3951,7 @@ EndFunction
 ; person it is about (read for the window's own buttons, any language), or with the keys: the bar takes them the moment
 ; it appears (arrows and Enter, the mouse, a pad; still no pause), as SeverActions' prompts do (the user, 2026-12-10:
 ; "pressing home to answer, not sure if that is good UX wise"), Escape gives the game back and ChoiceKey (Home by
-; default) takes the bar again. Not in a fight, not in VR, not with ChoiceFocus=0: there the bar waits for its key. Or
+; default) takes the bar again. With ChoiceFocus=0 the bar waits for its key. Or
 ; the player lets it be: it slides away unanswered after its time (TIMED_OUT, each
 ; caller's "no answer"). Magelight is its only host ("so that it is the only popup and we don't have other popups that
 ; freeze the game"): the game's message box that paused everything is gone. IntelEngine.ini ChoicePause=1 brings back
@@ -4187,12 +4187,11 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     If answerKey > 0 && !Magelight.BindHotkey(_mlView, answerKey, 1)
         DebugMsg("ShowChoice: the answer key " + answerKey + " could not be bound (" + Magelight.GetLastError("IntelEngineChoice") + ")")
     EndIf
-    ; It takes the keys by itself (see the head of this section). Never in a fight: the game is not paused, and a
-    ; bar that took the keys there would cost a life. Refused by the host (another window has them): it waits for
-    ; its key, as when the player gives the game back with Escape.
+    ; It takes the keys by itself (see the head of this section), wherever the player is and in VR too. Refused by
+    ; the host (another window has them): it waits for its key, as when the player gives the game back with Escape.
     String keysHint = IntelEngine.L("Arrows and Enter to answer. Esc to keep playing.")
     Bool askedForKeys = False
-    If IntelEngine_Speech.ChoiceTakesKeys() && !Game.GetPlayer().IsInCombat()
+    If IntelEngine_Speech.ChoiceTakesKeys()
         askedForKeys = Magelight.RequestUIMode(_mlView, False)
     EndIf
     Bool hasKeys = False
@@ -4201,9 +4200,8 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     While _mlRequest == token && _mlResult == ""
         Utility.Wait(0.2)
         Float now = Utility.GetCurrentRealTime()
-        ; Who has the keys, told to the page whenever it changes: it says how to answer right now, and after taking
-        ; the keys by itself it highlights no answer and hears no key for a moment (a key the player was pressing
-        ; for the game must not answer a story).
+        ; Who has the keys, told to the page whenever it changes: it says how to answer right now and highlights
+        ; the first answer.
         Bool keysNow = Magelight.IsUIModeActive() && Magelight.GetUIModeView() == _mlView
         If keysNow != hasKeys
             hasKeys = keysNow

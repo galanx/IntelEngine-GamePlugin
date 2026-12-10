@@ -268,7 +268,7 @@
       var s = document.createElement('span'); s.textContent = String(label);
       var k = document.createElement('kbd'); k.textContent = String(i + 1);
       b.appendChild(s); b.appendChild(k);
-      b.addEventListener('click', function () { if (!deaf()) send(i); });
+      b.addEventListener('click', function () { send(i); });
       btnsEl.appendChild(b);
     });
 
@@ -280,7 +280,6 @@
       startTimer(ms, ms);
     }
 
-    deafUntil = 0;
     panel.classList.add('visible');
     stackIfLong();
     // In the bar Escape is the host's: it gives the keys back to the game and the bar stays.
@@ -289,23 +288,15 @@
   };
 
   // Who has the keys (the script tells it whenever that changes), and the line that says how to answer right now.
-  // When the bar took the keys by itself, no answer is highlighted and no key or click answers for a moment: a key
-  // the player was pressing for the game (Activate, a hotkey, the mouse) must not decide a story. An arrow key then
-  // highlights the first answer; Enter takes the highlighted one; the number keys and the mouse answer directly.
-  var deafUntil = 0;
+  // With the keys the first answer is highlighted, as in SeverActions' prompts: Enter takes it, the arrows move, the
+  // number keys and the mouse answer directly.
   window.ieChoiceKeys = function (arg) {
     if (!token || !isBar) return;
     var text = String(arg), cut = text.indexOf('|'), who = cut < 0 ? text : text.slice(0, cut);
     if (cut >= 0) $('foot').textContent = text.slice(cut + 1);
-    if (who === 'auto') {
-      deafUntil = Date.now() + 700;
-      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    } else if (who === 'key') {
-      deafUntil = 0;
-      if (btnsEl.firstChild && Array.prototype.indexOf.call(btnsEl.children, document.activeElement) < 0) btnsEl.firstChild.focus();
-    }
+    if ((who === 'auto' || who === 'key') && btnsEl.firstChild &&
+        Array.prototype.indexOf.call(btnsEl.children, document.activeElement) < 0) btnsEl.firstChild.focus();
   };
-  function deaf() { return Date.now() < deafUntil; }
 
   // The answer was given in talk (the script read it): it lights up with a check mark, then the bar answers with it.
   window.ieChoicePick = function (index) {
@@ -338,11 +329,13 @@
     var k = e.key, n = parseInt(k, 10);
     if (heldKey) { e.preventDefault(); return; }
     if (k === 'Escape') { if (!isBar) { e.preventDefault(); send(buttons.length - 1); } return; }
-    if (deaf() || e.repeat) { e.preventDefault(); return; }   // (a key held since before the bar had the keys)
+    if (e.repeat) { e.preventDefault(); return; }   // (a key held down answers once, not again and again)
     if (n >= 1 && n <= buttons.length && k.length === 1) { e.preventDefault(); pick(n - 1, k); return; }
     var els = btnsEl.children, idx = Array.prototype.indexOf.call(els, document.activeElement);
-    if (k === 'Enter' || k === ' ' || k === 'e' || k === 'E') {
-      // Ultralight does not click a focused button on Enter by itself. E is the game's Activate key.
+    if (k === 'Enter' || (!isBar && (k === ' ' || k === 'e' || k === 'E'))) {
+      // Ultralight does not click a focused button on Enter by itself. In the pausing window E (the game's Activate
+      // key) and Space answer too; in the bar, which has the keys the moment it appears, only Enter does, as in
+      // SeverActions' prompts: a key pressed for the game must not answer.
       if (idx >= 0) { e.preventDefault(); pick(idx, k); }
     } else if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Tab') {
       e.preventDefault();
