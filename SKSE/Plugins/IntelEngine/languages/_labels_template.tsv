@@ -209,7 +209,6 @@ label	{1} will come with you to see {2} once done here.	{1} will come with you t
 label	{1} will give you {2} gold for it.	{1} will give you {2} gold for it.
 label	{1} arrived at {2}	{1} arrived at {2}
 label	{1} arrived late to {2} and eventually gave up waiting for you	{1} arrived late to {2} and eventually gave up waiting for you
-label	{1} arrived too late for the meeting at {2}	{1} arrived too late for the meeting at {2}
 label	{1} could not come to the meeting at {2}. It is off.	{1} could not come to the meeting at {2}. It is off.
 label	{1} got tired of waiting for you at {2}	{1} got tired of waiting for you at {2}
 label	{1} headed off after the meeting	{1} headed off after the meeting

@@ -330,6 +330,23 @@ Function Ended(Int id, Int stage, Int slot)
     EndIf
 EndFunction
 
+Bool Function MeetingUnderWay(Int id)
+    {A meeting the meeting system runs, with its host on the way to it or waiting at it. The journal's own deadline
+    (the hour of the meeting and the wait after it) does not end such a meeting: its host may have set out late (the
+    player slept or waited past the hour they were to leave), and the meeting system reports how it went when it is
+    over (OnMeetingOutcome). Delphine's meeting was closed as "time ran out" with her on the road and the player at
+    the place (2026-12-10).}
+    Actor owner = IntelEngine.StorylineOwner(id)
+    If owner == None || IntelEngine.StorylineField(id, "kind") != KIND_MEETING || !IsScheduledMeeting(id, owner)
+        Return False
+    EndIf
+    If StorageUtil.GetIntValue(owner, "Intel_IsScheduledMeeting") != 1
+        Return False
+    EndIf
+    IntelEngine_Core c = Core()
+    Return c != None && (c.FindSlotByAgent(owner) >= 0 || c.WaitsWithoutSlot(owner))
+EndFunction
+
 Function OnMeetingOutcome(Actor npc, String outcome)
     {From Core.StoreMeetingOutcome: how a meeting the meeting system arranged went.}
     If npc == None
@@ -371,7 +388,9 @@ Function Watch()
     Int[] overdue = IntelEngine.StorylineOverdue()
     Int i = 0
     While i < overdue.Length
-        Report(overdue[i], EV_TIME)
+        If !MeetingUnderWay(overdue[i])
+            Report(overdue[i], EV_TIME)
+        EndIf
         i += 1
     EndWhile
     Int[] ids = IntelEngine.StorylineOpenIds()

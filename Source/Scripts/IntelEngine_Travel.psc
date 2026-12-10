@@ -1024,7 +1024,10 @@ Function HandleArrival(Int slot, Actor npc)
         ; fires on the next CheckWaiting cycle.
         Float meetingTime = StorageUtil.GetFloatValue(npc, "Intel_MeetingTime", 0.0)
         Float meetTimeout = StorageUtil.GetFloatValue(Game.GetPlayer(), "Intel_MeetingTimeoutHours", 5.0)
-        Core.SetSlotDeadline(slot, meetingTime + (meetTimeout / 24.0))
+        ; They wait from when they are there. Counted from the hour of the meeting, a host who came after that hour
+        ; and its wait was "too late" the moment they arrived and went home again, the player standing at the place:
+        ; Delphine set out late (the player waited past the hour she was to leave) and never came (2026-12-10).
+        Core.SetSlotDeadline(slot, MeetingWaitUntil(meetingTime, meetTimeout, Utility.GetCurrentGameTime()))
     ElseIf isSelfMotivated
         ; Self-motivated: short linger at destination, no player expectation
         Core.SetSlotDeadline(slot, Utility.GetCurrentGameTime() + (SELF_MOTIVATED_LINGER_HOURS / 24.0))
@@ -1487,8 +1490,10 @@ Function OnWaitTimeout(Int slot, Actor npc)
 
         If npcArrivalTime > meetDeadline
             ; NPC arrived after the window expired — NPC was too late
-            Core.StoreMeetingOutcome(npc, "npc_late", meetDest)
-            Core.NotifyPlayer(npcName + " arrived too late for the meeting at " + meetDest)
+            ; (They came after the hour and its wait, and waited the whole wait from then: OnArrival.)
+            StorageUtil.SetFloatValue(npc, "Intel_MeetingLateHours", (npcArrivalTime - meetingTime) * 24.0)
+            Core.StoreMeetingOutcome(npc, "npc_late_player_no_show", meetDest)
+            Core.NotifyPlayer(npcName + " arrived late to " + meetDest + " and eventually gave up waiting for you")
         Else
             ; NPC arrived within timeout — check if NPC was late to the meeting time itself
             Float npcLateHours = 0.0
@@ -1700,6 +1705,16 @@ EndFunction
 ; we track their starting position. After DEPARTURE_CHECK_CYCLES (~15s),
 ; we check if they actually moved. If not, soft recovery first, then escalate.
 ; =============================================================================
+
+Float Function MeetingWaitUntil(Float meetingTime, Float timeoutHours, Float now)
+    {Until when the host of a meeting waits at the place: the wait after the hour of the meeting, or after their own
+    arrival when they came later than that hour.}
+    Float from = meetingTime
+    If now > from
+        from = now
+    EndIf
+    Return from + timeoutHours / 24.0
+EndFunction
 
 Bool Function CheckMeetingDeparture(Int slot, Actor npc)
     {Returns true if departure failed and slot was handled (caller should return).
