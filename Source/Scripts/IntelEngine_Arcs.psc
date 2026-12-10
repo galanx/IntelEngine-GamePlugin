@@ -791,7 +791,9 @@ Event OnAskerArrived(Form askerForm, Int id)
     EndIf
     Bool stays = false
     If choice != "I'll do it" && choice != "Not now"
-        IntelEngine.ArcOfferDeferred(id)
+        ; Asked, and no answer: they bring it up again some hours later, not a minute later (one who travels with the
+        ; player is beside them all day). A yes or a no said meanwhile is still heard (LateAnswer).
+        IntelEngine_Speech.ArcOfferUnanswered(id)
         Core().StoryEngine.VisitOver(asker)
         LateAnswer(id, asker)
         Return
@@ -801,7 +803,7 @@ Event OnAskerArrived(Form askerForm, Int id)
             ; Two stories are open (the only reason left once the offer still stands): said, and the offer waits.
             If IntelEngine.ArcField(id, "phase") == PHASE_PLANNED
                 Core().NotifyPlayer("You have two active stories. This offer will still be here later.")
-                IntelEngine.ArcOfferDeferred(id)
+                IntelEngine_Speech.ArcOfferUnanswered(id)
             EndIf
             Core().StoryEngine.VisitOver(asker)
             Return

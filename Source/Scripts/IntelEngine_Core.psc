@@ -1472,7 +1472,8 @@ Function ReleaseLinger(Actor npc)
     If npc.IsPlayerTeammate()
         PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
         DebugMsg("Linger release: " + npc.GetDisplayName() + " is teammate -> cleared linked ref")
-    ElseIf IsFollowingPlayer(npc)
+    ElseIf IsFollowingPlayer(npc) || IntelEngine.StoryPartyHeld(npc)
+        ; (Or of the player's party by the living world's own reading: one who waits on the player's word.)
         ; Recruited through a follow system that does not set the teammate flag (SeverActions' casual follow,
         ; a follower framework). Sending them home here put a priority-100 walk override on top of the follow
         ; package: they walked off instead of following, and nothing ever took that override away again.
@@ -1831,6 +1832,12 @@ Function WalkBack(Actor npc)
     If npc == None || npc.IsDead() || !npc.Is3DLoaded() || npc.IsInCombat() || npc.IsPlayerTeammate() || IsFollowingPlayer(npc)
         Return
     EndIf
+    ; Nor anyone else of the player's party (one who waits on the player's word carries neither mark): the same test
+    ; that lets them say a story's word where they stand (StoryEngine.DispatchArcOffer) keeps them from being walked
+    ; off afterwards.
+    If IntelEngine.StoryPartyHeld(npc)
+        Return
+    EndIf
     If FindSlotByActor(npc) >= 0 || TakenOverElsewhere(npc) || StorageUtil.FormListFind(self, "Intel_WalkHomeActors", npc as Form) >= 0
         Return
     EndIf
@@ -1842,7 +1849,11 @@ Function WalkBack(Actor npc)
         EndIf
     EndIf
     If dest == None
-        dest = IntelEngine.ResolveAnyDestination(npc, "home")
+        ; A home the player gave them (SeverActions) before the home the game has for them, as in ReleaseLinger.
+        dest = IntelEngine_Speech.GivenHome(npc)
+        If dest == None
+            dest = IntelEngine.ResolveAnyDestination(npc, "home")
+        EndIf
         If dest == None
             dest = IntelEngine.GetEditorLocationRef(npc)
         EndIf
@@ -1917,16 +1928,37 @@ Function CheckWalkHomeActors()
             EndIf
             Bool done = home == None || !npc.Is3DLoaded() || IsFollowingPlayer(npc)
             If !done && now >= StorageUtil.GetFloatValue(npc, "Intel_WalkHomeUntil", 0.0)
-                done = true
+                If IntelEngine_Speech.OnceFollowed(npc)
+                    ; Someone whose own packages only keep them where they stand (once of the player's party, not
+                    ; now) is not left there because the walk ran out in the player's sight: it stays on, and
+                    ; out of sight they are home (below). (Heidi, 2026-12-10: told to walk home from the Riverwood
+                    ; Trader, she had not set off when the limit came, and would have stood there for good.)
+                    StorageUtil.SetFloatValue(npc, "Intel_WalkHomeUntil", now + WALK_HOME_MAX_HOURS / 24.0)
+                Else
+                    done = true
+                EndIf
             EndIf
             If !done && npc.GetParentCell() == home.GetParentCell() && npc.GetDistance(home) < 400.0
                 done = true
             EndIf
+            If !done && npc.GetLinkedRef(IntelEngine_TravelTarget) != home
+                ; Nothing else holds them (asked above), yet the walk has lost where it leads: a walk to nowhere
+                ; is somebody standing still. It is pointed home again.
+                PO3_SKSEFunctions.SetLinkedRef(npc, home, IntelEngine_TravelTarget)
+                npc.EvaluatePackage()
+                DebugMsg("Walk home: " + npc.GetDisplayName() + " had lost where it leads; pointed home again")
+            EndIf
             If done
                 If !npc.Is3DLoaded() && !IsFollowingPlayer(npc)
                     ; Nobody is watching: finish the walk where they belong. "Home" can be a location's map
-                    ; marker when nothing better was known; their own editor spot is the real place.
-                    npc.MoveToMyEditorLocation()
+                    ; marker when nothing better was known; their own editor spot is the real place, or the home
+                    ; the player gave them (SeverActions).
+                    ObjectReference given = IntelEngine_Speech.GivenHome(npc)
+                    If given != None
+                        npc.MoveTo(given)
+                    Else
+                        npc.MoveToMyEditorLocation()
+                    EndIf
                 EndIf
                 DebugMsg("Walk home finished: " + npc.GetDisplayName())
                 EndWalkHome(npc, true)

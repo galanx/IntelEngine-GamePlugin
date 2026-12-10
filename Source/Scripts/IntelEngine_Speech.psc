@@ -91,6 +91,8 @@ Bool Function ChoicePauses() Global Native
 Bool Function OnceFollowed(Actor akActor) Global Native
 ; The home the player gave them (SeverActions), None when they were given none.
 ObjectReference Function GivenHome(Actor akActor) Global Native
+; A story's offer was made and got no answer (or two stories were open): it waits and is not made again for some hours.
+Function ArcOfferUnanswered(Int aiArc) Global Native
 ; Prepared for SkyrimNet's Actions V2: true when SkyrimNet has checked by itself that the NPC agreed to act (its V2
 ; action set is the one offered) and IntelEngine.ini AskAfterActionCheck is auto. Always false on SkyrimNet 1.4.2.
 Bool Function ActionCheckStandsIn() Global Native

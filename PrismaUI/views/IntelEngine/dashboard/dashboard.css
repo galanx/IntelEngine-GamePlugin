@@ -741,6 +741,9 @@ video {
 .resize {
   resize: both;
 }
+.list-disc {
+  list-style-type: disc;
+}
 .appearance-none {
   -webkit-appearance: none;
      -moz-appearance: none;
@@ -859,6 +862,9 @@ video {
 .\!border-l-4 {
   border-left-width: 4px !important;
 }
+.border-l {
+  border-left-width: 1px;
+}
 .border-l-2 {
   border-left-width: 2px;
 }
@@ -925,6 +931,9 @@ video {
 .border-sky-400 {
   --tw-border-opacity: 1;
   border-color: rgb(56 189 248 / var(--tw-border-opacity, 1));
+}
+.border-sky-400\/40 {
+  border-color: rgb(56 189 248 / 0.4);
 }
 .border-sky-500\/60 {
   border-color: rgb(14 165 233 / 0.6);
@@ -1088,6 +1097,16 @@ video {
 .py-2 {
   padding-top: 0.5rem;
   padding-bottom: 0.5rem;
+}
+.py-px {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+.pl-2 {
+  padding-left: 0.5rem;
+}
+.pl-4 {
+  padding-left: 1rem;
 }
 .pl-6 {
   padding-left: 1.5rem;
@@ -1620,6 +1639,9 @@ body {
 }
 .hover\:bg-red-800\/60:hover {
   background-color: rgb(153 27 27 / 0.6);
+}
+.hover\:bg-sky-400\/10:hover {
+  background-color: rgb(56 189 248 / 0.1);
 }
 .hover\:bg-white\/10:hover {
   background-color: rgb(255 255 255 / 0.1);
