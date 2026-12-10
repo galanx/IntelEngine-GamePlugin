@@ -68,6 +68,7 @@ label	Battle	Battle
 label	The field is yours, though none of your side is left standing to share it.	The field is yours, though none of your side is left standing to share it.
 label	You stand alone among the fallen.	You stand alone among the fallen.
 label	Allow	Allow
+label	Arrows and Enter to answer. Esc to keep playing.	Arrows and Enter to answer. Esc to keep playing.
 label	Deny	Deny
 label	Deny (Silent)	Deny (Silent)
 label	Informant dispatch refused: {1}.	Informant dispatch refused: {1}.

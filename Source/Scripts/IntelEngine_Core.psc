@@ -3948,8 +3948,11 @@ EndFunction
 ; Page: Data/Magelight/IntelEngineChoice/choice/. Not modId "IntelEngine": the C++ dashboard owns it and Magelight refuses a script RegisterMod of it.
 ; A1 (GitHub #55; the user, 2026-12-09: "the reason we should stop freezing is VR players. It gets unimmersive for
 ; them"): the window is a bar at the bottom of the screen and the game goes on. The player answers it in talk with the
-; person it is about (read for the window's own buttons, any language), or takes it with ChoiceKey (Home by default:
-; keys, mouse and pad, still without a pause), or lets it be: it slides away unanswered after its time (TIMED_OUT, each
+; person it is about (read for the window's own buttons, any language), or with the keys: the bar takes them the moment
+; it appears (arrows and Enter, the mouse, a pad; still no pause), as SeverActions' prompts do (the user, 2026-12-10:
+; "pressing home to answer, not sure if that is good UX wise"), Escape gives the game back and ChoiceKey (Home by
+; default) takes the bar again. Not in a fight, not in VR, not with ChoiceFocus=0: there the bar waits for its key. Or
+; the player lets it be: it slides away unanswered after its time (TIMED_OUT, each
 ; caller's "no answer"). Magelight is its only host ("so that it is the only popup and we don't have other popups that
 ; freeze the game"): the game's message box that paused everything is gone. IntelEngine.ini ChoicePause=1 brings back
 ; the pausing window, only as a way back. The dashboard still pauses the game (the user).
@@ -4021,20 +4024,23 @@ EndFunction
 
 ; The key's name for the hint under the buttons (DirectInput codes; others by number).
 String Function ChoiceKeyName(Int code)
+    {The key's name as the hint shows it, in brackets. Not the bare word: a script's texts are kept without regard to
+    capitals, the first spelling winning, and this script says "home" (where somebody lives) long before it says
+    "Home" (the key): the hint read "Press home to answer" (found 2026-12-10, the same trap as the window's TRUE).}
     If code == 199
-        Return "Home"
+        Return "[Home]"
     ElseIf code == 207
-        Return "End"
+        Return "[End]"
     ElseIf code == 210
-        Return "Insert"
+        Return "[Insert]"
     ElseIf code == 211
-        Return "Delete"
+        Return "[Delete]"
     ElseIf code == 209
-        Return "Page Down"
+        Return "[Page Down]"
     ElseIf code >= 59 && code <= 68
-        Return "F" + (code - 58)
+        Return "[F" + (code - 58) + "]"
     EndIf
-    Return "#" + code
+    Return "[#" + code + "]"
 EndFunction
 
 ; Returns "0".."2" (button index), "t" (no answer in time) or "" (no window could be shown).
@@ -4181,11 +4187,35 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     If answerKey > 0 && !Magelight.BindHotkey(_mlView, answerKey, 1)
         DebugMsg("ShowChoice: the answer key " + answerKey + " could not be bound (" + Magelight.GetLastError("IntelEngineChoice") + ")")
     EndIf
+    ; It takes the keys by itself (see the head of this section). Never in a fight: the game is not paused, and a
+    ; bar that took the keys there would cost a life. Refused by the host (another window has them): it waits for
+    ; its key, as when the player gives the game back with Escape.
+    String keysHint = IntelEngine.L("Arrows and Enter to answer. Esc to keep playing.")
+    Bool askedForKeys = False
+    If IntelEngine_Speech.ChoiceTakesKeys() && !Game.GetPlayer().IsInCombat()
+        askedForKeys = Magelight.RequestUIMode(_mlView, False)
+    EndIf
+    Bool hasKeys = False
     Float heard = -1.0      ; real seconds: the player's line that was last given to the reader
     Bool reading = False
     While _mlRequest == token && _mlResult == ""
         Utility.Wait(0.2)
         Float now = Utility.GetCurrentRealTime()
+        ; Who has the keys, told to the page whenever it changes: it says how to answer right now, and after taking
+        ; the keys by itself it highlights no answer and hears no key for a moment (a key the player was pressing
+        ; for the game must not answer a story).
+        Bool keysNow = Magelight.IsUIModeActive() && Magelight.GetUIModeView() == _mlView
+        If keysNow != hasKeys
+            hasKeys = keysNow
+            If !keysNow
+                Magelight.Call(_mlView, "ieChoiceKeys", "none|" + hint)
+            ElseIf askedForKeys
+                Magelight.Call(_mlView, "ieChoiceKeys", "auto|" + keysHint)
+            Else
+                Magelight.Call(_mlView, "ieChoiceKeys", "key|" + keysHint)
+            EndIf
+            askedForKeys = False
+        EndIf
         If _mlAside
             ; Stepped aside for the dashboard (OnDashboardOpened): its clock stands still. Back once that is closed,
             ; with the time the page's own clock had left (at most the whole time: the safety net below starts anew).

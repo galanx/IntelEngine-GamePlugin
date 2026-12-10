@@ -93,6 +93,8 @@ Bool Function OnceFollowed(Actor akActor) Global Native
 ObjectReference Function GivenHome(Actor akActor) Global Native
 ; A story's offer was made and got no answer (or two stories were open): it waits and is not made again for some hours.
 Function ArcOfferUnanswered(Int aiArc) Global Native
+; Whether the window bar takes the keys the moment it appears (IntelEngine.ini ChoiceFocus; never in VR).
+Bool Function ChoiceTakesKeys() Global Native
 ; A look at somebody on a walk home, written to the log when they are not getting anywhere. Returns what holds them:
 ; "" (on their way, or not looked at this time), "notarget", "scene", "held", "other" (another package runs) or "still".
 String Function WalkLook(Actor akActor, ObjectReference akHome, Keyword akLink, Package akWalk) Global Native

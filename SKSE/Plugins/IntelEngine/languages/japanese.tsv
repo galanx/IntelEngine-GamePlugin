@@ -404,6 +404,7 @@ label	Page after page in the same hand: some entries a line long, some running o
 label	A few lines, written in haste.	急いで書かれた数行。
 label	Press {1} to answer, or just say it.	{1}を押して答えるか、そのまま言葉で答えてください。
 label	Press {1} to answer.	{1}を押して答えてください。
+label	Arrows and Enter to answer. Esc to keep playing.	矢印キーとEnterで答えます。Escでゲームに戻ります。
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngineのウィンドウにはMagelight UI 1.7.1以降が必要です。IntelEngineのインストーラーに同梱されています。
 label	{1} wants to travel to {2}, then meet you at {3}.	{1}は{2}へ向かい、その後{3}であなたと落ち合いたい。
 label	{1} wants to lead you to {2}.	{1}があなたを{2}へ案内したがっている。
