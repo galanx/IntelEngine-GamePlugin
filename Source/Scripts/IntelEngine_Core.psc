@@ -1488,7 +1488,11 @@ Function ReleaseLinger(Actor npc)
     Else
         ; Sandbox-only or no AI: send them back where they belong.
         ; If player can't see them, teleport instantly. Otherwise walk naturally.
-        ObjectReference destRef = IntelEngine.ResolveAnyDestination(npc, "home")
+        ; A home the player gave them (SeverActions) is where they live now, not the inn they were hired at.
+        ObjectReference destRef = IntelEngine_Speech.GivenHome(npc)
+        If destRef == None
+            destRef = IntelEngine.ResolveAnyDestination(npc, "home")
+        EndIf
         If destRef == None
             destRef = IntelEngine.GetEditorLocationRef(npc)
         EndIf

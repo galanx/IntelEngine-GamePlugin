@@ -4,7 +4,7 @@
 
 New features and fixes from reports since 4.1.1. Install it over 4.1.1; settings and saves carry over. **Needs SkyrimNet 1.3.1 or newer** (it was Beta 27): on an older SkyrimNet, IntelEngine's actions may not be offered at all. Going back to 4.1.1 with a save made on this build forgets what the mod had read of how people stand with you (it is read again over time).
 
-**What was tested.** 86 offline checks. Nothing in this build has been played yet: the author tests it on a full load order before it is released.
+**What was tested.** 87 offline checks. Nothing in this build has been played yet: the author tests it on a full load order before it is released.
 
 **New**
 

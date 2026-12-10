@@ -87,8 +87,10 @@ Int Function WindowAnswer(Actor akWho) Global Native
 ; IntelEngine.ini: the key that hands the window bar the keys (DirectInput code), and whether windows pause the game.
 Int Function ChoiceKey() Global Native
 Bool Function ChoicePauses() Global Native
-; Whether they once followed the player, as the living world has seen it (now or before).
+; Whether they once followed the player (as the living world has seen it) and are not of the player's party now.
 Bool Function OnceFollowed(Actor akActor) Global Native
+; The home the player gave them (SeverActions), None when they were given none.
+ObjectReference Function GivenHome(Actor akActor) Global Native
 ; Prepared for SkyrimNet's Actions V2: true when SkyrimNet has checked by itself that the NPC agreed to act (its V2
 ; action set is the one offered) and IntelEngine.ini AskAfterActionCheck is auto. Always false on SkyrimNet 1.4.2.
 Bool Function ActionCheckStandsIn() Global Native
