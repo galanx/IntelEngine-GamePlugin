@@ -1320,6 +1320,11 @@ video {
   outline: 2px solid transparent;
   outline-offset: 2px;
 }
+.ring {
+  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000);
+}
 .blur {
   --tw-blur: blur(8px);
   filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
@@ -1476,8 +1481,11 @@ body {
 .ie-settings > .ie-col > * + * { margin-top: 8px !important; }
 
 /* What is selected must be obvious from the sofa and in a headset: one strong ring, for the pad's selection
-   (Magelight marks it data-ml-focused), for keyboard focus, and nothing that only shows on hover. */
-.ie-shell [data-ml-focused],
+   (Magelight marks it data-ml-focused), for keyboard focus, and nothing that only shows on hover.
+   The pad's mark is there whether or not a pad is in use, and neither the mouse nor the keys move it: its ring is
+   drawn only while the pad is the device in use (.ie-pad, App.jsx). Without that the entry of the page that was open
+   when the dashboard came up kept a ring while another page was shown. */
+.ie-shell.ie-pad [data-ml-focused],
 .ie-shell :focus-visible {
   outline: 2px solid #fbbf24;
   outline-offset: 2px;

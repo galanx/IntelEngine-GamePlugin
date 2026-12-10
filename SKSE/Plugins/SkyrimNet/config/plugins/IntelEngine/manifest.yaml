@@ -235,7 +235,7 @@ schema:
     - name: "How alive the world is"
       path: "living_world.level"
       type: "select"
-      description: "Classic: as before 4.0. Rumors: the world moves on while you are away and you hear about it, but followers you left wait where you left them. Lives: followers you left behind live lives of their own (work at an inn, an adventure, a trip) and you can come upon them later; people close to you miss you while you are away."
+      description: "Classic: as before 4.0. Rumors: the world moves on while you are away and you hear about it, but followers you left wait where you left them. Lives: followers you left behind live lives of their own (a stay at an inn as a guest, or working there if that suits who they are; an adventure; a trip) and you can come upon them later; people close to you miss you while you are away."
       options:
         - "Classic"
         - "Rumors"
