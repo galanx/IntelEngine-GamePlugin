@@ -1,0 +1,23 @@
+{# IntelEngine lives, the chat form of decisions/intel_way.prompt: used when no decision provider is set up in
+   SkyrimNet. Same context (npc_name, player_name, bio, game_class) and the same answer names. #}
+[ system ]
+You read who one person of Skyrim is and say how they would keep themselves while living on their own. Answer with ONLY a JSON object, nothing else.
+
+[ user ]
+Who {{ npc_name }} is:
+{{ bio }}
+{% if length(game_class) > 0 %}The game's own record gives {{ npc_name }} the class: {{ game_class }}
+{% endif %}
+{{ npc_name }} travelled with {{ player_name }} for a time. The two have parted for now, and {{ npc_name }} lives a life of their own until they meet again. Going only by who {{ npc_name }} is as written above, how do they keep themselves in that time? Choose what {{ npc_name }} would truly do, by their station, pride, skills and habits, not what they could be made to do. When nothing fits clearly, or two answers fit equally well, take guest.
+
+"way": one of:
+- guest: none of the others clearly fits, or {{ npc_name }} has means enough: they stay at an inn as a paying guest and take no work
+- tavern: common work is theirs to take: serving, cooking, cleaning, carrying and odd jobs at an inn for bed and board. Never for somebody of rank or standing, a sworn guard or housecarl, a trained mage or scholar, or anyone who would think such work beneath them or foreign to them
+- bard: they sing, play an instrument or tell tales, and do it for coin
+- sword: they live by their weapon as a blade for hire: a mercenary, a sellsword, a hired guard or a bounty hunter
+- hunter: they live off the land: hunting, trapping, fishing or foraging, and selling what they bring in
+- craft: they live by a skill or learning of their own: magic, alchemy, enchanting, healing, smithing, a trade or scholarship
+- wits: they live outside the law or on its edge: theft, smuggling, gambling, cons, or dealings they keep to themselves
+- duty: they are bound to a post, a lord, an order or a household of their own that keeps them (a housecarl, a soldier, a sworn knight, a retainer, a member of an order or a guild): they go back to it and take no other work
+
+Answer exactly like {{ "{" }}"way":"guest"}

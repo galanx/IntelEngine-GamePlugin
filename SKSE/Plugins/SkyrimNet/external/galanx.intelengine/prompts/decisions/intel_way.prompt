@@ -1,0 +1,27 @@
+{# IntelEngine lives: how a former follower keeps themselves while they live a life of their own, read once from who
+   they are (LivingWorldLives.cpp StartWayReading, LivingWorld.h Way). One request per former follower, after the two
+   have parted, never in talk. Until it is read they are told as a guest wherever they stay: before 4.2 everybody
+   "took work at" the inn they stayed at, a jarl's housecarl too.
+   Context: npc_name, player_name, bio (their bio summary as SkyrimNet has it, or "(none on record)"), game_class (the
+   class the game's own record gives them, in the game's language; "" when it has none). The answer names (guest,
+   tavern, bard, sword, hunter, craft, wits, duty) are the contract with LivingWorld::WayOf; keep them. Without a
+   decision provider the chat form answers (intel_way_chat.prompt). #}
+[ state record ]
+Who {{ npc_name }} is:
+{{ bio }}
+{% if length(game_class) > 0 %}The game's own record gives {{ npc_name }} the class: {{ game_class }}
+{% endif %}[ end state ]
+
+[ question way choice ]
+{{ npc_name }} travelled with {{ player_name }} for a time. The two have parted for now, and {{ npc_name }} lives a life of their own until they meet again. Going only by who {{ npc_name }} is as written above, how do they keep themselves in that time? Choose what {{ npc_name }} would truly do, by their station, pride, skills and habits, not what they could be made to do. When nothing fits clearly, or two answers fit equally well, take guest.
+[ criteria ]
+guest: None of the others clearly fits, or {{ npc_name }} has means enough: they stay at an inn as a paying guest and take no work.
+tavern: Common work is theirs to take: serving, cooking, cleaning, carrying and odd jobs at an inn for bed and board. Never for somebody of rank or standing, a sworn guard or housecarl, a trained mage or scholar, or anyone who would think such work beneath them or foreign to them.
+bard: They sing, play an instrument or tell tales, and do it for coin.
+sword: They live by their weapon as a blade for hire: a mercenary, a sellsword, a hired guard or a bounty hunter.
+hunter: They live off the land: hunting, trapping, fishing or foraging, and selling what they bring in.
+craft: They live by a skill or learning of their own: magic, alchemy, enchanting, healing, smithing, a trade or scholarship.
+wits: They live outside the law or on its edge: theft, smuggling, gambling, cons, or dealings they keep to themselves.
+duty: They are bound to a post, a lord, an order or a household of their own that keeps them (a housecarl, a soldier, a sworn knight, a retainer, a member of an order or a guild): they go back to it and take no other work.
+[ end criteria ]
+[ end question ]
