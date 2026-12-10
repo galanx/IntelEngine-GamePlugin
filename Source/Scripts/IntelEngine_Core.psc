@@ -1941,9 +1941,10 @@ Function CheckWalkHomeActors()
             If !done && npc.GetParentCell() == home.GetParentCell() && npc.GetDistance(home) < 400.0
                 done = true
             EndIf
-            If !done && npc.GetLinkedRef(IntelEngine_TravelTarget) != home
-                ; Nothing else holds them (asked above), yet the walk has lost where it leads: a walk to nowhere
-                ; is somebody standing still. It is pointed home again.
+            If !done && npc.GetLinkedRef(IntelEngine_TravelTarget) == None
+                ; The walk has lost where it leads: a walk to nowhere is somebody standing still. It is pointed
+                ; home again. Only a walk with no target at all: a target that is somebody else's (a story's
+                ; linger, a quest, a battle, a life: all write the same link) is theirs and is left alone.
                 PO3_SKSEFunctions.SetLinkedRef(npc, home, IntelEngine_TravelTarget)
                 npc.EvaluatePackage()
                 DebugMsg("Walk home: " + npc.GetDisplayName() + " had lost where it leads; pointed home again")
