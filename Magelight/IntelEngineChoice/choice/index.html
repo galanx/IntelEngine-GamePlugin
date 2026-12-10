@@ -108,6 +108,35 @@
   window.addEventListener('resize', fit);
 
   var leaveHandle = null;
+  var endsAt = 0, wholeMs = 0, heldLeft = null;
+  // The window's clock: `left` of `whole` milliseconds to go.
+  function startTimer(left, whole) {
+    stopTimer();
+    wholeMs = whole;
+    endsAt = Date.now() + left;
+    var clone = bar.cloneNode(true);                  // restart the drain
+    bar.parentNode.replaceChild(clone, bar); bar = clone;
+    var tick = function () {
+      var now = Math.max(0, endsAt - Date.now());
+      bar.style.transform = 'scaleX(' + (now / wholeMs) + ')';
+      $('secs').textContent = Math.ceil(now / 1000) + ' s';
+    };
+    tick();
+    tickHandle = setInterval(tick, 100);
+    timerHandle = setTimeout(function () { timerHandle = null; send('t'); }, left);
+  }
+  // The bar steps aside while a page that pauses the game is open over it (IntelEngine's dashboard: this view lay
+  // above it and took its clicks). Its clock stands still meanwhile and goes on when it is back.
+  window.ieChoiceHold = function (on) {
+    if (!token) return;
+    if (String(on) === '1') {
+      if (heldLeft === null && timerHandle !== null) { heldLeft = Math.max(1000, endsAt - Date.now()); stopTimer(); }
+    } else if (heldLeft !== null) {
+      var left = heldLeft;
+      heldLeft = null;
+      startTimer(left, wholeMs || left);
+    }
+  };
   function stopTimer() {
     if (timerHandle !== null) { clearTimeout(timerHandle); timerHandle = null; }
     if (tickHandle !== null) { clearInterval(tickHandle); tickHandle = null; }
@@ -140,12 +169,47 @@
     try { if (window.magelight && typeof window.magelight.send === 'function') window.magelight.send('__escapecapture', '1'); } catch (e) {}
   }
 
+  // The game hands a script every text in whatever spelling it met first, whatever its case: a script's "true"
+  // arrived as TRUE on a large load order, the payload was no JSON, and no window ever showed (2026-12-10: five
+  // windows in one evening, every one timed out unseen). The words JSON writes bare (true, false, null) are read
+  // in any case, outside quoted text; the script sends numbers instead of them now.
+  // <parsePayload>
+  function parsePayload(text) {
+    try { return JSON.parse(text); } catch (e) { /* read again below, the bare words set right */ }
+    var out = '', inText = false, i = 0;
+    while (i < text.length) {
+      var c = text.charAt(i);
+      if (inText) {
+        out += c;
+        if (c === '\\' && i + 1 < text.length) { out += text.charAt(i + 1); i += 2; continue; }
+        if (c === '"') inText = false;
+        i++;
+      } else if (c === '"') {
+        inText = true; out += c; i++;
+      } else if (/[A-Za-z]/.test(c)) {
+        var j = i;
+        while (j < text.length && /[A-Za-z]/.test(text.charAt(j))) j++;
+        var word = text.substring(i, j), low = word.toLowerCase();
+        out += (low === 'true' || low === 'false' || low === 'null') ? low : word;
+        i = j;
+      } else { out += c; i++; }
+    }
+    return JSON.parse(out);
+  }
+  // </parsePayload>
+
   // IN: a JSON string from Magelight.Call (or an object from the browser preview).
   window.ieChoiceShow = function (payload) {
     if (typeof payload === 'string') {
-      try { payload = JSON.parse(payload); } catch (e) { console.error('[IntelEngine] bad payload', e); return; }
+      try { payload = parsePayload(payload); } catch (e) { console.error('[IntelEngine] bad payload', e); return; }
     }
     payload = payload || {};
+    // (Its names in any case, for the same reason.)
+    var named = {};
+    for (var key in payload) {
+      if (Object.prototype.hasOwnProperty.call(payload, key)) named[key.toLowerCase()] = payload[key];
+    }
+    payload = named;
     stopTimer();
     if (leaveHandle !== null) { clearTimeout(leaveHandle); leaveHandle = null; }
     // A pick still held (shown, not yet sent) was the window before's: sent now, it would answer this one.
@@ -158,7 +222,8 @@
       var text = String(label);
       return text.charAt(0).toUpperCase() + text.slice(1);
     });
-    isBar = payload.bar === true;
+    isBar = payload.bar === true || payload.bar === 1;   // (a number from the script: see parsePayload)
+    heldLeft = null;
     panel.classList.toggle('bar', isBar);
     document.body.classList.toggle('bar', isBar);
     panel.classList.remove('leaving');
@@ -183,22 +248,12 @@
       btnsEl.appendChild(b);
     });
 
-    var ms = parseInt(payload.timeoutMs, 10) || 0;
+    var ms = parseInt(payload.timeoutms, 10) || 0;
     $('timer').hidden = ms <= 0;
     if (ms > 0) {
       if (ms < 1000) ms = 1000;
       $('timeoutLabel').textContent = isBar ? '' : 'No answer = ' + (buttons[buttons.length - 1] || '');
-      var clone = bar.cloneNode(true);                  // restart the drain
-      bar.parentNode.replaceChild(clone, bar); bar = clone;
-      var t0 = Date.now();
-      var tick = function () {
-        var left = Math.max(0, ms - (Date.now() - t0));
-        bar.style.transform = 'scaleX(' + (left / ms) + ')';
-        $('secs').textContent = Math.ceil(left / 1000) + ' s';
-      };
-      tick();
-      tickHandle = setInterval(tick, 100);
-      timerHandle = setTimeout(function () { timerHandle = null; send('t'); }, ms);
+      startTimer(ms, ms);
     }
 
     panel.classList.add('visible');

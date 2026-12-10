@@ -1478,7 +1478,11 @@ Function ReleaseLinger(Actor npc)
         ; package: they walked off instead of following, and nothing ever took that override away again.
         PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
         DebugMsg("Linger release: " + npc.GetDisplayName() + " is following the player -> cleared linked ref")
-    ElseIf IntelEngine.HasNonSandboxAI(npc)
+    ElseIf IntelEngine.HasNonSandboxAI(npc) && !IntelEngine_Speech.OnceFollowed(npc)
+        ; (Not for someone who once followed the player. A follower mod gives its people a round of "stay where you
+        ; are": Heidi, come to the player at the Riverwood Trader with a story, stood there for good afterwards,
+        ; her own packages being a sleep and a sandbox at wherever she is, which the test above takes for a daily
+        ; round as it takes nearly every package. They are walked home, below.)
         PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
         DebugMsg("Linger release: " + npc.GetDisplayName() + " has schedule AI -> relying on base packages")
     Else
@@ -3917,6 +3921,7 @@ Bool _mlTimed = False
 Bool _mlDomReady = False
 Bool _mlEntered = False
 Bool _mlPaused = False
+Bool _mlAside = False       ; the bar is hidden while IntelEngine's dashboard is open (OnDashboardOpened)
 Bool _mlMissingTold = False
 
 ; Returns the clicked or spoken button's label (the English one the callers compare with), or "TIMED_OUT".
@@ -4093,9 +4098,13 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
             hint = IntelEngine.L("Press " + ChoiceKeyName(answerKey) + " to answer.")
         EndIf
     EndIf
-    String bar = "true"
+    ; A number, never the words true and false: the game hands a script every text in the spelling it met first,
+    ; whatever its case, and on a large load order "true" came out as TRUE. The page read no JSON and showed
+    ; nothing: every window of an evening timed out unseen, tasks were refused without a word and stories stood
+    ; still (2026-12-10).
+    Int bar = 1
     If _mlPaused
-        bar = "false"
+        bar = 0
     EndIf
     Magelight.Call(_mlView, "ieChoiceShow", "{\"token\":\"" + token + "\",\"title\":\"" + EscapeJson(asTitle) + "\",\"kind\":\"" + EscapeJson(asKind) + "\",\"body\":\"" + EscapeJson(asBody) + "\",\"buttons\":[" + buttons + "],\"timeoutMs\":" + timeoutMs + ",\"bar\":" + bar + ",\"hint\":\"" + EscapeJson(hint) + "\"}")
     Magelight.ShowView(_mlView, True)
@@ -4133,7 +4142,16 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     While _mlRequest == token && _mlResult == ""
         Utility.Wait(0.2)
         Float now = Utility.GetCurrentRealTime()
-        If _mlResult == "" && (!Magelight.IsReady() || now > hardDeadline || now < openedAt)
+        If _mlAside
+            ; Stepped aside for the dashboard (OnDashboardOpened): its clock stands still. Back once that is closed,
+            ; with the time the page's own clock had left (at most the whole time: the safety net below starts anew).
+            If !IntelEngine.IsDashboardOpen()
+                _mlAside = False
+                hardDeadline = now + afTimeoutSecs + 3.0
+                Magelight.ShowView(_mlView, True)
+                Magelight.Call(_mlView, "ieChoiceHold", "0")
+            EndIf
+        ElseIf _mlResult == "" && (!Magelight.IsReady() || now > hardDeadline || now < openedAt)
             _mlResult = "t"   ; the host went away, the page died, or a load reset the clock
         ElseIf _mlResult == "" && akWith != None
             ; An answer in talk: one reading for each new line of the player's since the bar came up, once both the
@@ -4164,6 +4182,7 @@ String Function EndML(String token, String result)
     If _mlRequest != token
         Return result
     EndIf
+    _mlAside = False
     If _mlView != 0
         If !_mlPaused
             Magelight.BindHotkey(_mlView, IntelEngine_Speech.ChoiceKey(), 0)
@@ -4297,6 +4316,14 @@ Event OnAutoBioUpdate(String eventName, String strArg, Float numArg, Form sender
 EndEvent
 
 Event OnDashboardOpened(String eventName, String strArg, Float numArg, Form sender)
+    ; A window bar that is up steps aside: its view lies above the dashboard's and took every click meant for the
+    ; dashboard ("I just couldn't click", 2026-12-10). It comes back, with the time it had left, when the dashboard
+    ; is closed (ShowMagelightChoice's own loop, which stands still while the game is paused).
+    If _mlRequest != "" && _mlView != 0 && !_mlPaused && !_mlAside
+        _mlAside = True
+        Magelight.Call(_mlView, "ieChoiceHold", "1")
+        Magelight.ShowView(_mlView, False)
+    EndIf
     PushDashboardState()
 EndEvent
 
