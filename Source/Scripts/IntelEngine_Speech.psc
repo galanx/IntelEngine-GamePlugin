@@ -95,6 +95,11 @@ ObjectReference Function GivenHome(Actor akActor) Global Native
 Function ArcOfferUnanswered(Int aiArc) Global Native
 ; Whether the window bar takes the keys the moment it appears (IntelEngine.ini ChoiceFocus).
 Bool Function ChoiceTakesKeys() Global Native
+; A walk home, a door at a time. aiSide 0: the door to walk to now (the way out of the room they are in, or home's front
+; door when they are out of doors); None when the way is straight. aiSide 1: where going through that door puts them.
+ObjectReference Function WalkDoor(Actor akWalker, ObjectReference akHome, Int aiSide) Global Native
+; Whether they stand at that door.
+Bool Function AtDoor(Actor akWalker, ObjectReference akDoor) Global Native
 ; A look at somebody on a walk home, written to the log when they are not getting anywhere. Returns what holds them:
 ; "" (on their way, or not looked at this time), "notarget", "scene", "held", "other" (another package runs) or "still".
 String Function WalkLook(Actor akActor, ObjectReference akHome, Keyword akLink, Package akWalk) Global Native

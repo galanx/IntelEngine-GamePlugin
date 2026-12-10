@@ -1899,6 +1899,7 @@ Function EndWalkHome(Actor npc, Bool removeOverride)
     EndIf
     StorageUtil.UnsetFloatValue(npc, "Intel_WalkHomeUntil")
     StorageUtil.UnsetFormValue(npc, "Intel_WalkHomeRef")
+    StorageUtil.UnsetFormValue(npc, "Intel_WalkHomeDoor")
     StorageUtil.FormListRemove(self, "Intel_WalkHomeActors", npc as Form, true)
 EndFunction
 
@@ -1941,13 +1942,37 @@ Function CheckWalkHomeActors()
             If !done && npc.GetParentCell() == home.GetParentCell() && npc.GetDistance(home) < 400.0
                 done = true
             EndIf
-            If !done && npc.GetLinkedRef(IntelEngine_TravelTarget) == None
-                ; The walk has lost where it leads: a walk to nowhere is somebody standing still. It is pointed
-                ; home again. Only a walk with no target at all: a target that is somebody else's (a story's
-                ; linger, a quest, a battle, a life: all write the same link) is theirs and is left alone.
-                PO3_SKSEFunctions.SetLinkedRef(npc, home, IntelEngine_TravelTarget)
-                npc.EvaluatePackage()
-                DebugMsg("Walk home: " + npc.GetDisplayName() + " had lost where it leads; pointed home again")
+            If !done
+                ; The way there, a door at a time. The walk's package moved nobody toward a place inside another
+                ; building (Heidi ran it for three sessions without a step, nothing holding her: the DLL's look,
+                ; 2026-12-10). So: to the way out of the room they are in; at that door, through it; out of doors,
+                ; to the front door of home; at that door, inside; then to the place itself.
+                ObjectReference want = home
+                ObjectReference wayOut = IntelEngine_Speech.WalkDoor(npc, home, 0)
+                If wayOut != None
+                    want = wayOut
+                    If IntelEngine_Speech.AtDoor(npc, wayOut)
+                        ObjectReference beyond = IntelEngine_Speech.WalkDoor(npc, home, 1)
+                        If beyond != None
+                            npc.MoveTo(beyond)
+                            want = home   ; (the next look names the next door, if there is one)
+                            DebugMsg("Walk home: " + npc.GetDisplayName() + " goes through a door")
+                        EndIf
+                    EndIf
+                EndIf
+                ; Pointed there when the walk has no target, or one of its own (home, or the door before). A target
+                ; that is somebody else's (a story's linger, a quest, a battle, a life: all write the same link)
+                ; is theirs and is left alone.
+                ObjectReference has = npc.GetLinkedRef(IntelEngine_TravelTarget)
+                If has != want && (has == None || has == home || has == StorageUtil.GetFormValue(npc, "Intel_WalkHomeDoor") as ObjectReference)
+                    PO3_SKSEFunctions.SetLinkedRef(npc, want, IntelEngine_TravelTarget)
+                    If want == home
+                        StorageUtil.UnsetFormValue(npc, "Intel_WalkHomeDoor")
+                    Else
+                        StorageUtil.SetFormValue(npc, "Intel_WalkHomeDoor", want)
+                    EndIf
+                    npc.EvaluatePackage()
+                EndIf
             EndIf
             If !done && IntelEngine_Speech.WalkLook(npc, home, IntelEngine_TravelTarget, TravelPackage_Walk) == "still"
                 ; Our walk runs, it has a target, nothing holds them, and they have not taken a step (the DLL wrote
