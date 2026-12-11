@@ -107,6 +107,7 @@ Int OID_LWSkippedTime
 Int OID_LWTitleStories
 Int OID_LWGreetings
 Int OID_LWHomedStay
+Int OID_LWRetainersStay
 Int OID_LWRealDeaths
 Int OID_HomeAllowAll
 Int OID_HomeBlockCivilians
@@ -721,6 +722,7 @@ Function ShowSettingsPage()
         OID_LWTitleStories = AddToggleOption("$IntelEngine_TitleStories", Core.StoryEngine.LivingWorldTitleStories)
         OID_LWGreetings = AddToggleOption("$IntelEngine_Greetings", !Core.StoryEngine.LivingWorldNoGreetings)
         OID_LWHomedStay = AddToggleOption("$IntelEngine_HomedStay", Core.StoryEngine.LivingWorldHomedStay)
+        OID_LWRetainersStay = AddToggleOption("$IntelEngine_RetainersStay", Core.StoryEngine.LivingWorldRetainersStay)
         OID_LWRealDeaths = AddToggleOption("$IntelEngine_RealDeaths", !Core.StoryEngine.LivingWorldNoRealDeaths)
         OID_LWWaitDays = AddSliderOption("$IntelEngine_WaitDays", Core.StoryEngine.LivingWorldWaitDays, "{0}")
         OID_LWLifeDays = AddSliderOption("$IntelEngine_LifeDays", Core.StoryEngine.LivingWorldLifeDays, "{0}")
@@ -1265,6 +1267,13 @@ Event OnOptionSelect(Int optionId)
         EndIf
         Core.StoryEngine.SetLivingWorldSetting("livingWorldHomedStay", stay)
         SetToggleOptionValue(OID_LWHomedStay, Core.StoryEngine.LivingWorldHomedStay)
+    ElseIf optionId == OID_LWRetainersStay && Core != None && Core.StoryEngine != None
+        Float atWork = 1.0
+        If Core.StoryEngine.LivingWorldRetainersStay
+            atWork = 0.0
+        EndIf
+        Core.StoryEngine.SetLivingWorldSetting("livingWorldRetainersStay", atWork)
+        SetToggleOptionValue(OID_LWRetainersStay, Core.StoryEngine.LivingWorldRetainersStay)
     ElseIf optionId == OID_LWRealDeaths && Core != None && Core.StoryEngine != None
         Float real = 1.0
         If !Core.StoryEngine.LivingWorldNoRealDeaths
@@ -1659,6 +1668,8 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_Greetings_Info")
     ElseIf optionId == OID_LWHomedStay
         SetInfoText("$IntelEngine_HomedStay_Info")
+    ElseIf optionId == OID_LWRetainersStay
+        SetInfoText("$IntelEngine_RetainersStay_Info")
     ElseIf optionId == OID_LWRealDeaths
         SetInfoText("$IntelEngine_RealDeaths_Info")
     ElseIf optionId == OID_LWWaitDays

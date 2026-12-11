@@ -297,6 +297,13 @@ schema:
       defaultValue: false
       category: "Living world"
 
+    - name: "Retainers stay at their work"
+      path: "living_world.retainers_stay"
+      type: "bool"
+      description: "Off: a former follower who now works for you as a retainer (SeverActions: a mine, a shop, a guard post, hired or held) may still take up a life of their own elsewhere while you are away. On: they stay at their work. Either way they can miss you, come looking for you and have a part in stories; the x beside them under Your People on the dashboard stops that too. Does nothing without SeverActions."
+      defaultValue: false
+      category: "Living world"
+
     - name: "Stories may kill real people"
       path: "living_world.real_deaths"
       type: "bool"

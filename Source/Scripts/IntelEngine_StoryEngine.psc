@@ -70,6 +70,9 @@ Bool Property LivingWorldTitleStories = false Auto Hidden
 Bool Property LivingWorldNoGreetings = false Auto Hidden
 ; "Followers with a home stay there" (2026-12-08): off unless switched on; off, a follower given a home lives from it.
 Bool Property LivingWorldHomedStay = false Auto Hidden
+; "Retainers stay at their work" (2026-12-11): off unless switched on; on, a former follower who is the player's
+; retainer through SeverActions keeps to that work.
+Bool Property LivingWorldRetainersStay = false Auto Hidden
 ; "Stories may kill real people" (2026-12-08), kept as its opposite for the same reason as the greetings: on unless
 ; the player switches it off.
 Bool Property LivingWorldNoRealDeaths = false Auto Hidden
@@ -950,7 +953,7 @@ Bool SeamApproved = false
 Function PushLivingWorldSettings()
     IntelEngine.SetLivingWorldSettings(LivingWorldLevel, LivingWorldInterruptions, LivingWorldQuestNpcs, LivingWorldPacing, \
         LivingWorldWaitDays, LivingWorldLifeDays, LivingWorldSkippedTime, !LivingWorldNoGreetings, LivingWorldHomedStay, \
-        !LivingWorldNoRealDeaths)
+        !LivingWorldNoRealDeaths, LivingWorldRetainersStay)
     IntelEngine.ArcTitleStories(LivingWorldTitleStories)
 EndFunction
 
@@ -982,6 +985,8 @@ Function SetLivingWorldSetting(String settingKey, Float value)
         LivingWorldNoGreetings = value <= 0.5
     ElseIf settingKey == "livingWorldHomedStay"
         LivingWorldHomedStay = value > 0.5
+    ElseIf settingKey == "livingWorldRetainersStay"
+        LivingWorldRetainersStay = value > 0.5
     ElseIf settingKey == "livingWorldRealDeaths"
         LivingWorldNoRealDeaths = value <= 0.5
     EndIf
