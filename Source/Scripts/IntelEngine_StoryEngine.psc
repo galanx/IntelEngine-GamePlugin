@@ -7323,7 +7323,9 @@ Bool Function HeldBySearch(Actor npc, Actor player, Int claimedGeneration, Strin
         Return false
     EndIf
     Bool sees = npc.Is3DLoaded() && npc.GetDistance(player) < SEARCH_SIGHT && npc.HasLOS(player)
-    If sees && phase < 3
+    ; 4.2: a child of the player's who meets them for the first time (SendSeeker) does not know their face: seeing
+    ; the player is seeing a stranger, and the asking goes on. Anybody else who catches sight of the player goes to them.
+    If sees && phase < 3 && StorageUtil.GetIntValue(npc, "Intel_FirstMeeting", 0) != 1
         Core.DebugMsg("Search: " + npc.GetDisplayName() + " catches sight of the player before asking anyone")
         EndSearch(npc, true)
         Return false
