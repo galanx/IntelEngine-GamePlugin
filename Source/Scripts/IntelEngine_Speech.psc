@@ -58,6 +58,11 @@ Int Function SearchDebug(Int aiPlan) Global Native
 ; to do with them: "kind|place|location id" (kind: drink, meal, market, walk, hunt), or "" for nothing.
 String Function OutingFor(Actor akWho, Bool abInvited) Global Native
 
+; What goes before the matter somebody brings to the player (a story's asker, a quest's giver, a visitor): their
+; reaction to seeing the player again where the two have real history, how long it has been for an acquaintance,
+; "" for a stranger or when they have not been apart (the DLL decides: Greetings::ArrivalMeeting).
+String Function ArrivalMeeting(Actor akWho) Global Native
+
 ; A memory of the outing for the one who went along with the player (SkyrimNet), at the place it was.
 Function RememberOuting(Actor akWho, String asText, String asPlace) Global Native
 

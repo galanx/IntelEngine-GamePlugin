@@ -4234,7 +4234,7 @@ Function OnStoryNPCArrived()
             StorageUtil.UnsetStringValue(ActiveStoryNPC, "Intel_ArrivalTopic")
         EndIf
         If !saidAhead
-            AskLine(ActiveStoryNPC, ActiveNarration)
+            AskLine(ActiveStoryNPC, ArrivalWords(ActiveStoryNPC, ActiveStoryType))
         EndIf
         ; 4.0 quests: a giver who came to offer a quest the engine planned; the keeper makes the offer once their
         ; first line is said (IntelEngine_Quests.OnGiverArrived).
@@ -7724,6 +7724,13 @@ String Function ArrivalWords(Actor npc, String storyType)
         If senderName != "" && senderName != npc.GetDisplayName()
             Return "delivered a message from " + senderName + ": " + StorageUtil.GetStringValue(npc, "Intel_MessageContent")
         EndIf
+    EndIf
+    ; Somebody the player has history with reacts to seeing them again before they come to their matter; the DLL
+    ; decides who (IntelEngine_Speech.ArrivalMeeting). Only in the line asked of them: the arrival purpose in their
+    ; prompt stays the matter alone, or every later line of the visit would be a reunion.
+    String meeting = IntelEngine_Speech.ArrivalMeeting(npc)
+    If meeting != ""
+        Return meeting + " " + ActiveNarration
     EndIf
     Return ActiveNarration
 EndFunction
