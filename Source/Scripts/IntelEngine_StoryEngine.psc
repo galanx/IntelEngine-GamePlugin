@@ -4221,7 +4221,11 @@ Function OnStoryNPCArrived()
         String outing = ""
         Bool invited = StorageUtil.GetIntValue(ActiveStoryNPC, "Intel_InvitedVisit", 0) == 1
         StorageUtil.UnsetIntValue(ActiveStoryNPC, "Intel_InvitedVisit")
-        If ActiveStoryType == "seek_player" && StorageUtil.GetIntValue(ActiveStoryNPC, "Intel_QuestOffer", 0) <= 0 && \
+        ; 4.2: a child of the player's who meets them for the first time (SendSeeker): that visit is the meeting
+        ; itself, and nothing to do together is put on top of it.
+        Bool firstMeeting = StorageUtil.GetIntValue(ActiveStoryNPC, "Intel_FirstMeeting", 0) == 1
+        StorageUtil.UnsetIntValue(ActiveStoryNPC, "Intel_FirstMeeting")
+        If ActiveStoryType == "seek_player" && !firstMeeting && StorageUtil.GetIntValue(ActiveStoryNPC, "Intel_QuestOffer", 0) <= 0 && \
             StorageUtil.GetIntValue(ActiveStoryNPC, "Intel_ArcOffer", 0) <= 0
             outing = IntelEngine_Speech.OutingFor(ActiveStoryNPC, invited)
             If outing != ""
@@ -7393,8 +7397,19 @@ Function SendSeeker(Actor npc, String narration)
     {A director's visitor sets out to find the player (seek_player). 4.1: someone come from elsewhere does not know
     where the player is, and may ask after them first (Search.h): in the player's town before coming to them
     (HeldBySearch), or, the player out of every town, in the largest town of the player's hold, and nobody comes now.}
-    ; 4.2: a child of the player's who has never met them asks first, with no dice (Kin.h). Having asked once in a town
-    ; of the hold with nobody coming of it, they come the next time as anybody does: kept with them here.
+    ; 4.2: a child of the player's who has never met them (Kin.h). Whether this is such a first meeting is settled
+    ; here, when they set out: once they walk up to the player they have been in the player's presence, and nothing
+    ; read then says "never met" any more. What they know of the player and what they do not goes into the visit's
+    ; narration (their purpose in their own prompt, and the line asked of them on arrival).
+    String firstMeeting = IntelEngine_Speech.KinFirstMeeting(npc)
+    If firstMeeting != ""
+        StorageUtil.SetIntValue(npc, "Intel_FirstMeeting", 1)
+        narration = narration + " " + firstMeeting
+    Else
+        StorageUtil.UnsetIntValue(npc, "Intel_FirstMeeting")
+    EndIf
+    ; Such a one asks first, with no dice. Having asked once in a town of the hold with nobody coming of it, they come
+    ; the next time as anybody does: kept with them here.
     Bool askedBefore = StorageUtil.GetFloatValue(npc, "Intel_AskedAfterPlayer", -1.0) >= 0.0
     Int searchWay = IntelEngine_Speech.SearchPlan(npc, askedBefore)
     If searchWay == 2
@@ -7407,6 +7422,7 @@ Function SendSeeker(Actor npc, String narration)
             Core.InjectFact(npc, searchedFact)
         EndIf
         StorageUtil.SetFloatValue(npc, "Intel_AskedAfterPlayer", Utility.GetCurrentGameTime())
+        StorageUtil.UnsetIntValue(npc, "Intel_FirstMeeting")   ; nobody comes now
         Core.DebugMsg("Story DM [seek_player]: " + npc.GetDisplayName() + " looked for the player in a town of the hold; nobody comes now")
         Return
     EndIf
@@ -7416,6 +7432,7 @@ Function SendSeeker(Actor npc, String narration)
     ActiveStoryType = "seek_player"
     If !DispatchToTarget(npc, Game.GetPlayer(), narration, "story")
         ClearSearch(npc)
+        StorageUtil.UnsetIntValue(npc, "Intel_FirstMeeting")
     EndIf
 EndFunction
 

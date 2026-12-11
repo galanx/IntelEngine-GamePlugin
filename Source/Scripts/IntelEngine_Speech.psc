@@ -61,6 +61,10 @@ Int Function SearchDebug(Int aiPlan) Global Native
 ; 0 nobody SkyrimNet Kinship records as such, 1 one who is not grown, 2 grown and the two have met (or nothing says
 ; for sure that they have not), 3 grown and SkyrimNet's answer not in yet, 4 grown and for sure never met.
 Int Function KinLook(Actor akWho) Global Native
+; 4.2: what a visit that sets out now is, asked before the visit itself changes what is on record: "" for anybody but
+; a grown child of the player's who has for sure never met them; for such a one what they know of the player and
+; what they do not ("X and Y have never met. X has always known that Y is X's father, ..."), for the visit's narration.
+String Function KinFirstMeeting(Actor akWho) Global Native
 
 ; H3 (2026-12-08): what somebody who came because they missed the player, or on the player's invitation, would like
 ; to do with them: "kind|place|location id" (kind: drink, meal, market, walk, hunt), or "" for nothing.
