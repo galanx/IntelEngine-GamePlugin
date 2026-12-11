@@ -45,7 +45,10 @@ Function RememberBetween(Actor akA, Actor akB, String textA, String textB, Bool 
 ; asked truthfully says, both remember it, the town talks of it; it returns the narration that has them say it when
 ; the player is in hearing. SearchFact ends the search and gives the searcher's own fact. SearchDebug is a test hook:
 ; the next visit from elsewhere takes this plan (-1: the dice again).
-Int Function SearchPlan(Actor akSearcher) Global Native
+; 4.2: a child of the player's who has never met them (SkyrimNet Kinship's record; Kin.h) asks first with no dice,
+; in their own town too, and asks who the player is as well as where. abAskedBefore: they asked once already in a
+; town of the hold and nobody came of it (kept by IntelEngine_StoryEngine.SendSeeker): then they come as anybody does.
+Int Function SearchPlan(Actor akSearcher, Bool abAskedBefore = false) Global Native
 Actor Function SearchLocal(Actor akSearcher) Global Native
 ; In town now: the one they ask becomes the first fitting person they come across (the one chosen when they set out
 ; when nobody fits), and is returned.
@@ -53,6 +56,11 @@ Actor Function SearchMeet(Actor akSearcher) Global Native
 String Function SearchAsk(Actor akSearcher, Bool abHeard) Global Native
 String Function SearchFact(Actor akSearcher, Bool abSawPlayer) Global Native
 Int Function SearchDebug(Int aiPlan) Global Native
+
+; 4.2, a test hook: how the mod sees somebody as a child of the player's (KinBridge.cpp; logged as "Kin: test:").
+; 0 nobody SkyrimNet Kinship records as such, 1 one who is not grown, 2 grown and the two have met (or nothing says
+; for sure that they have not), 3 grown and SkyrimNet's answer not in yet, 4 grown and for sure never met.
+Int Function KinLook(Actor akWho) Global Native
 
 ; H3 (2026-12-08): what somebody who came because they missed the player, or on the player's invitation, would like
 ; to do with them: "kind|place|location id" (kind: drink, meal, market, walk, hunt), or "" for nothing.

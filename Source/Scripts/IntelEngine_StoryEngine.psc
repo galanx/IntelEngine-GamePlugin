@@ -7393,7 +7393,10 @@ Function SendSeeker(Actor npc, String narration)
     {A director's visitor sets out to find the player (seek_player). 4.1: someone come from elsewhere does not know
     where the player is, and may ask after them first (Search.h): in the player's town before coming to them
     (HeldBySearch), or, the player out of every town, in the largest town of the player's hold, and nobody comes now.}
-    Int searchWay = IntelEngine_Speech.SearchPlan(npc)
+    ; 4.2: a child of the player's who has never met them asks first, with no dice (Kin.h). Having asked once in a town
+    ; of the hold with nobody coming of it, they come the next time as anybody does: kept with them here.
+    Bool askedBefore = StorageUtil.GetFloatValue(npc, "Intel_AskedAfterPlayer", -1.0) >= 0.0
+    Int searchWay = IntelEngine_Speech.SearchPlan(npc, askedBefore)
     If searchWay == 2
         ; Both remember it and the town talks of it. (SkyrimNet's record of what the one asked knows of the player
         ; comes back in the meantime.)
@@ -7403,6 +7406,7 @@ Function SendSeeker(Actor npc, String narration)
         If searchedFact != ""
             Core.InjectFact(npc, searchedFact)
         EndIf
+        StorageUtil.SetFloatValue(npc, "Intel_AskedAfterPlayer", Utility.GetCurrentGameTime())
         Core.DebugMsg("Story DM [seek_player]: " + npc.GetDisplayName() + " looked for the player in a town of the hold; nobody comes now")
         Return
     EndIf
@@ -7428,6 +7432,15 @@ Bool Function DebugSeek(Actor npc, Int plan)
     IntelEngine.LivingWorldMomentDispatched(npc, "seek_player")
     SendSeeker(npc, narration)
     Return true
+EndFunction
+
+Int Function DebugKin(Actor npc)
+    {Test hook (4.2): how the mod sees this person as a child of the player's (SkyrimNet Kinship's record; Kin.h), in
+    IntelEngine.log as "Kin: test:". 0 nobody Kinship records as such, 1 one who is not grown (sent nowhere), 2 grown
+    and the two have met (or nothing says for sure that they have not), 3 grown and SkyrimNet's answer not in yet
+    (ask again in a moment; never believed in the first five minutes after a load), 4 grown and for sure never met:
+    such a one asks after the player before coming (DebugSeek with plan -1 sends them).}
+    Return IntelEngine_Speech.KinLook(npc)
 EndFunction
 
 Int Function DebugSearch(Int plan)
