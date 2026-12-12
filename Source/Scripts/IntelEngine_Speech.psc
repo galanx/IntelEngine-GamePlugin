@@ -108,6 +108,8 @@ Bool Function ChoicePauses() Global Native
 Bool Function OnceFollowed(Actor akActor) Global Native
 ; The home the player gave them (SeverActions), None when they were given none.
 ObjectReference Function GivenHome(Actor akActor) Global Native
+; Left somewhere by the player, they have walked home since: the living world's "left at" is where they are now.
+Function HomeReached(Actor akActor) Global Native
 ; A story's offer was made and got no answer (or two stories were open): it waits and is not made again for some hours.
 Function ArcOfferUnanswered(Int aiArc) Global Native
 ; Whether the window bar takes the keys the moment it appears (IntelEngine.ini ChoiceFocus).

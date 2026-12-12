@@ -2074,6 +2074,9 @@ Function CheckWalkHomeActors()
                         npc.MoveToMyEditorLocation()
                     EndIf
                 EndIf
+                If !IsFollowingPlayer(npc)
+                    IntelEngine_Speech.HomeReached(npc)   ; (where the player "left" them is where they are now)
+                EndIf
                 DebugMsg("Walk home finished: " + npc.GetDisplayName())
                 EndWalkHome(npc, true)
             EndIf

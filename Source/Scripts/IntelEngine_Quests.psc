@@ -114,6 +114,7 @@ Function Begin()
     RegisterForModEvent("IntelEngine_QuestGiverArrived", "OnGiverArrived")
     RegisterForModEvent("IntelEngine_QuestCompanionSpeaks", "OnCompanionSpeaks")
     RegisterForModEvent("IntelEngine_OutingOffer", "OnOutingOffer")
+    RegisterForModEvent("IntelEngine_LeftBehind", "OnLeftBehind")
     RegisterForSingleUpdate(WATCH_SECONDS)
 EndFunction
 
@@ -926,10 +927,7 @@ Function WalkOn(Actor npc, IntelEngine_Core c)
         c.DebugMsg("Quests: " + npc.GetDisplayName() + " is not walked home: still following (" + c.IsFollowingPlayer(npc) + ") or on a task")
         Return
     EndIf
-    ObjectReference home = IntelEngine.ResolveAnyDestination(npc, "home")
-    If home == None
-        home = IntelEngine.GetEditorLocationRef(npc)
-    EndIf
+    ObjectReference home = HomeOf(npc)
     If home == None
         c.DebugMsg("Quests: " + npc.GetDisplayName() + " has no home to walk to")
         Return
@@ -942,6 +940,68 @@ Function WalkOn(Actor npc, IntelEngine_Core c)
     npc.EvaluatePackage()
     c.DebugMsg("Quests: " + npc.GetDisplayName() + " walks home to " + home.GetFormID() + " (" + (npc.GetDistance(home) as Int) + " units)")
 EndFunction
+
+ObjectReference Function HomeOf(Actor npc)
+    {Where they live: the home the player gave them, else their own, else where their mod put them.}
+    ObjectReference home = IntelEngine_Speech.GivenHome(npc)
+    If home == None
+        home = IntelEngine.ResolveAnyDestination(npc, "home")
+    EndIf
+    If home == None
+        home = IntelEngine.GetEditorLocationRef(npc)
+    EndIf
+    Return home
+EndFunction
+
+Event OnLeftBehind(String eventName, String strArg, Float numArg, Form akWho)
+    {The user, 2026-12-12: "if their house isn't set specifically to my house, they should walk to their own home".
+    Somebody who stops following in the player's own house stayed there for good (Heidi, Tundra Homestead: her own
+    packages keep her where she stands, and nothing sent her home). The DLL says so the moment the living world sees
+    them left behind: not after an errand, and not when they were told to wait.}
+    Actor npc = akWho as Actor
+    IntelEngine_Core c = Core()
+    Actor player = Game.GetPlayer()
+    If npc == None || c == None || npc.IsDead() || !npc.Is3DLoaded() || !IntelEngine.IsPlayerInOwnHome()
+        Return
+    EndIf
+    Cell house = player.GetParentCell()
+    If house == None || npc.GetParentCell() != house
+        Return
+    EndIf
+    ObjectReference home = HomeOf(npc)
+    Int homeCell = IntelEngine.GetLastResolvedHomeCellId()   ; (0 when the home was not looked up by its house)
+    If home == None || home.GetParentCell() == house || (homeCell != 0 && homeCell == house.GetFormID())
+        c.DebugMsg("Left behind: " + npc.GetDisplayName() + " stays: this house is their home, or they have none")
+        Return
+    EndIf
+    ; Not the very moment they said it, and never in the middle of a talk.
+    Utility.Wait(8.0)
+    Float waited = 0.0
+    While waited < 600.0 && npc.Is3DLoaded() && InTalk(npc, c)
+        Utility.Wait(5.0)
+        waited += 5.0
+    EndWhile
+    If npc.IsDead() || c.IsFollowingPlayer(npc) || c.FindSlotByAgent(npc) >= 0 || c.TakenOverElsewhere(npc) || c.InAPrivateScene(npc) \
+        || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) != 0 || StorageUtil.FormListFind(c, "Intel_WalkHomeActors", npc) >= 0
+        Return   ; with the player again, on a task, held by a visit, called to a scene, or walking home already
+    EndIf
+    If !npc.Is3DLoaded()
+        ; Nobody is watching any more: they are home (as a walk home ends out of sight, Core.CheckWalkHomeActors).
+        ObjectReference given = IntelEngine_Speech.GivenHome(npc)
+        If given != None
+            npc.MoveTo(given)
+        Else
+            npc.MoveToMyEditorLocation()
+        EndIf
+        IntelEngine_Speech.HomeReached(npc)
+        Return
+    EndIf
+    If npc.GetParentCell() != house
+        Return   ; they have left the house by themselves
+    EndIf
+    c.DebugMsg("Left behind: " + npc.GetDisplayName() + " stopped following in the player's house and walks home")
+    WalkOn(npc, c)
+EndEvent
 
 String Function CompanionNarration(Int id, Actor companion)
     {What drives the companion to speak when the two stop: an old friend glad to see the player, or someone who has
