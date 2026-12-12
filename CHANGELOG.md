@@ -37,6 +37,7 @@ New features and fixes from reports since 4.1.1. Install it over 4.1.1; settings
 
 **Fixed**
 
+- **A story no longer sends you to find someone who is not there.** The journal could tell you to take a road and find a person nobody had heard of, with no marker: he was the leader of hired men who were to come to you on that road. The journal now names the road only. Reported by OldStyle.
 - **Someone who came to see you could be left rooted to the spot.** When a visit ended while the visitor was still standing in front of you, the package that kept them standing stayed on for an hour or two, and no other mod could move them either. It now comes off with the visit. And when another mod's scene sends someone to a bed or a chair (OStimNet), a visit or a walk home of IntelEngine's ends or waits at once instead of holding them back.
 - **The dashboard's menu kept a yellow ring on a page that was not open.** The ring of a controller's selection was drawn whether or not a controller was in use, on the entry of the page that was open when the dashboard came up, and a click on another page did not move it. The ring is now drawn only while a controller is in use, and the selection follows the page you open.
 - **The dashboard's foot never showed the controller's buttons** ("LB / RB pages, A select, B back"): it now does while a controller is in use.
