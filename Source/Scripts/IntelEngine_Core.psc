@@ -2596,6 +2596,13 @@ Function DismissFollowerForTask(Actor npc)
     ; anything of IntelEngine's still on them. Every other mod's package overrides stay where they are. All of them
     ; used to be wiped here (ActorUtil.ClearPackageOverride), which cost other mods their own data: Nether's Follower
     ; Framework lost the "home base" it keeps as such an override (GitHub #38).
+    ; Somebody on an outing with the player (Quests.OnOutingOffer) is the player's follower for its length only: the
+    ; outing ends here without a word, and they are not given back to the player as a follower when the task is over.
+    Bool outingGuest = False
+    IntelEngine_Quests keeper = Quest.GetQuest("IntelEngine_QuestKeeper") as IntelEngine_Quests
+    If keeper != None
+        outingGuest = keeper.TaskTakesOver(npc)
+    EndIf
     If SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1
         SkyrimNetApi.UnregisterPackage(npc, "FollowPlayer")
         StorageUtil.SetIntValue(npc, "Intel_WasAccompanying", 1)
@@ -2606,7 +2613,9 @@ Function DismissFollowerForTask(Actor npc)
 
     ; Also clear vanilla follower state so the engine doesn't re-apply follow AI
     If npc.IsPlayerTeammate()
-        StorageUtil.SetIntValue(npc, "Intel_WasFollower", 1)
+        If !outingGuest
+            StorageUtil.SetIntValue(npc, "Intel_WasFollower", 1)
+        EndIf
         npc.SetPlayerTeammate(false)
         DebugMsg("Dismissed follower: " + npc.GetDisplayName())
     EndIf

@@ -239,6 +239,20 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
     StorageUtil.UnsetFormValue(akNPC, "Intel_PartyLeader")
     StorageUtil.UnsetIntValue(akNPC, "Intel_PlayerWasThere")
 
+    ; The player is named among those who come along: then they lead the way there and wait for the player when
+    ; the player falls behind (NPCTasks.LeadTheWay), and the question is whether they may lead the player there.
+    ; It was a trip of their own, the player left standing, and the question whether they may travel there (Ciri,
+    ; 2026-12-12: an outing agreed, then "let's get to Rorikstead" with the player and Heidi named, four times
+    ; over). Others named come along as on any group trip, unless they are with the player already.
+    If !isScheduled && taskOrigin == "SkyrimNet dialogue action" && companions != "" && !IntelEngine.IsNoneWord(companions) \
+        && Core.NPCTasks != None && IntelEngine_Speech.NamedIn(Game.GetPlayer(), companions)
+        If !Core.NPCTasks.LeadTheWay(akNPC, destination, speed, taskOrigin)
+            Return false
+        EndIf
+        BringCompanions(akNPC, destination, speed, 0, taskOrigin, companions, true)
+        Return true
+    EndIf
+
     ; Carriage drivers are never sent travelling, nor anyone a quest of the game holds right now (told why: see
     ; Core.RefusesTask).
     If Core.RefusesTask(akNPC, "GoToLocation")
@@ -481,7 +495,7 @@ Bool Function GoToLocation(Actor akNPC, String destination, Int speed = 0, Int w
     Return true
 EndFunction
 
-Function BringCompanions(Actor leader, String destination, Int speed, Int waitForPlayer, String taskOrigin, String companions)
+Function BringCompanions(Actor leader, String destination, Int speed, Int waitForPlayer, String taskOrigin, String companions, Bool withPlayer = false)
     {4.0 group travel: the people named go along to the same spot at the leader's pace, so they walk together.
     Only people here with the leader and free to go, at most three; each becomes a travel task of its own, so the
     usual arrival, stuck and off-screen handling applies to every one of them.}
@@ -497,7 +511,8 @@ Function BringCompanions(Actor leader, String destination, Int speed, Int waitFo
         EndIf
         If companion != None && companion != leader && companion != player && !companion.IsDead() && !companion.IsInCombat() \
             && companion.GetWorldSpace() == leader.GetWorldSpace() && (!leader.IsInInterior() || companion.GetParentCell() == leader.GetParentCell()) \
-            && companion.GetDistance(leader) <= 2000.0 && Core.FindSlotByAgent(companion) < 0
+            && companion.GetDistance(leader) <= 2000.0 && Core.FindSlotByAgent(companion) < 0 \
+            && (!withPlayer || !Core.IsFollowingPlayer(companion))   ; (led with the player: who follows the player comes anyway)
             If GoToLocation(companion, destination, speed, waitForPlayer, false, taskOrigin + " (with " + leader.GetDisplayName() + ")")
                 StorageUtil.SetFormValue(companion, "Intel_PartyLeader", leader)
                 count += 1

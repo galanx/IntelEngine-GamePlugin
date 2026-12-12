@@ -1607,6 +1607,11 @@ Event OnOutingOffer(Form akWho, String outing)
     StorageUtil.SetFloatValue(npc, "Intel_OutingSince", Utility.GetCurrentGameTime())
     StorageUtil.SetFloatValue(npc, "Intel_OutingThere", -1.0)
     StorageUtil.SetIntValue(npc, "Intel_OutingLost", 0)
+    ; Where they agreed: a walk or a hunt takes its time from when the two have set out from here (WatchOutings).
+    StorageUtil.SetIntValue(npc, "Intel_OutingOut", 0)
+    StorageUtil.SetFormValue(npc, "Intel_OutingFromCell", player.GetParentCell())
+    StorageUtil.SetFloatValue(npc, "Intel_OutingFromX", player.GetPositionX())
+    StorageUtil.SetFloatValue(npc, "Intel_OutingFromY", player.GetPositionY())
     StorageUtil.SetIntValue(npc, "Intel_Outing", 1)
     StorageUtil.FormListAdd(self, "Intel_Outings", npc, false)
     c.InjectFact(npc, player.GetDisplayName() + " said yes: the two are going " + OutingGo(kind, place) + " together now.")
@@ -1676,12 +1681,15 @@ Function WatchOutings()
     OutingLook = 0
     Actor player = Game.GetPlayer()
     Float now = Utility.GetCurrentGameTime()
+    IntelEngine_Core c = Core()
     While i >= 0
         Actor npc = StorageUtil.FormListGet(self, "Intel_Outings", i) as Actor
         If npc == None
             StorageUtil.FormListRemoveAt(self, "Intel_Outings", i)
         ElseIf npc.IsDead()
             ForgetOuting(npc, i)
+        ElseIf c != None && c.FindSlotByAgent(npc) >= 0
+            TaskTakesOver(npc)   ; a task of their own leads them now: over without a word
         Else
             String kind = StorageUtil.GetStringValue(npc, "Intel_OutingKind", "walk")
             Int placeId = StorageUtil.GetIntValue(npc, "Intel_OutingPlace", 0)
@@ -1712,8 +1720,21 @@ Function WatchOutings()
                 ElseIf hours >= 6.0
                     ended = 2
                 EndIf
+            ElseIf StorageUtil.GetIntValue(npc, "Intel_OutingOut", 0) == 0
+                ; A walk, a hunt: the time together counts from when the two set out. It counted from the player's
+                ; yes: said in the player's house and talked on for two hours of the game, "their time together"
+                ; was over before a step was taken, and they took their leave and went home (Ciri, 2026-12-12).
+                If near && HasSetOut(npc, player)
+                    StorageUtil.SetIntValue(npc, "Intel_OutingOut", 1)
+                    StorageUtil.SetFloatValue(npc, "Intel_OutingSince", now)
+                ElseIf hours >= 4.0
+                    ended = 2   ; they never set out
+                EndIf
             ElseIf hours >= 2.0
                 ended = 1
+            EndIf
+            If ended > 0 && near && c != None && InTalk(npc, c)
+                ended = 0   ; never in the middle of a talk: looked at again at the next look
             EndIf
             If ended == 0
                 If near
@@ -1757,5 +1778,69 @@ Function ForgetOuting(Actor npc, Int i)
     StorageUtil.UnsetFloatValue(npc, "Intel_OutingSince")
     StorageUtil.UnsetFloatValue(npc, "Intel_OutingThere")
     StorageUtil.UnsetIntValue(npc, "Intel_OutingLost")
+    StorageUtil.UnsetIntValue(npc, "Intel_OutingOut")
+    StorageUtil.UnsetFormValue(npc, "Intel_OutingFromCell")
+    StorageUtil.UnsetFloatValue(npc, "Intel_OutingFromX")
+    StorageUtil.UnsetFloatValue(npc, "Intel_OutingFromY")
     StorageUtil.FormListRemoveAt(self, "Intel_Outings", i)
+EndFunction
+
+Bool Function HasSetOut(Actor npc, Actor player)
+    {Have the two left the spot where they agreed to go: another cell, or a good stretch from it.}
+    Form fromCell = StorageUtil.GetFormValue(npc, "Intel_OutingFromCell")
+    If fromCell == None
+        Return true   ; (agreed before this was kept: as it was)
+    EndIf
+    If player.GetParentCell() != fromCell as Cell
+        Return true
+    EndIf
+    Float dx = player.GetPositionX() - StorageUtil.GetFloatValue(npc, "Intel_OutingFromX", 0.0)
+    Float dy = player.GetPositionY() - StorageUtil.GetFloatValue(npc, "Intel_OutingFromY", 0.0)
+    Return dx * dx + dy * dy > 1500.0 * 1500.0
+EndFunction
+
+Bool Function InTalk(Actor npc, IntelEngine_Core c)
+    {Are the two in a talk right now: they are speaking or have a line on its way, or both have spoken within the last
+    minute or so. (SkyrimNet's talk has no dialogue target of the game's to ask.)}
+    If c.IsTalkingWithPlayer(npc) || IntelEngine.IsNPCSpeechPending(npc)
+        Return true
+    EndIf
+    Float theirs = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+    Float players = IntelEngine.GetSecondsSincePlayerSpoke()
+    Return theirs >= 0.0 && theirs < 45.0 && players >= 0.0 && players < 90.0
+EndFunction
+
+Bool Function TaskTakesOver(Actor npc)
+    {A task of their own starts (they go somewhere, lead the way, fetch somebody): an outing with the player is over
+    without a word of parting and without a walk home, and the follow it gave them ends with it (true then): off
+    SeverActions' roster again, where they would have stayed as the player's companion for good, or IntelEngine's own
+    follow package off, which ranks with a task's walk and is none of the packages a task takes off.}
+    If npc == None || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0
+        Return false
+    EndIf
+    Int at = StorageUtil.FormListFind(self, "Intel_Outings", npc)
+    If at >= 0
+        ForgetOuting(npc, at)
+    Else
+        StorageUtil.UnsetIntValue(npc, "Intel_Outing")
+    EndIf
+    Bool followed = StorageUtil.GetIntValue(npc, "Intel_VentureFollower", 0) == OUTING_ID
+    If followed
+        String how = StorageUtil.GetStringValue(npc, "Intel_VentureFollowerHow", "")
+        StorageUtil.UnsetIntValue(npc, "Intel_VentureFollower")
+        StorageUtil.UnsetStringValue(npc, "Intel_VentureFollowerHow")
+        If how == "IntelEngine"
+            IntelEngine_Threads t = Threads()
+            If t != None
+                t.Follow(npc, false)
+            EndIf
+        ElseIf !npc.IsDead()
+            IntelEngine.QuestFollower(npc, false)
+        EndIf
+    EndIf
+    IntelEngine_Core c = Core()
+    If c != None
+        c.DebugMsg("Outing: " + npc.GetDisplayName() + " has a task of their own now: the outing is over without a word")
+    EndIf
+    Return followed
 EndFunction
