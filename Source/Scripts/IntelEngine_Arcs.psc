@@ -658,6 +658,28 @@ Int Function SpokenAnswer(Int id, Actor asker, Float beganAt)
     Return answer
 EndFunction
 
+Bool Function OwnAnswerWasTheRequest(Int id, Actor asker)
+    {The player came to the asker and spoke, and SkyrimNet had them answer at once from their own prompt, which holds
+    their request. Once that answer is over (it comes in several lines), the talk is read for whether the request was
+    in it (IntelEngine_Speech.ArcReadAsked: the reader of talks, their own lines decide). True: it was, and nothing is
+    asked of them a second time. False: it was not (they were asked for a mead, or only wanted a word in private), or
+    nothing came back: the story's opening is asked for.}
+    Utility.Wait(1.0)
+    Quests().WaitForSilence(asker, 45.0)
+    If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead()
+        Return false
+    EndIf
+    IntelEngine_Speech.ArcReadAsked(id)
+    Int asked = -1
+    Float waited = 0.0
+    While asked < 0 && waited < 26.0
+        Utility.Wait(0.5)
+        waited += 0.5
+        asked = IntelEngine_Speech.ArcAskedSpoken(id)
+    EndWhile
+    Return asked == 1
+EndFunction
+
 Function LateAnswer(Int id, Actor asker)
     {D2a (the user, 2026-12-09: "guardrails should be present to prevent these edge cases"): an offer the window got no
     answer to is listened for three minutes longer. A yes or a no the player says to the one who asked while they are
@@ -723,6 +745,23 @@ Event OnAskerArrived(Form askerForm, Int id)
     If ahead >= 0.0
         beganAt = ahead
         Quests().WaitForTheirSayFrom(asker, ahead, 30.0)
+    ElseIf IntelEngine.ArcField(id, "sought") == 1
+        ; The player came to them and spoke, and they are answering from their own prompt, which holds the request.
+        ; No line was asked of them (StoryEngine.SoughtOffer). When their answer was the request, that was the
+        ; story's line, and whatever the player says after the line that began it is their answer to it. When it
+        ; was not, the story's opening is asked for now, as on any visit.
+        Float sincePlayer = IntelEngine.GetSecondsSincePlayerSpoke()
+        If OwnAnswerWasTheRequest(id, asker)
+            If sincePlayer >= 0.0
+                beganAt = beganAt - sincePlayer + 0.3
+            EndIf
+            Core().DebugMsg("Arcs: #" + id + " " + asker.GetDisplayName() + " made the request in their own answer: nothing is asked a second time")
+        ElseIf IntelEngine.ArcField(id, "phase") == PHASE_PLANNED && !asker.IsDead() && Core().StoryEngine != None
+            Core().StoryEngine.AskLine(asker, IntelEngine.ArcText(id, "narration"))
+            beganAt = Utility.GetCurrentRealTime()
+            Utility.Wait(2.0)
+            Quests().WaitForTheirSay(asker, 30.0)
+        EndIf
     Else
         Utility.Wait(2.0)
         Quests().WaitForTheirSay(asker, 30.0)

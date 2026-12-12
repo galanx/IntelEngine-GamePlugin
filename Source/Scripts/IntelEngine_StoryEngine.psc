@@ -3498,6 +3498,7 @@ Function TriggerRoadEncounterGreeting(Actor npc)
     Utility.Wait(0.5)
     npc.SetLookAt(player)
     Core.SendTaskNarration(npc, narration, player)
+    IntelEngine_Speech.NoteLineAsked(npc)   ; (on its way: no greeting of somebody else's on top of it)
     ; 4.0 quests: a former follower met on the way to a venture asks the player along once their line is said
     ; (IntelEngine_Quests.OnGiverArrived makes the offer).
     Int questOffered = StorageUtil.GetIntValue(npc, "Intel_QuestOffer", 0)
@@ -3965,7 +3966,7 @@ Function CheckStoryNPCArrival()
     ; A word ahead: their line is asked for while they are still walking up (SayAhead).
     If arrivalTarget == player && WordAheadAt < 0.0 && SpeaksAhead(storyType) && dist > 0.0
         Float ahead = IntelEngine_Speech.WordAheadDistance(storyNPC, player)
-        If ahead > 0.0 && dist <= ahead && !IntelEngine.ArcTalkWithAnother(storyNPC)
+        If ahead > 0.0 && dist <= ahead && !IntelEngine.ArcTalkWithAnother(storyNPC) && !SoughtOffer(storyNPC)
             SayAhead(storyNPC, storyType, dist)
             If !StillOwns(storyNPC, claimedGeneration, storyType)
                 return
@@ -4254,7 +4255,7 @@ Function OnStoryNPCArrived()
         If ActiveStoryType != "informant"
             StorageUtil.UnsetStringValue(ActiveStoryNPC, "Intel_ArrivalTopic")
         EndIf
-        If !saidAhead
+        If !saidAhead && !SoughtOffer(ActiveStoryNPC)
             AskLine(ActiveStoryNPC, ArrivalWords(ActiveStoryNPC, ActiveStoryType))
         EndIf
         ; 4.0 quests: a giver who came to offer a quest the engine planned; the keeper makes the offer once their
@@ -4763,6 +4764,7 @@ Function OnAmbushConfront()
 
     ; Narrate confrontation -- triggers SkyrimNet dialogue with hostile context
     Core.SendTaskNarration(ActiveStoryNPC, ActiveNarration, Game.GetPlayer())
+    IntelEngine_Speech.NoteLineAsked(ActiveStoryNPC)   ; (on its way: no greeting of somebody else's on top of it)
     Utility.Wait(1.5)
     If !StillOwns(claimedNPC, claimedGeneration, claimedType, true)
         return
@@ -4881,6 +4883,10 @@ Function OnStalkerDetected(Bool cameForward = false)
         Core.InjectFact(ActiveStoryNPC, "was caught secretly following " + playerName)
     EndIf
     Core.SendTaskNarration(ActiveStoryNPC, ActiveNarration, Game.GetPlayer())
+    ; Their line is on its way. It was not said so here, and two seconds later a greeting of somebody else's went out
+    ; on top of it (Carlotta's over Mikael's, 2026-12-12): SkyrimNet looked for somebody to follow her remark up and
+    ; picked Mikael, who said his piece a second time.
+    IntelEngine_Speech.NoteLineAsked(ActiveStoryNPC)
 
     ; Distinct post-detection outcome; narration above remains the dialogue driver.
     Core.SendStoryEvent("intel_story", ActiveStoryNPC, Game.GetPlayer(), npcName + " ended the pursuit after " + playerName + " noticed them")
@@ -5285,6 +5291,7 @@ Function OnQuestNPCArrived()
         fullNarration = ActiveNarration
     EndIf
     Core.SendTaskNarration(claimedNPC, fullNarration, Game.GetPlayer())
+    IntelEngine_Speech.NoteLineAsked(claimedNPC)   ; (on its way: no greeting of somebody else's on top of it)
 
     Bool isDirect = (senderName == "" || senderName == claimedNPC.GetDisplayName())
 
@@ -7782,6 +7789,21 @@ String Function ArrivalWords(Actor npc, String storyType)
         Return meeting + " " + ActiveNarration
     EndIf
     Return ActiveNarration
+EndFunction
+
+Bool Function SoughtOffer(Actor npc)
+    {True for the asker of a story whose offer goes out because the player came to them and spoke (ArcBridge, "the
+    player came to X and spoke"). SkyrimNet is having them answer the player this moment, from their own prompt, and
+    that prompt holds their request: asked what the matter is, they say all of it. No line is asked of them here.
+    The arc keeper reads their answer once it is over and asks for the story's opening only when the request was not
+    in it (IntelEngine_Arcs.OnAskerArrived). It used to be asked for always, and Saadia made her request twice within
+    twenty seconds (the user, 2026-12-12: "cant the story line come with its appropriate greeting without needing to
+    send 2 lines?").}
+    If npc == None
+        Return false
+    EndIf
+    Int arc = StorageUtil.GetIntValue(npc, "Intel_ArcOffer", 0)
+    Return arc > 0 && IntelEngine.ArcField(arc, "sought") == 1
 EndFunction
 
 Function AskLine(Actor npc, String words)
