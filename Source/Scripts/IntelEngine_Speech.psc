@@ -49,6 +49,8 @@ Function RememberBetween(Actor akA, Actor akB, String textA, String textB, Bool 
 ; in their own town too, and asks who the player is as well as where. abAskedBefore: they asked once already in a
 ; town of the hold and nobody came of it (kept by IntelEngine_StoryEngine.SendSeeker): then they come as anybody does.
 Int Function SearchPlan(Actor akSearcher, Bool abAskedBefore = false) Global Native
+; The same for somebody who brings a story to the player (a tale's asker): 0 or 1 only, they always come.
+Int Function SearchPlanComing(Actor akSearcher) Global Native
 Actor Function SearchLocal(Actor akSearcher) Global Native
 ; In town now: the one they ask becomes the first fitting person they come across (the one chosen when they set out
 ; when nobody fits), and is returned.

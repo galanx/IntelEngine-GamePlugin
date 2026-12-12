@@ -2145,9 +2145,19 @@ Bool Function DispatchArcOffer(Actor asker, Int arcId)
     Core.RememberWhereFrom(asker)
     StorageUtil.SetIntValue(asker, "Intel_ArcOffer", arcId)
     Core.InjectFact(asker, narration)
+    ; 4.2: somebody who comes from elsewhere with a story does not know where the player is either (the user,
+    ; 2026-12-12: "NPCs never searching for the player when giving a quest but rather approach him directly"). With
+    ; the player in a town, two in three ask one of its people first, as a visitor without a story does (SendSeeker;
+    ; HeldBySearch has them do it on their way in). They always come: the asking in another town with nobody coming
+    ; is not for somebody with a story. Standing with the player already, nobody asks where the player is.
+    ClearSearch(asker)
+    If !WithinAWord(asker) && IntelEngine_Speech.SearchPlanComing(asker) == 1
+        StorageUtil.SetIntValue(asker, "Intel_SearchPhase", 1)
+    EndIf
     ActiveStoryType = "seek_player"
     If !DispatchToTarget(asker, Game.GetPlayer(), narration, "story")
         StorageUtil.UnsetIntValue(asker, "Intel_ArcOffer")
+        ClearSearch(asker)
         Return false
     EndIf
     ; Kept with the save, as every other moment is (WarmStoryTypeCounts): the variety of the next choices counted the
