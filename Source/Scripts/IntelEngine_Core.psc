@@ -1836,14 +1836,25 @@ Function LetFinishSpeaking(Actor npc)
     EndIf
     ; A line the engine hears is waited for SPEECH_GRACE_SECONDS at most; one SkyrimNet reports, which includes
     ; the seconds before the voice starts and the sentences still to come, a little longer.
-    Bool talking = IntelEngine.IsActorTalking(npc)
+    Bool talking = StillTalking(npc)
     Bool pending = IntelEngine.IsNPCSpeechPending(npc)
     While npc.Is3DLoaded() && ((talking && waited < SPEECH_GRACE_SECONDS) || (pending && waited < SPEECH_PENDING_MAX_SECONDS))
         Utility.Wait(0.4)
         waited += 0.4
-        talking = IntelEngine.IsActorTalking(npc)
+        talking = StillTalking(npc)
         pending = IntelEngine.IsNPCSpeechPending(npc)
     EndWhile
+EndFunction
+
+Bool Function StillTalking(Actor npc)
+    {The engine's own "is talking", unless SkyrimNet says their line is over: its sound has ended a second ago or more
+    and nothing of theirs is on its way. The engine's mark stays on for seconds after a SkyrimNet line: twelve seconds
+    after Ciri's last word a trip still waited its full seven seconds for her to finish (2026-12-12). Somebody
+    SkyrimNet has never voiced is judged by the engine alone, as before.}
+    If !IntelEngine.IsActorTalking(npc)
+        Return False
+    EndIf
+    Return IntelEngine.IsNPCSpeechPending(npc) || IntelEngine.GetSecondsSinceNPCSpoke(npc) < 1.0
 EndFunction
 
 Function RememberWhereFrom(Actor npc)
@@ -4285,15 +4296,20 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     ; It takes the keys by itself (see the head of this section), wherever the player is and in VR too. Refused by
     ; the host (another window has them): it waits for its key, as when the player gives the game back with Escape.
     String keysHint = IntelEngine.L("Arrows and Enter to answer. Esc to keep playing.")
+    Bool wantsKeys = IntelEngine_Speech.ChoiceTakesKeys()
     Bool askedForKeys = False
-    If IntelEngine_Speech.ChoiceTakesKeys()
+    Float askedAt = openedAt
+    If wantsKeys
         askedForKeys = Magelight.RequestUIMode(_mlView, False)
     EndIf
     Bool hasKeys = False
+    Bool hadKeys = False    ; it has had the keys once: given back by the player, it does not take them again by itself
     Float heard = -1.0      ; real seconds: the player's line that was last given to the reader
     Bool reading = False
     While _mlRequest == token && _mlResult == ""
-        Utility.Wait(0.2)
+        ; (Real time, whatever the game is doing meanwhile: the bar holds the player's keys, and nothing that stops
+        ; the game's own clock may keep it from giving them back.)
+        Utility.WaitMenuMode(0.2)
         Float now = Utility.GetCurrentRealTime()
         ; Who has the keys, told to the page whenever it changes: it says how to answer right now and highlights
         ; the first answer.
@@ -4308,6 +4324,15 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
                 Magelight.Call(_mlView, "ieChoiceKeys", "key|" + keysHint)
             EndIf
             askedForKeys = False
+        EndIf
+        If keysNow
+            hadKeys = True
+        ElseIf wantsKeys && !hadKeys && !_mlAside && now - askedAt >= 1.0
+            ; Every bar takes the keys (the user, 2026-12-12: "each popup menu should behave the same, not some
+            ; requiring to press home and some not"). Refused at first (another window had them, a menu was just
+            ; closing), it asks again until it has had them once.
+            askedAt = now
+            askedForKeys = Magelight.RequestUIMode(_mlView, False)
         EndIf
         If _mlAside
             ; Stepped aside for the dashboard (OnDashboardOpened): its clock stands still. Back once that is closed,
@@ -4405,6 +4430,12 @@ Event OnMLChoice(String eventName, String strArg, Float numArg, Form sender)
         _mlResult = "t"
     ElseIf (tail == "0" || tail == "1" || tail == "2") && (tail as Int) < _mlCount
         _mlResult = tail
+    EndIf
+    ; An answer is in: the keys go back to the game this moment, from here, not only when the window's own loop
+    ; comes round to it (EndML). A bar whose page had gone with the answer kept the keys for ten more seconds,
+    ; the player unable to move with nothing on screen, until they pressed the bar's key (2026-12-12).
+    If _mlResult != "" && !_mlPaused && Magelight.IsUIModeActive() && Magelight.GetUIModeView() == _mlView
+        Magelight.ReleaseUIMode("IntelEngineChoice")
     EndIf
 EndEvent
 

@@ -175,10 +175,15 @@
     heldKey = null;
     if (heldTimer !== null) { clearTimeout(heldTimer); heldTimer = null; }
     if (isBar) {
-      // The bar slides away; a chosen answer stays lit while it goes.
-      panel.classList.add('leaving');
-      // (Kept, so that a bar shown within the slide cancels it: it hid the next bar, which then timed out unseen.)
-      leaveHandle = setTimeout(function () { leaveHandle = null; panel.classList.remove('visible'); panel.classList.remove('leaving'); }, 380);
+      // The bar stays, its answer lit, until the script takes the view away (Core.EndML): as long as it may hold
+      // the keys, the player sees it. It used to slide away by itself, and when the script was late the keys were
+      // still the bar's with nothing on screen (2026-12-12: "couldn't move ... until I pressed home, even if the
+      // menu wasn't there"). Only when nobody takes it away does it go by itself, after eight seconds.
+      // (The handle is kept, so that a bar shown meanwhile cancels it: it hid the next bar, which then timed out unseen.)
+      leaveHandle = setTimeout(function () {
+        panel.classList.add('leaving');
+        leaveHandle = setTimeout(function () { leaveHandle = null; panel.classList.remove('visible'); panel.classList.remove('leaving'); }, 380);
+      }, 8000);
     } else {
       panel.classList.remove('visible');
     }
