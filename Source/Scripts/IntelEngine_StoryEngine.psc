@@ -3105,6 +3105,12 @@ Function ForgetLingerActor(Actor npc)
         StorageUtil.UnsetIntValue(npc, "Intel_MeetingLingerApproaching")
         StorageUtil.UnsetStringValue(npc, "Intel_RescueNarration")
         ActorUtil.RemovePackageOverride(npc, Core.SandboxNearPlayerPackage)
+        If StorageUtil.GetIntValue(npc, "Intel_VisitStands") == 1 && !hasTask
+            ActorUtil.RemovePackageOverride(npc, Core.TravelPackage_Walk)   ; they stood where they arrived (StandAt)
+            PO3_SKSEFunctions.SetLinkedRef(npc, None, Core.IntelEngine_TravelTarget)
+        EndIf
+        StorageUtil.UnsetIntValue(npc, "Intel_VisitStands")
+        StorageUtil.UnsetFloatValue(npc, "Intel_VisitStoodTalking")
         RestoreCombatValues(npc)
         npc.ClearLookAt()
         Core.DebugMsg("Story linger dropped for " + npc.GetDisplayName() + " (taken over)")

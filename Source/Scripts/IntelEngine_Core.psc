@@ -1399,6 +1399,21 @@ Bool Function ShouldReleaseLinger(Actor npc)
     return npc.GetParentCell() != player.GetParentCell()
 EndFunction
 
+Bool Function GoingToAPrivateScene(Actor npc)
+    {OStimNet has sent them to the bed (or the chair) of a scene: its own mark on the person, read softly (None
+    without that mod). Its walk there ranks 60; every stay and every walk of ours ranks 90 or 100 and won: Ysolda, at
+    the end of a visit, asked for a scene and could not take a step toward the bed (2026-12-12). So ours ends at once.}
+    Return npc != None && StorageUtil.GetFormValue(npc, "TTON_WalkToFurniture") != None
+EndFunction
+
+Bool Function InAPrivateScene(Actor npc)
+    {On the way to such a scene, or in one with the player (OStim's own events; whoever is right beside them).}
+    If GoingToAPrivateScene(npc)
+        Return true
+    EndIf
+    Return npc != None && IntelEngine_Speech.SceneWithPlayerNow() && npc.Is3DLoaded() && npc.GetDistance(Game.GetPlayer()) < 300.0
+EndFunction
+
 Bool Function FollowOrderedWhileLingering(Actor npc)
     {Was this lingering NPC told to follow the player since the linger began? SeverActions' follow (by its action or
     its hotkey), a follower framework or the game's own "follow me" give a follow package, and the linger's sandbox
@@ -1410,6 +1425,10 @@ Bool Function FollowOrderedWhileLingering(Actor npc)
     follow since (sticky until released, so a watcher that does not release on it cannot lose it).}
     If npc == None
         Return false
+    EndIf
+    If GoingToAPrivateScene(npc)
+        ; Called away by another mod's scene: every kind of linger asks here, and it ends the same way.
+        Return true
     EndIf
     Int seen = StorageUtil.GetIntValue(npc, "Intel_LingerFollowSeen", -1)
     Bool following = IsFollowingPlayer(npc)
@@ -1446,6 +1465,16 @@ Function ReleaseLinger(Actor npc)
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalPurpose")
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalTopic")
     StorageUtil.UnsetIntValue(npc, "Intel_LingerFollowSeen")
+    ; One who came to speak with the player stood where they arrived (StoryEngine.StandAt): by the walk package, pointed
+    ; at a marker at their feet. It comes off with the visit. It used to stay on when the visit ended before they were
+    ; "at ease", with nothing left to walk to and nothing that took it off again for an hour or two: they stood rooted to
+    ; the spot, and no other mod's package could move them (Ysolda, 2026-12-12).
+    If StorageUtil.GetIntValue(npc, "Intel_VisitStands") == 1 && FindSlotByActor(npc) < 0 && !WaitsWithoutSlot(npc)
+        ActorUtil.RemovePackageOverride(npc, TravelPackage_Walk)
+        DebugMsg("Linger release: " + npc.GetDisplayName() + " no longer stands where they arrived")
+    EndIf
+    StorageUtil.UnsetIntValue(npc, "Intel_VisitStands")
+    StorageUtil.UnsetFloatValue(npc, "Intel_VisitStoodTalking")
     DebugMsg("Linger release START: " + npc.GetDisplayName() + " [formID=" + npc.GetFormID() + ", 3Dloaded=" + npc.Is3DLoaded() + ", isTeammate=" + npc.IsPlayerTeammate() + "]")
     If FindSlotByActor(npc) >= 0 || WaitsWithoutSlot(npc)
         ; A new IntelEngine task holds them, as its agent or as the person being fetched or escorted (or waiting at
@@ -1506,7 +1535,13 @@ Function ReleaseLinger(Actor npc)
             Else
                 ; Player can see: walk naturally
                 PO3_SKSEFunctions.SetLinkedRef(npc, destRef, IntelEngine_TravelTarget)
-                ActorUtil.AddPackageOverride(npc, TravelPackage_Walk, PRIORITY_TRAVEL, 1)
+                If InAPrivateScene(npc)
+                    ; Not now: the walk home is remembered and begins a while after the scene (CheckWalkHomeActors).
+                    StorageUtil.SetFloatValue(npc, "Intel_WalkHomeFrom", Utility.GetCurrentGameTime() + SCENE_REST_HOURS / 24.0)
+                    DebugMsg("Linger release: " + npc.GetDisplayName() + " is called to a private scene -> the walk home waits")
+                Else
+                    ActorUtil.AddPackageOverride(npc, TravelPackage_Walk, PRIORITY_TRAVEL, 1)
+                EndIf
                 ; This override belongs to no task slot, so remember it: SweepStalePackages takes it off again
                 ; once they are home, out of sight, recruited, or WALK_HOME_MAX_HOURS have passed.
                 TrackWalkHome(npc)
@@ -1900,7 +1935,42 @@ Function EndWalkHome(Actor npc, Bool removeOverride)
     StorageUtil.UnsetFloatValue(npc, "Intel_WalkHomeUntil")
     StorageUtil.UnsetFormValue(npc, "Intel_WalkHomeRef")
     StorageUtil.UnsetFormValue(npc, "Intel_WalkHomeDoor")
+    StorageUtil.UnsetFloatValue(npc, "Intel_WalkHomeFrom")
     StorageUtil.FormListRemove(self, "Intel_WalkHomeActors", npc as Form, true)
+EndFunction
+
+Float Property SCENE_REST_HOURS = 1.0 AutoReadOnly
+{After a private scene a walk home waits this many game hours more.}
+
+Bool Function WalkHomeWaits(Actor npc, Float now)
+    {A walk home (or back) stands aside for a private scene of another mod: its package comes off so that they can go
+    where the scene wants them, and it goes on again a while after the scene, never in the middle of a talk. True while
+    it waits.}
+    Float from = StorageUtil.GetFloatValue(npc, "Intel_WalkHomeFrom", 0.0)
+    If InAPrivateScene(npc)
+        If from <= 0.0
+            ActorUtil.RemovePackageOverride(npc, TravelPackage_Walk)
+            npc.EvaluatePackage()
+            DebugMsg("Walk home: " + npc.GetDisplayName() + " is called to a private scene: the walk waits")
+        EndIf
+        StorageUtil.SetFloatValue(npc, "Intel_WalkHomeFrom", now + SCENE_REST_HOURS / 24.0)
+        StorageUtil.SetFloatValue(npc, "Intel_WalkHomeUntil", now + (SCENE_REST_HOURS + WALK_HOME_MAX_HOURS) / 24.0)
+        Return true
+    EndIf
+    If from <= 0.0
+        Return false
+    EndIf
+    If npc.Is3DLoaded() && !IsFollowingPlayer(npc) && (now < from || IsTalkingWithPlayer(npc))
+        Return true
+    EndIf
+    StorageUtil.UnsetFloatValue(npc, "Intel_WalkHomeFrom")
+    If npc.Is3DLoaded() && !IsFollowingPlayer(npc)
+        StorageUtil.SetFloatValue(npc, "Intel_WalkHomeUntil", now + WALK_HOME_MAX_HOURS / 24.0)
+        ActorUtil.AddPackageOverride(npc, TravelPackage_Walk, PRIORITY_TRAVEL, 1)
+        npc.EvaluatePackage()
+        DebugMsg("Walk home: " + npc.GetDisplayName() + " sets off now")
+    EndIf
+    Return false
 EndFunction
 
 Bool Function WalkHomePending()
@@ -1922,7 +1992,7 @@ Function CheckWalkHomeActors()
             ; A task (as agent or target), a story or a linger owns them now: its own package and linked ref
             ; are in place, leave both alone.
             EndWalkHome(npc, false)
-        Else
+        ElseIf !WalkHomeWaits(npc, now)
             ObjectReference home = StorageUtil.GetFormValue(npc, "Intel_WalkHomeRef") as ObjectReference
             If home == None
                 home = npc.GetLinkedRef(IntelEngine_TravelTarget)       ; tracked by an earlier version

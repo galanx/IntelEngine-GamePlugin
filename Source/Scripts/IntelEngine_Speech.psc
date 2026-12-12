@@ -117,6 +117,14 @@ Bool Function ChoiceTakesKeys() Global Native
 ObjectReference Function WalkDoor(Actor akWalker, ObjectReference akHome, Int aiSide) Global Native
 ; Whether they stand at that door.
 Bool Function AtDoor(Actor akWalker, ObjectReference akDoor) Global Native
+; Somebody leads the player to a place (NPCTasks.LeadTheWay): the far side of its door when the place has an inside one
+; may walk into (a house, an inn, a hall), None when it has none or a dangerous place lies behind it. abGoesIn: they go in
+; now (the house is opened to the two of them, and the log says whether they go in, or why not).
+ObjectReference Function GuideDoor(Actor akGuide, ObjectReference akGoal, Bool abGoesIn) Global Native
+; Whether they are in the room that door stands in (read by the DLL: a room nobody is in is not loaded).
+Bool Function InRoomOf(Actor akWho, ObjectReference akDoor) Global Native
+; Another mod's scene with the player in it (OStim) runs right now, as that mod's own events told.
+Bool Function SceneWithPlayerNow() Global Native
 ; A look at somebody on a walk home, written to the log when they are not getting anywhere. Returns what holds them:
 ; "" (on their way, or not looked at this time), "notarget", "scene", "held", "other" (another package runs) or "still".
 String Function WalkLook(Actor akActor, ObjectReference akHome, Keyword akLink, Package akWalk) Global Native

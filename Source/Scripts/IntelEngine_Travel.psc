@@ -1920,6 +1920,9 @@ EndFunction
 Bool Function ProcessLingerProximity(Int slot, Actor npc)
     {Shared approach/sandbox/release logic for both meeting and travel linger.
     Returns true when linger should end (player walked away).}
+    If Core.GoingToAPrivateScene(npc)
+        Return true        ; another mod's scene has sent them somewhere
+    EndIf
     Actor player = Game.GetPlayer()
 
     ; Sub-phase: approaching player — walk until close, then sandbox
