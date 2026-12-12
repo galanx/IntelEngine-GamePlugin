@@ -678,6 +678,13 @@ Bool Function OwnAnswerWasTheRequest(Int id, Actor asker, Float playerAt)
     If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead()
         Return false
     EndIf
+    ; They said nothing after the player's line (the player was speaking to somebody else, and the offer went out on
+    ; the strength of an earlier line of theirs): there is no answer to read, and the reader is not asked. A yes read
+    ; out of nothing would bring the offer's window with nobody having voiced the request.
+    Float theirs = IntelEngine.GetSecondsSinceNPCSpoke(asker)
+    If theirs < 0.0 || theirs >= Utility.GetCurrentRealTime() - playerAt
+        Return false
+    EndIf
     IntelEngine_Speech.ArcReadAsked(id)
     Int asked = -1
     Float waited = 0.0
@@ -768,7 +775,14 @@ Event OnAskerArrived(Form askerForm, Int id)
             beganAt = playerAt + 0.3
             Core().DebugMsg("Arcs: #" + id + " " + asker.GetDisplayName() + " made the request in their own answer: nothing is asked a second time")
         ElseIf IntelEngine.ArcField(id, "phase") == PHASE_PLANNED && !asker.IsDead() && Core().StoryEngine != None
-            Core().StoryEngine.AskLine(asker, IntelEngine.ArcText(id, "narration"))
+            ; (With what goes before it for somebody who has history with the player and was long apart, as at any
+            ; arrival: StoryEngine.ArrivalWords. Nothing, for whoever just spoke to the player or was never apart.)
+            String opening = IntelEngine.ArcText(id, "narration")
+            String meeting = IntelEngine_Speech.ArrivalMeeting(asker)
+            If meeting != ""
+                opening = meeting + " " + opening
+            EndIf
+            Core().StoryEngine.AskLine(asker, opening)
             beganAt = Utility.GetCurrentRealTime()
             Utility.Wait(2.0)
             Quests().WaitForTheirSay(asker, 30.0)
