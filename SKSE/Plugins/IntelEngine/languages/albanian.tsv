@@ -405,6 +405,8 @@ label	A few lines, written in haste.	Disa rreshta, të shkruem me ngut.
 label	Press {1} to answer, or just say it.	Shtyp {1} me u përgjigjë, ose thuej veç me fjalë.
 label	Press {1} to answer.	Shtyp {1} me u përgjigjë.
 label	Arrows and Enter to answer. Esc to keep playing.	Shigjetat dhe Enter me u përgjigjë. Esc me vazhdue lojën.
+label	Hold the arrow shown on your answer, or answer them in your own words.	Mbaje shtypun shigjetën e përgjigjes sate, ose përgjigju me fjalët e tua.
+label	Hold the arrow shown on your answer.	Mbaje shtypun shigjetën e përgjigjes sate.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Dritaret e IntelEngine-it lypin Magelight UI 1.7.1 a ma të ri: vjen bashkë me instaluesin e IntelEngine-it.
 label	{1} wants to travel to {2}, then meet you at {3}.	{1} don me shku në {2}, mandej me të taku në {3}.
 label	{1} wants to lead you to {2}.	{1} don me t'çue deri te {2}.

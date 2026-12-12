@@ -405,6 +405,8 @@ label	A few lines, written in haste.	Ein paar Zeilen, in Eile geschrieben.
 label	Press {1} to answer, or just say it.	Drückt {1}, um zu antworten, oder sagt es einfach.
 label	Press {1} to answer.	Drückt {1}, um zu antworten.
 label	Arrows and Enter to answer. Esc to keep playing.	Pfeiltasten und Enter zum Antworten. Esc, um weiterzuspielen.
+label	Hold the arrow shown on your answer, or answer them in your own words.	Den Pfeil an der Antwort gedrückt halten oder mit eigenen Worten antworten.
+label	Hold the arrow shown on your answer.	Den Pfeil an der Antwort gedrückt halten.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Die Fenster von IntelEngine brauchen Magelight UI 1.7.1 oder neuer: Es liegt dem Installer von IntelEngine bei.
 label	{1} wants to travel to {2}, then meet you at {3}.	{1} möchte nach {2} reisen und Euch dann bei {3} treffen.
 label	{1} wants to lead you to {2}.	{1} möchte Euch den Weg zeigen: {2}.

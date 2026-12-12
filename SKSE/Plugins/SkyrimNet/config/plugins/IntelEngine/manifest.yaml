@@ -524,6 +524,16 @@ schema:
       category: "Tasks"
 
     # ── Tasks: ask before starting ──
+    - name: "Answer windows by"
+      path: "tasks.answer_windows_by"
+      type: "select"
+      description: "Holding a key: the game goes on and each answer shows an arrow; hold that arrow on the arrow keys or the D-pad until the answer has filled. Home hands the window the mouse. Pausing the game: the window stops the game and takes the keys and the mouse."
+      options:
+        - "Holding a key"
+        - "Pausing the game"
+      defaultValue: "Holding a key"
+      category: "Tasks: ask before starting"
+
     - name: "Go somewhere"
       path: "tasks.confirm_go_to_location"
       type: "select"

@@ -111,6 +111,7 @@ Int Property HoldPolicyQuest = 0 Auto Hidden            ; No restriction — que
 
 ; === Per-Action Confirmation Prompts ===
 ; 0=disabled, 1=active followers only, 2=everyone (the default since 4.2: the windows no longer pause the game)
+Int Property ChoiceAnswerMode = 0 Auto Hidden   ; "Answer windows by": 0 holding a key (the game goes on), 1 pausing the game
 Int Property ConfirmGoToLocation = 2 Auto Hidden
 Int Property ConfirmDeliverMessage = 2 Auto Hidden
 Int Property ConfirmFetchPerson = 2 Auto Hidden

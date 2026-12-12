@@ -71,6 +71,8 @@ label	Allow	Allow
 label	Arrows and Enter to answer. Esc to keep playing.	Arrows and Enter to answer. Esc to keep playing.
 label	Deny	Deny
 label	Deny (Silent)	Deny (Silent)
+label	Hold the arrow shown on your answer, or answer them in your own words.	Hold the arrow shown on your answer, or answer them in your own words.
+label	Hold the arrow shown on your answer.	Hold the arrow shown on your answer.
 label	Informant dispatch refused: {1}.	Informant dispatch refused: {1}.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.
 label	IntelEngine: All tasks reset	IntelEngine: All tasks reset

@@ -4193,7 +4193,9 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
         Return EndML(token, "")
     EndIf
     _mlResult = ""
-    _mlPaused = IntelEngine_Speech.ChoicePauses()
+    ; The setting "Answer windows by": holding a key while the game goes on (0), or pausing the game, the window
+    ; taking the keys and the mouse (1). (IntelEngine.ini ChoicePause=1 pauses whatever the setting says.)
+    _mlPaused = IntelEngine_Speech.ChoicePauses() || (StoryEngine != None && StoryEngine.ChoiceAnswerMode == 1)
     If _mlPaused
         ; (The way back: the old window that pauses, over any other page that holds the keys only once it lets go.)
         While _mlResult == "" && Magelight.IsReady() && Magelight.IsUIModeActive() && waitedForTurn < 120.0
@@ -4214,6 +4216,7 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     RegisterForModEvent("Magelight_ViewDomReady", "OnMLDomReady")
     RegisterForModEvent("Magelight_UIModeEntered", "OnMLEntered")
     RegisterForModEvent("Magelight_JS_ieChoice", "OnMLChoice")
+    RegisterForModEvent("IntelEngine_ChoiceHeld", "OnMLChoice")   ; an answer held for its time, straight from the DLL (the same "token|index")
     RegisterForModEvent("Magelight_UIModeExited", "OnMLFailure")
     RegisterForModEvent("Magelight_UIModeRefused", "OnMLFailure")
     RegisterForModEvent("Magelight_ViewLoadFailed", "OnMLFailure")
@@ -4256,8 +4259,21 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     EndIf
     Int timeoutMs = (afTimeoutSecs * 1000.0) as Int
     Int answerKey = IntelEngine_Speech.ChoiceKey()
-    String hint = ""
+    ; Answered by holding a key while the game goes on (the user, 2026-12-12: "require to hold a specific button ...
+    ; so it doesn't break gameplay"): the DLL reads three keys of the keyboard and three buttons of a pad and keeps
+    ; them from the game and from other mods while the bar is up (ChoiceHoldInput). 0 where that cannot be (a
+    ; headset with no buttons set, keys the player uses in play): then the bar takes the keys itself, as before.
+    Int holdMs = 0
     If !_mlPaused
+        holdMs = IntelEngine_Speech.ChoiceHoldArm(_mlView, aiCount, token)
+    EndIf
+    String hint = ""
+    If !_mlPaused && holdMs > 0
+        hint = IntelEngine.L("Hold the arrow shown on your answer, or answer them in your own words.")
+        If akWith == None
+            hint = IntelEngine.L("Hold the arrow shown on your answer.")
+        EndIf
+    ElseIf !_mlPaused
         hint = IntelEngine.L("Press " + ChoiceKeyName(answerKey) + " to answer, or just say it.")
         If akWith == None
             hint = IntelEngine.L("Press " + ChoiceKeyName(answerKey) + " to answer.")
@@ -4271,7 +4287,7 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     If _mlPaused
         bar = 0
     EndIf
-    Magelight.Call(_mlView, "ieChoiceShow", "{\"token\":\"" + token + "\",\"title\":\"" + EscapeJson(asTitle) + "\",\"kind\":\"" + EscapeJson(asKind) + "\",\"body\":\"" + EscapeJson(asBody) + "\",\"buttons\":[" + buttons + "],\"timeoutMs\":" + timeoutMs + ",\"bar\":" + bar + ",\"hint\":\"" + EscapeJson(hint) + "\"}")
+    Magelight.Call(_mlView, "ieChoiceShow", "{\"token\":\"" + token + "\",\"title\":\"" + EscapeJson(asTitle) + "\",\"kind\":\"" + EscapeJson(asKind) + "\",\"body\":\"" + EscapeJson(asBody) + "\",\"buttons\":[" + buttons + "],\"timeoutMs\":" + timeoutMs + ",\"bar\":" + bar + ",\"hold\":" + holdMs + ",\"hint\":\"" + EscapeJson(hint) + "\"}")
     Magelight.ShowView(_mlView, True)
     Float openedAt = Utility.GetCurrentRealTime()
     Float hardDeadline = openedAt + afTimeoutSecs + 3.0   ; the page owns the timer; this is for a page that died silently
@@ -4305,7 +4321,7 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     ; It takes the keys by itself (see the head of this section), wherever the player is and in VR too. Refused by
     ; the host (another window has them): it waits for its key, as when the player gives the game back with Escape.
     String keysHint = IntelEngine.L("Arrows and Enter to answer. Esc to keep playing.")
-    Bool wantsKeys = IntelEngine_Speech.ChoiceTakesKeys()
+    Bool wantsKeys = holdMs <= 0 && IntelEngine_Speech.ChoiceTakesKeys()   ; (held answers need no keys: the game keeps them)
     Bool askedForKeys = False
     Float askedAt = openedAt
     If wantsKeys
@@ -4388,6 +4404,7 @@ String Function EndML(String token, String result)
         If !_mlPaused
             Magelight.BindHotkey(_mlView, IntelEngine_Speech.ChoiceKey(), 0)
         EndIf
+        IntelEngine_Speech.ChoiceHoldDisarm()
         If Magelight.IsUIModeActive() && Magelight.GetUIModeView() == _mlView
             Magelight.ReleaseUIMode("IntelEngineChoice")
         EndIf
@@ -4687,6 +4704,14 @@ Event OnDashboardSetting(String eventName, String strArg, Float numArg, Form sen
     ElseIf strArg == "allowStuckTeleport"
         If StoryEngine
             StoryEngine.AllowStuckTeleport = numArg > 0.5
+        EndIf
+    ElseIf strArg == "choiceAnswerMode"
+        If StoryEngine
+            Int answerBy = numArg as Int
+            If answerBy != 1
+                answerBy = 0
+            EndIf
+            StoryEngine.ChoiceAnswerMode = answerBy
         EndIf
     ElseIf strArg == "dangerZonePolicy"
         SetDangerZonePolicy(numArg as Int)
@@ -5707,6 +5732,7 @@ String Function BuildConfigJson()
         json += ",\"maxTravelDays\":" + StoryEngine.MaxTravelDaysConfig
         json += ",\"allowStuckTeleport\":" + BoolToJson(StoryEngine.AllowStuckTeleport)
         json += ",\"dangerZonePolicy\":" + StoryEngine.DangerZonePolicy
+        json += ",\"choiceAnswerMode\":" + StoryEngine.ChoiceAnswerMode
         json += ",\"playerHomePolicy\":" + StoryEngine.PlayerHomePolicy
         json += ",\"holdPolicySeekPlayer\":" + StoryEngine.HoldPolicySeekPlayer
         json += ",\"holdPolicyInformant\":" + StoryEngine.HoldPolicyInformant
@@ -5760,7 +5786,7 @@ String Function BuildConfigJson()
         json += ",\"longAbsenceDays\":3,\"maxTravelDays\":1,\"allowStuckTeleport\":true"
         json += ",\"livingWorldLevel\":2,\"livingWorldInterruptions\":1,\"livingWorldQuestNpcs\":1,\"livingWorldPacing\":1"
         json += ",\"livingWorldWaitDays\":30,\"livingWorldLifeDays\":7,\"livingWorldSkippedTime\":false,\"livingWorldTitleStories\":false,\"livingWorldGreetings\":true,\"livingWorldHomedStay\":false,\"livingWorldRetainersStay\":false,\"livingWorldRealDeaths\":true"
-        json += ",\"dangerZonePolicy\":1,\"playerHomePolicy\":0"
+        json += ",\"dangerZonePolicy\":1,\"playerHomePolicy\":0,\"choiceAnswerMode\":0"
         json += ",\"holdPolicySeekPlayer\":1,\"holdPolicyInformant\":6,\"holdPolicyRoadEncounter\":0"
         json += ",\"holdPolicyAmbush\":1,\"holdPolicyStalker\":1,\"holdPolicyMessage\":2,\"holdPolicyQuest\":0"
         json += ",\"confirmGoToLocation\":2,\"confirmDeliverMessage\":2,\"confirmFetchPerson\":2,\"confirmEscortTarget\":2"

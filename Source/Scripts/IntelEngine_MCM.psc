@@ -63,6 +63,7 @@ Int OID_CancelAllSchedules
 Int OID_DebugMode
 Int OID_MaxTasks
 Int OID_DefaultWaitHours
+Int OID_AnswerWindowsBy
 Int OID_ConfirmGoToLocation
 Int OID_ConfirmDeliverMessage
 Int OID_ConfirmFetchPerson
@@ -665,6 +666,7 @@ Function ShowSettingsPage()
     AddHeaderOption("$IntelEngine_AskBeforeStarting")
     ; 0=Disabled, 1=Followers only, 2=Everyone
     If Core != None && Core.StoryEngine != None
+        OID_AnswerWindowsBy = AddTextOption("$IntelEngine_AnswerWindowsBy", AnswerByLabel(Core.StoryEngine.ChoiceAnswerMode))
         OID_ConfirmGoToLocation = AddTextOption("$IntelEngine_GoSomewhere", ConfirmModeLabel(Core.StoryEngine.ConfirmGoToLocation))
         OID_ConfirmFetchPerson = AddTextOption("$IntelEngine_FetchSomeone", ConfirmModeLabel(Core.StoryEngine.ConfirmFetchPerson))
         OID_ConfirmDeliverMessage = AddTextOption("$IntelEngine_DeliverMessage", ConfirmModeLabel(Core.StoryEngine.ConfirmDeliverMessage))
@@ -1035,6 +1037,14 @@ Function CycleLivingWorld(Int optionId)
     SetTextOptionValue(optionId, LivingWorldLabel(which, value))
 EndFunction
 
+String Function AnswerByLabel(Int mode)
+    {The two ways a window is answered, as on SkyrimNet's settings page.}
+    If mode == 1
+        Return "$IntelEngine_PausingTheGame"
+    EndIf
+    Return "$IntelEngine_HoldingAKey"
+EndFunction
+
 String Function ConfirmModeLabel(Int mode)
     If mode == 0
         return "$IntelEngine_Disabled"
@@ -1281,6 +1291,13 @@ Event OnOptionSelect(Int optionId)
         EndIf
         Core.StoryEngine.SetLivingWorldSetting("livingWorldRealDeaths", real)
         SetToggleOptionValue(OID_LWRealDeaths, !Core.StoryEngine.LivingWorldNoRealDeaths)
+    ElseIf optionId == OID_AnswerWindowsBy && Core != None && Core.StoryEngine != None
+        Int answerBy = 0
+        If Core.StoryEngine.ChoiceAnswerMode == 0
+            answerBy = 1
+        EndIf
+        Core.StoryEngine.ChoiceAnswerMode = answerBy
+        SetTextOptionValue(optionId, AnswerByLabel(answerBy))
     ElseIf optionId == OID_ConfirmGoToLocation
         CycleConfirmMode(optionId, "GoToLocation")
     ElseIf optionId == OID_ConfirmDeliverMessage
@@ -1684,6 +1701,8 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_DefaultWait_Info")
     ElseIf optionId == OID_ResetAllTasks
         SetInfoText("$IntelEngine_ResetAllTasks_Info")
+    ElseIf optionId == OID_AnswerWindowsBy
+        SetInfoText("$IntelEngine_AnswerWindowsBy_Info")
     ElseIf optionId == OID_ConfirmGoToLocation || optionId == OID_ConfirmDeliverMessage || \
            optionId == OID_ConfirmFetchPerson || optionId == OID_ConfirmEscortTarget || \
            optionId == OID_ConfirmSearchForActor || optionId == OID_ConfirmScheduleFetch || \

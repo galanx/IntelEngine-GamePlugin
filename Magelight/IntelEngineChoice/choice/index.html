@@ -11,6 +11,10 @@
   IN  -- Magelight.Call(view, "ieChoiceShow", '{"token":"r1","title":"..","kind":"..","body":"..","buttons":["a","b"],"timeoutMs":60000,
                                                  "bar":true,"hint":".."}')
          Magelight.Call(view, "ieChoicePick", "1")   the answer was given in talk: show it, then answer with it
+  IN  -- "hold": 700 in the payload: the bar is answered by HOLDING a key or a pad button while the game goes on (the
+         DLL reads the keys, IntelEngine's ChoiceHoldInput). Each answer shows its arrow; the DLL calls
+         window.ieChoicePress("1|700") when answer 1 is taken up (its button fills for 700 ms), ieChoicePress("-1")
+         when it is let go, and ieChoiceTaken("1") once it has been held for its time: the page lights it and answers.
   OUT -- window.ieChoice("r1|<index>")  index 0..N-1, or "r1|t" when the timer ran out.
   bar (A1, 4.2): a bar at the bottom of the screen; the game runs on behind it (VR players: a frozen game is not
   immersive). The player takes it with the answer key (UI mode, no pause) or answers in talk; Escape gives the keys
@@ -87,6 +91,17 @@
   .panel.bar .foot { margin: 0; padding: 0 14px 8px; text-align: left; font-size: 12px; color: var(--gray-400); }
   .panel.bar.leaving { opacity: 0; transform: translateY(16px); }
   .btn.chosen { outline: 2px solid #34d399; outline-offset: 1px; filter: brightness(1.4); }
+  /* An answer held with a key or a pad button while the game goes on: its button fills for as long as it must be
+     held. Each answer shows the arrow that takes it (the arrow keys, a pad's D-pad), before its words. */
+  .btn { position: relative; overflow: hidden; }
+  .btn > span, .btn > kbd { position: relative; z-index: 1; }
+  .btn .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,255,255,.24); pointer-events: none; }
+  .btn.holding { filter: brightness(1.25); }
+  .btn kbd.cap { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 5px;
+                 color: var(--gray-200); border-color: rgba(229,231,235,.6); background: rgba(0,0,0,.4); }
+  .btn kbd.cap svg { display: block; }
+  .panel.hold .btn { justify-content: flex-start; }
+  .panel.hold .btn kbd { order: -1; flex: 0 0 auto; }
   .btn.chosen span::before { content: '\2713  '; color: #34d399; }
 </style>
 </head>
@@ -111,6 +126,47 @@
   var $ = function (id) { return document.getElementById(id); };
   var panel = $('panel'), btnsEl = $('btns'), bar = $('bar');
   var token = '', buttons = [], timerHandle = null, tickHandle = null, heldKey = null, heldTimer = null, isBar = false;
+  var holdMs = 0;   // > 0: the bar is answered by holding a key while the game goes on
+
+  // The arrow an answer is taken with: left, up, right for the first, second, third; with two answers left and right.
+  var NS = 'http://www.w3.org/2000/svg';
+  function arrow(turn) {
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12'); svg.setAttribute('width', '12'); svg.setAttribute('height', '12');
+    svg.style.transform = 'rotate(' + turn + 'deg)';
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M10 6H2.5M5.5 2.5L2 6l3.5 3.5');
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.7');
+    p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(p);
+    return svg;
+  }
+  function slotOf(i) { return buttons.length >= 3 ? i : (i === 0 ? 0 : 2); }
+  // The key caps: arrows while the bar is answered by holding, the numbers once the bar has the keys itself.
+  function setCaps(arrows) {
+    for (var i = 0; i < btnsEl.children.length; i++) {
+      var k = btnsEl.children[i].querySelector('kbd');
+      if (!k) continue;
+      k.textContent = '';
+      if (arrows) {
+        k.className = 'cap';
+        k.setAttribute('data-arrow', ['left', 'up', 'right'][slotOf(i)]);
+        k.appendChild(arrow([0, 90, 180][slotOf(i)]));
+      } else {
+        k.className = '';
+        k.removeAttribute('data-arrow');
+        k.textContent = String(i + 1);
+      }
+    }
+    panel.classList.toggle('hold', !!arrows);
+  }
+  function clearPress() {
+    for (var j = 0; j < btnsEl.children.length; j++) {
+      var f = btnsEl.children[j].querySelector('.fill');
+      if (f) { f.style.transition = 'none'; f.style.width = '0'; }
+      btnsEl.children[j].classList.remove('holding');
+    }
+  }
 
   // The panel is laid out for 1080p and scaled with the screen, by height on a wide screen and by width on a
   // square or upright surface (a headset panel), so it reads the same from a desk, a sofa and in VR.
@@ -252,6 +308,7 @@
       return text.charAt(0).toUpperCase() + text.slice(1);
     });
     isBar = payload.bar === true || payload.bar === 1;   // (a number from the script: see parsePayload)
+    holdMs = isBar ? (parseInt(payload.hold, 10) || 0) : 0;
     heldLeft = null;
     panel.classList.toggle('bar', isBar);
     document.body.classList.toggle('bar', isBar);
@@ -270,9 +327,10 @@
       b.type = 'button';
       b.className = 'btn ' + (i === 0 ? 'primary' : i === buttons.length - 1 ? 'danger' : 'neutral');
       b.setAttribute('data-index', String(i));
+      var f = document.createElement('i'); f.className = 'fill';
       var s = document.createElement('span'); s.textContent = String(label);
       var k = document.createElement('kbd'); k.textContent = String(i + 1);
-      b.appendChild(s); b.appendChild(k);
+      b.appendChild(f); b.appendChild(s); b.appendChild(k);
       b.addEventListener('click', function () { send(i); });
       btnsEl.appendChild(b);
     });
@@ -285,11 +343,43 @@
       startTimer(ms, ms);
     }
 
+    setCaps(holdMs > 0);
     panel.classList.add('visible');
     stackIfLong();
     // In the bar Escape is the host's: it gives the keys back to the game and the bar stays.
     if (!isBar) captureEscape();
-    if (btnsEl.firstChild) btnsEl.firstChild.focus();
+    // Answered by holding, nothing is highlighted: the bar has no keys of its own, and a highlight would say it had.
+    if (holdMs > 0) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+    else if (btnsEl.firstChild) btnsEl.firstChild.focus();
+  };
+
+  // A key or a pad button is held for an answer while the game goes on (the DLL reads it and says so): the answer's
+  // button fills for as long as it must be held. "-1": let go, nothing happens.
+  window.ieChoicePress = function (arg) {
+    if (!token || !isBar) return;
+    var parts = String(arg).split('|'), i = parseInt(parts[0], 10), ms = parseInt(parts[1], 10) || holdMs || 700;
+    clearPress();
+    var el = i >= 0 ? btnsEl.children[i] : null;
+    if (!el) return;
+    var fill = el.querySelector('.fill');
+    el.classList.add('holding');
+    if (!fill) return;
+    void fill.offsetWidth;   // the empty start is laid out before the run begins
+    fill.style.transition = 'width ' + ms + 'ms linear';
+    fill.style.width = '100%';
+  };
+  // Held for its whole time: the answer is given (the DLL says so; the page lights it and sends it).
+  window.ieChoiceTaken = function (index) {
+    var i = parseInt(index, 10);
+    if (!token || !(i >= 0 && i < buttons.length)) return;
+    var el = btnsEl.children[i];
+    if (el) {
+      var fill = el.querySelector('.fill');
+      if (fill) { fill.style.transition = 'none'; fill.style.width = '100%'; }
+      el.classList.remove('holding');
+      el.classList.add('chosen');
+    }
+    send(i);
   };
 
   // Who has the keys (the script tells it whenever that changes), and the line that says how to answer right now.
@@ -299,7 +389,16 @@
     if (!token || !isBar) return;
     var text = String(arg), cut = text.indexOf('|'), who = cut < 0 ? text : text.slice(0, cut);
     if (cut >= 0) $('foot').textContent = text.slice(cut + 1);
-    if ((who === 'auto' || who === 'key') && btnsEl.firstChild &&
+    var has = who === 'auto' || who === 'key';
+    if (holdMs > 0) {
+      // The bar's own key gave it the keys and the mouse: numbers and a highlight, as a bar with the keys has them.
+      // Given back: the arrows again, and no highlight.
+      clearPress();
+      setCaps(!has);
+      stackIfLong();
+      if (!has && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    }
+    if (has && btnsEl.firstChild &&
         Array.prototype.indexOf.call(btnsEl.children, document.activeElement) < 0) btnsEl.firstChild.focus();
   };
 

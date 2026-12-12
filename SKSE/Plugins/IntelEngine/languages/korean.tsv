@@ -403,6 +403,8 @@ label	A few lines, written in haste.	급히 쓴 몇 줄.
 label	Press {1} to answer, or just say it.	{1} 키를 눌러 답하거나, 그냥 말로 하세요.
 label	Press {1} to answer.	{1} 키를 눌러 답하세요.
 label	Arrows and Enter to answer. Esc to keep playing.	방향키와 Enter로 답하세요. Esc를 누르면 계속 플레이합니다.
+label	Hold the arrow shown on your answer, or answer them in your own words.	답에 표시된 방향키를 길게 누르거나, 자신의 말로 상대에게 답하세요.
+label	Hold the arrow shown on your answer.	답에 표시된 방향키를 길게 누르세요.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngine 창에는 Magelight UI 1.7.1 이상이 필요합니다. IntelEngine 설치 프로그램에 포함되어 있습니다.
 label	{1} wants to travel to {2}, then meet you at {3}.	{1}은(는) {2}(으)로 간 뒤 {3}에서 당신을 만나려 합니다.
 label	{1} wants to lead you to {2}.	{1}이(가) 당신을 {2}(으)로 안내하려 합니다.

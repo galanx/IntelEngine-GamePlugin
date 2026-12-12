@@ -112,6 +112,11 @@ ObjectReference Function GivenHome(Actor akActor) Global Native
 Function ArcOfferUnanswered(Int aiArc) Global Native
 ; Whether the window bar takes the keys the moment it appears (IntelEngine.ini ChoiceFocus).
 Bool Function ChoiceTakesKeys() Global Native
+; A window answered by holding a key while the game goes on (ChoiceHoldInput in the DLL): the bar with aiCount answers
+; is up in this Magelight view. Returns how long an answer must be held, in milliseconds; 0 when this window cannot be
+; answered that way here. The DLL sends "IntelEngine_ChoiceHeld" ("token|index") once an answer was held for its time.
+Int Function ChoiceHoldArm(Int aiView, Int aiCount, String asToken) Global Native
+Function ChoiceHoldDisarm() Global Native
 ; A walk home, a door at a time. aiSide 0: the door to walk to now (the way out of the room they are in, or home's front
 ; door when they are out of doors); None when the way is straight. aiSide 1: where going through that door puts them.
 ObjectReference Function WalkDoor(Actor akWalker, ObjectReference akHome, Int aiSide) Global Native
