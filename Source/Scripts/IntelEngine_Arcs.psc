@@ -658,13 +658,22 @@ Int Function SpokenAnswer(Int id, Actor asker, Float beganAt)
     Return answer
 EndFunction
 
-Bool Function OwnAnswerWasTheRequest(Int id, Actor asker)
-    {The player came to the asker and spoke, and SkyrimNet had them answer at once from their own prompt, which holds
-    their request. Once that answer is over (it comes in several lines), the talk is read for whether the request was
-    in it (IntelEngine_Speech.ArcReadAsked: the reader of talks, their own lines decide). True: it was, and nothing is
-    asked of them a second time. False: it was not (they were asked for a mead, or only wanted a word in private), or
-    nothing came back: the story's opening is asked for.}
-    Utility.Wait(1.0)
+Bool Function OwnAnswerWasTheRequest(Int id, Actor asker, Float playerAt)
+    {The player came to the asker and spoke (at playerAt, real seconds), and SkyrimNet has them answer from their own
+    prompt, which holds their request. Once that answer is over (it comes in several lines), the talk is read for
+    whether the request was in it (IntelEngine_Speech.ArcReadAsked: the reader of talks, their own lines decide).
+    True: it was, and nothing is asked of them a second time. False: it was not (they were asked for a mead, or only
+    wanted a word in private), or nothing came back: the story's opening is asked for.
+    Their answer has to have BEGUN first. SkyrimNet writes it for some seconds before a word of it is on its way (3.6
+    seconds after the player's line, measured 2026-12-12), and this can be reached sooner: the offer goes out on the
+    strength of a line they said before the player spoke. Read then, the talk holds no answer, the opening would be
+    asked for, and their answer would come on top of it: the same two lines. So it is given ten seconds from the
+    player's line to begin, and then all the time it takes.}
+    Float forAnswer = 0.0
+    While forAnswer < 60.0 && (Utility.GetCurrentRealTime() - playerAt < 10.0 || Quests().Speaking(asker))
+        Utility.Wait(0.5)
+        forAnswer += 0.5
+    EndWhile
     Quests().WaitForSilence(asker, 45.0)
     If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead()
         Return false
@@ -751,10 +760,12 @@ Event OnAskerArrived(Form askerForm, Int id)
         ; story's line, and whatever the player says after the line that began it is their answer to it. When it
         ; was not, the story's opening is asked for now, as on any visit.
         Float sincePlayer = IntelEngine.GetSecondsSincePlayerSpoke()
-        If OwnAnswerWasTheRequest(id, asker)
-            If sincePlayer >= 0.0
-                beganAt = beganAt - sincePlayer + 0.3
-            EndIf
+        Float playerAt = beganAt   ; real seconds: when the player said the line they are answering
+        If sincePlayer >= 0.0
+            playerAt = beganAt - sincePlayer
+        EndIf
+        If OwnAnswerWasTheRequest(id, asker, playerAt)
+            beganAt = playerAt + 0.3
             Core().DebugMsg("Arcs: #" + id + " " + asker.GetDisplayName() + " made the request in their own answer: nothing is asked a second time")
         ElseIf IntelEngine.ArcField(id, "phase") == PHASE_PLANNED && !asker.IsDead() && Core().StoryEngine != None
             Core().StoryEngine.AskLine(asker, IntelEngine.ArcText(id, "narration"))

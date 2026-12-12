@@ -3312,7 +3312,11 @@ Function CheckStoryLingerCleanup()
             ; its way or being said, and nothing between them and the player for half a minute. Then the sandbox, as
             ; a visit always had it. Out of the player's sight they are let go at once.
             If StorageUtil.GetIntValue(npc, "Intel_VisitStands") == 1
-                Bool inTalk = IntelEngine.IsNPCSpeechPending(npc) || IntelEngine_Speech.LineOwedSeconds(npc) >= 0.0 || Core.IsTalkingWithPlayer(npc)
+                ; (A line asked of them counts while it can still come: SkyrimNet drops one that has not had the floor
+                ; within fifteen seconds, and one not heard after forty-five is not on its way. Without the limit a
+                ; dropped line kept them standing "in talk" until the visit ran out.)
+                Float lineOwed = IntelEngine_Speech.LineOwedSeconds(npc)
+                Bool inTalk = IntelEngine.IsNPCSpeechPending(npc) || (lineOwed >= 0.0 && lineOwed < 45.0) || Core.IsTalkingWithPlayer(npc)
                 If inTalk
                     StorageUtil.SetFloatValue(npc, "Intel_VisitStoodTalking", elapsed)
                 EndIf
