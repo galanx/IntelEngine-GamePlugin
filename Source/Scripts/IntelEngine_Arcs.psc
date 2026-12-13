@@ -640,13 +640,29 @@ Int Function SpokenAnswer(Int id, Actor asker, Float beganAt)
     If !said
         Return 0
     EndIf
-    ; What the asker says to it belongs to the talk that is read.
-    Utility.Wait(1.5)
-    Quests().WaitForTheirSay(asker, 20.0)
+    ; A plain yes or no is the player's own to give, and it is read at once. The reading used to wait for what the
+    ; asker says to it first, and an asker whom a companion keeps talking never comes to an end: a player said "yes,
+    ; I'll help you" six times and was read two minutes later (whyregister, 2026-12-13). Nothing decided in it (a
+    ; question, a maybe): the asker's reply is waited for as before, and the talk is read once more with it.
+    Float playerAt = Utility.GetCurrentRealTime() - IntelEngine.GetSecondsSincePlayerSpoke()
+    Int answer = ReadTheOffer(id, 8.0)
+    If answer != 1 && answer != 2
+        ; (Their reply to the player's line, which may be said already by now: looked for from that line on.)
+        Quests().WaitForTheirSayFrom(asker, playerAt, 20.0)
+        answer = ReadTheOffer(id, 26.0)
+    EndIf
+    Core().DebugMsg("Arcs: #" + id + " the player answered " + asker.GetDisplayName() + " in talk: " + answer + " (1 yes, 2 no, 0 the window asks)")
+    Return answer
+EndFunction
+
+Int Function ReadTheOffer(Int id, Float most)
+    {Has the talk with the asker read for the player's yes or no (IntelEngine.ArcReadOffer) and waits this long at the
+    most for what came of it: 1 yes, 2 no, 0 nothing decided, or nothing back in time (a reading still under way is
+    not asked for twice: the next one takes its answer).}
     IntelEngine.ArcReadOffer(id)
     Int answer = -1
-    waited = 0.0
-    While answer < 0 && waited < 26.0
+    Float waited = 0.0
+    While answer < 0 && waited < most
         Utility.Wait(0.5)
         waited += 0.5
         answer = IntelEngine.ArcOfferSpoken(id)
@@ -654,7 +670,6 @@ Int Function SpokenAnswer(Int id, Actor asker, Float beganAt)
     If answer < 0
         answer = 0
     EndIf
-    Core().DebugMsg("Arcs: #" + id + " the player answered " + asker.GetDisplayName() + " in talk: " + answer + " (1 yes, 2 no, 0 the window asks)")
     Return answer
 EndFunction
 
@@ -837,6 +852,15 @@ Event OnAskerArrived(Form askerForm, Int id)
         Return
     EndIf
     Quests().WaitForSilence(asker, 15.0)
+    ; Somebody else has the word this moment (a companion chiming in, a passer-by's remark): it is waited out before
+    ; the window, twenty seconds at the most. One line of anybody's at this instant used to put the whole offer off
+    ; ("could not make the offer this time"), with the player standing there saying yes (whyregister, 2026-12-13).
+    ; Only a talk that goes on does that now.
+    Float floorWait = 0.0
+    While spoken == 0 && floorWait < 20.0 && IntelEngine.ArcTalkWithAnother(asker) && IntelEngine.ArcField(id, "phase") == PHASE_PLANNED
+        Utility.Wait(1.0)
+        floorWait += 1.0
+    EndWhile
     If asker.IsInCombat() || !asker.Is3DLoaded() || asker.GetDistance(player) > 1000.0 || (spoken == 0 && IntelEngine.ArcTalkWithAnother(asker))
         IntelEngine.ArcOfferDeferred(id)
         Core().StoryEngine.VisitOver(asker)
