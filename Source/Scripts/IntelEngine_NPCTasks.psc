@@ -592,12 +592,7 @@ Bool Function FetchNPC(Actor akAgent, String targetName, String failReason = "no
     Actor targetNPC = IntelEngine.FindNPCByNameNear(targetName, akAgent)
     If targetNPC == None
         ; NPC not found - describe the situation, let NPC decide their response
-        String suggestion = GetNPCSuggestion(targetName)
-        If suggestion != ""
-            Core.TellFailure(akAgent, targetName + " could not be found. The closest known name is " + suggestion + ".")
-        Else
-            Core.TellFailure(akAgent, targetName + " could not be found.")
-        EndIf
+        TellNobody(akAgent, targetName)
         Return false
     EndIf
 
@@ -1087,12 +1082,7 @@ Bool Function SearchForActor(Actor akAgent, String targetName, Int speed = 0, St
     ; Find the target NPC
     Actor targetNPC = IntelEngine.FindNPCByNameNear(targetName, akAgent)
     If targetNPC == None
-        String suggestion = GetNPCSuggestion(targetName)
-        If suggestion != ""
-            Core.TellFailure(akAgent, targetName + " could not be found. The closest known name is " + suggestion + ".")
-        Else
-            Core.TellFailure(akAgent, targetName + " could not be found.")
-        EndIf
+        TellNobody(akAgent, targetName)
         Return false
     EndIf
 
@@ -1268,12 +1258,7 @@ Bool Function EscortTarget(Actor akAgent, String targetName, String destination 
     ; Find the target NPC using DLL fuzzy search
     Actor targetNPC = IntelEngine.FindNPCByNameNear(targetName, akAgent)
     If targetNPC == None
-        String suggestion = GetNPCSuggestion(targetName)
-        If suggestion != ""
-            Core.TellFailure(akAgent, targetName + " could not be found. The closest known name is " + suggestion + ".")
-        Else
-            Core.TellFailure(akAgent, targetName + " could not be found.")
-        EndIf
+        TellNobody(akAgent, targetName)
         Return false
     EndIf
 
@@ -3521,6 +3506,26 @@ Function SetDistanceBasedDeadline(Int slot, Actor agent, ObjectReference target,
     All math (distance, pathfinding multiplier, safety margin, clamping) is in C++.}
     Float deadline = IntelEngine.CalculateDeadlineFromDistance(agent, target, isRoundTrip, MIN_TASK_HOURS, MAX_TASK_HOURS)
     Core.SetSlotDeadline(slot, deadline)
+EndFunction
+
+Function TellNobody(Actor akAgent, String targetName)
+    {A name that stands for nobody in the game, told to the one who was to go to them. When a story they have a part
+    in speaks of that name it is somebody the story only talks about. "X could not be found" was then read as "X is
+    not here just now": the one asked said "He isn't here? That's unlike him", sent the player on to the next place
+    and asked for the same search again (c0dis, 2026-12-13; replayed, six answers of six set out to search once
+    more). They are told plainly that nobody can be led there, and no other name is suggested: such a person is
+    nobody else. Any other name that stands for nobody is told as before.}
+    If IntelEngine_Speech.ArcOutOfReach(akAgent, targetName)
+        String who = akAgent.GetDisplayName()
+        Core.TellFailure(akAgent, targetName + " is out of reach: not here, and nowhere " + who + " could lead anyone. " + who + " cannot go looking for " + targetName + " and can only tell what they know of them.")
+        Return
+    EndIf
+    String suggestion = GetNPCSuggestion(targetName)
+    If suggestion != ""
+        Core.TellFailure(akAgent, targetName + " could not be found. The closest known name is " + suggestion + ".")
+    Else
+        Core.TellFailure(akAgent, targetName + " could not be found.")
+    EndIf
 EndFunction
 
 String Function GetNPCSuggestion(String searchedName)

@@ -119,6 +119,9 @@ Function ArcOfferUnanswered(Int aiArc) Global Native
 ; ArcAskedSpoken says what came of it: -1 while it is read, 0 it was not (the story's opening is asked for, as on any
 ; visit), 1 it was (nothing is asked of them a second time).
 Function ArcReadAsked(Int aiArc) Global Native
+; H34: a name that has stood for nobody in the game. True when a story this one has a part in speaks of it: somebody
+; the story only talks about. The story's people who speak of that name know from then on that nobody can be led there.
+Bool Function ArcOutOfReach(Actor akWho, String asName) Global Native
 Int Function ArcAskedSpoken(Int aiArc) Global Native
 ; Whether the window bar takes the keys the moment it appears (IntelEngine.ini ChoiceFocus).
 Bool Function ChoiceTakesKeys() Global Native
