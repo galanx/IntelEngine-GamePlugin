@@ -25,6 +25,7 @@ Int Property EFFECT_CLOSER = 10 AutoReadOnly
 Int Property EFFECT_APART = 11 AutoReadOnly
 Int Property EFFECT_REMEDY = 12 AutoReadOnly
 Int Property KIND_BRAWL = 5 AutoReadOnly
+Int Property KIND_CHOOSE = 4 AutoReadOnly
 Int Property KIND_VISIT = 7 AutoReadOnly
 Int Property KIND_STALK = 12 AutoReadOnly
 Int Property PATTERN_MURDER = 3 AutoReadOnly
@@ -2058,10 +2059,14 @@ Function Settle(Int id, Int r, Quest jq)
     If IntelEngine.ArcField(id, "tale") == 1
         IntelEngine.ArcApplyTitles()   ; the story so far, with the line of this step
     EndIf
-    If ending == 0 && IntelEngine.ArcField(id, "kind") == KIND_BRAWL
+    If ending == 0 && done >= 0 && IntelEngine.ArcField(id, "kind") == KIND_BRAWL && IntelEngine.ArcField(id, "kind" + done) == KIND_CHOOSE
         ; Fists chosen with the rival in the room: the fight between the player and the rival begins now, owned by
         ; the story. Left to talk, the rival's own model accepted a brawl with the asker instead, the player's punches
         ; fell into someone else's fight, and the inn and the guard turned on the player (2026-11-18).
+        ; Only after a decision of the player's: a step of another kind that leads to a brawl is no choice of fists.
+        ; A man handed a letter over when asked for it (the end of a "find"), and a second later he was at the
+        ; player's throat, unasked and before the letter was read (c0dis, 2026-12-13). There the rival's window
+        ; asks first, on talk had since the step began (OfferFightNow; ArcBridge's Arcs::FightOfferable).
         Actor rival = IntelEngine.ArcForm(id, "who") as Actor
         Actor player = Game.GetPlayer()
         If rival != None && rival.Is3DLoaded() && rival.GetParentCell() == player.GetParentCell() && rival.GetDistance(player) < 1500.0
