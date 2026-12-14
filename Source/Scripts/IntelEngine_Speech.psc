@@ -123,6 +123,10 @@ Function ArcReadAsked(Int aiArc) Global Native
 ; drops an event whose originator is far from the player; a memory it keeps (Core.SendPersistentMemory).
 Function RememberApart(Actor akWho, String asText) Global Native
 
+; H37: who in the house the player is in hears a knock at its door and may say so: the person nearest the player in
+; that room, within talking distance, awake, not fighting, not in a scene; never akVisitor. None when nobody is.
+Actor Function HearsTheDoor(Actor akVisitor) Global Native
+
 ; H36: the road is walked (Approach.h). RoadSecondsLeft: real seconds of road still ahead of somebody who set off for the
 ; player at afSetOffGameTime: 0 once they have come as far as the player's surroundings, -1 when where they come from is
 ; not known (no door leads from there to where the player is). ComesFrom: where such a walker comes into the player's

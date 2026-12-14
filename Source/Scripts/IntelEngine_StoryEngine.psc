@@ -7677,7 +7677,21 @@ Function KnockAtTheDoor(Actor npc, Bool heard)
         EndIf
     EndIf
     If heard
-        Core.SendTransientEvent(Game.GetPlayer(), npc, "There is a knock at the door.")
+        ; H37 (the user, 2026-12-14: "why didn't Amira react about someone knocking on the door?"). The event was
+        ; registered from the player TO the visitor. For an event of the player's that is aimed at somebody, SkyrimNet
+        ; takes those who stand near the one it is aimed at as its hearers (EventRegistrationUtils.cpp,
+        ; CollectAutomaticAudienceUUIDs): the visitor outside the door, with nobody by them. Of the three knocks in
+        ; that playthrough's records every one had the player and the visitor as its only hearers; Amira, in an
+        ; armchair beside the player, never had it. With no one it is aimed at, the hearers are those with the
+        ; player. And one of them is told so that they may say it: an event alone is something to know, not
+        ; something to speak up about.
+        Actor player = Game.GetPlayer()
+        Core.SendTransientEvent(player, None, "There is a knock at the door.")
+        Actor inside = IntelEngine_Speech.HearsTheDoor(npc)
+        If inside != None
+            String insideName = inside.GetDisplayName()
+            Core.SendTaskNarration(inside, "There is a knock at the front door of the house. " + insideName + ", inside with " + player.GetDisplayName() + ", hears it and does not know who is outside.", player)
+        EndIf
     EndIf
 EndFunction
 
