@@ -1326,6 +1326,7 @@ Function OnNPCInteractionResponse(String response, Int success)
     Else
         IntelEngine_Speech.SceneAnswer("kept, " + storyType + ": " + npc1.GetDisplayName() + " + " + npc2.GetDisplayName())
     EndIf
+    NoteAbsenceScene(response, storyType, npc1, npc2)
     AddNPCSocialLog(storyType, npc1.GetDisplayName(), npc2.GetDisplayName(), dashboardText, npc1, logDetail)
 
     ; Dispatch based on visibility. NPC Social dispatch is independent of IsActive.
@@ -1363,6 +1364,16 @@ Function OnNPCInteractionResponse(String response, Int success)
     EndIf
 EndFunction
 
+Function NoteAbsenceScene(String response, String storyType, Actor npc1, Actor npc2)
+    {H43 (Absence.h): the scene-maker marked this scene as being about the player's absence (the answer's own field,
+    "about":"absence"; never a word of what it wrote is looked at). Kept until the scene has happened
+    (CompleteNPCSocialOutcome), which for two out of the player's sight is at once.}
+    If storyType == "npc_interaction" && npc1 != None && npc2 != None && ExtractJsonField(response, "about") == "absence"
+        _absenceA = npc1
+        _absenceB = npc2
+    EndIf
+EndFunction
+
 Function CompleteNPCSocialOutcome(Actor npc1, Actor npc2, String storyType, String fact1, String fact2, String gossipContent)
     If npc1 == None || npc2 == None
         Return
@@ -1385,7 +1396,18 @@ Function CompleteNPCSocialOutcome(Actor npc1, Actor npc2, String storyType, Stri
         If fact2 != ""
             kept2 = npc2.GetDisplayName() + " " + fact2
         EndIf
-        IntelEngine_Speech.RememberBetween(npc1, npc2, kept1, kept2, false)
+        ; H43: a scene the scene-maker marked as being about the player's absence, of the two the DLL had seated for
+        ; it: the turn is had, and what each made of it is written there as their memory (not once more here, as a
+        ; memory of low weight). Anybody else's scene, marked or not, is a scene like any other.
+        Bool ofAbsence = false
+        If _absenceA != None && ((npc1 == _absenceA && npc2 == _absenceB) || (npc1 == _absenceB && npc2 == _absenceA))
+            _absenceA = None
+            _absenceB = None
+            ofAbsence = IntelEngine_Speech.AbsenceSpoke(npc1, npc2, fact1, fact2)
+        EndIf
+        If !ofAbsence
+            IntelEngine_Speech.RememberBetween(npc1, npc2, kept1, kept2, false)
+        EndIf
     ElseIf storyType == "npc_gossip" && gossipContent != ""
         If Core.InjectGossip(npc1, npc2, gossipContent)
             SpreadGossipOffScreen(npc1, npc2, gossipContent)
@@ -2692,6 +2714,10 @@ EndFunction
 ; =============================================================================
 
 String _dispatchRefusal = ""
+; H43 (Absence.h): the two of a scene the scene-maker marked as being about the player's absence, until that scene
+; has happened (NoteAbsenceScene, CompleteNPCSocialOutcome).
+Actor _absenceA = None
+Actor _absenceB = None
 
 String Function LastDispatchRefusal()
     {Why the last DispatchToTarget did not go out: "agent" (a driver or ferryman, or held by a scene or a quest),
@@ -7537,7 +7563,14 @@ Function SendSeeker(Actor npc, String narration)
     EndIf
     ; Such a one asks first, with no dice. Having asked once in a town of the hold with nobody coming of it, they come
     ; the next time as anybody does: kept with them here.
-    Bool askedBefore = StorageUtil.GetFloatValue(npc, "Intel_AskedAfterPlayer", -1.0) >= 0.0
+    Float askedAt = StorageUtil.GetFloatValue(npc, "Intel_AskedAfterPlayer", -1.0)
+    Bool askedBefore = askedAt >= 0.0
+    ; H43 (Absence.h): somebody with a tie who has not seen the player for a week and more asks first too (the DLL's
+    ; SearchPlan), once in an absence: an asking from before the two last met is not this absence's.
+    Float apartDays = IntelEngine_Speech.AbsenceDays(npc)
+    If askedBefore && apartDays >= 0.0 && Utility.GetCurrentGameTime() - askedAt > apartDays
+        askedBefore = false
+    EndIf
     Int searchWay = IntelEngine_Speech.SearchPlan(npc, askedBefore)
     If searchWay == 2
         ; Both remember it and the town talks of it. (SkyrimNet's record of what the one asked knows of the player

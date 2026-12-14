@@ -120,6 +120,16 @@ Function ArcKnockedInVain(Int aiArc) Global Native
 ; H42: the game is paused by a menu of its own (the map, the inventory, the game's menu): the window bar's clock
 ; stands meanwhile, as the people's clock does (PlayClock.h).
 Bool Function GamePaused() Global Native
+; H43 (Absence.h): people close to the player, apart from them for days. The scene-maker wrote a scene of these two and
+; marked it as being about the absence (the answer's own field): true when they were the two seated for it (what each
+; made of it is then their memory, written by the DLL), false when it is a scene like any other.
+Bool Function AbsenceSpoke(Actor akOne, Actor akOther, String asFactOne, String asFactOther) Global Native
+; Game days this person and the player have been apart (below 0: no record says).
+Float Function AbsenceDays(Actor akWho) Global Native
+; Test hook: what is on record of this person and the player and whose turns were had goes to IntelEngine.log
+; ("Absence: test:"); with somebody given, theirs is the next turn (they still need a tie on record and somebody of
+; their place who shares the absence).
+String Function AbsenceDebug(Actor akWho) Global Native
 ; The player came to somebody who waits with a story's request and spoke, and they answered from their own prompt,
 ; which holds the request. ArcReadAsked has the talk read for whether that answer was the request itself;
 ; ArcAskedSpoken says what came of it: -1 while it is read, 0 it was not (the story's opening is asked for, as on any
