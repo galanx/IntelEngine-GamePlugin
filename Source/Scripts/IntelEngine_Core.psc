@@ -2649,12 +2649,26 @@ Function MarkAwayOnErrand(Actor npc)
     If !_softFormsResolved
         ResolveSoftForms()
     EndIf
-    Bool follower = npc.IsPlayerTeammate()
-    If !follower && _currentFollowerFaction
-        follower = npc.GetFactionRank(_currentFollowerFaction) >= 0
+    ; (No variable here is called like the alias asked for below: the compiler keeps one spelling of a word for the
+    ; whole script, and a variable's would become the alias name's.)
+    Bool ofTheParty = npc.IsPlayerTeammate()
+    If !ofTheParty && _currentFollowerFaction
+        ofTheParty = npc.GetFactionRank(_currentFollowerFaction) >= 0
     EndIf
-    If !follower || npc.GetActorValue("WaitingForPlayer") != 0.0
+    If !ofTheParty || npc.GetActorValue("WaitingForPlayer") != 0.0
         Return
+    EndIf
+    ; The game's own follower: a wait order of earlier days leaves a timer on their alias (DialogueFollowerScript
+    ; FollowerWait: every 72 game hours) that "follow me" does not stop. It stops itself when it next fires and finds
+    ; them following; finding the value at 1 it sends them away as tired of waiting (FollowerAliasScript). They are
+    ; following now (the value is 0), so a timer still running is that leftover: it is stopped here, before our mark
+    ; could meet it. A wait order given later starts its own.
+    Quest gameFollowers = Game.GetFormFromFile(0x000750BA, "Skyrim.esm") as Quest   ; DialogueFollower
+    If gameFollowers
+        ReferenceAlias theirs = gameFollowers.GetAliasByName("Follower") as ReferenceAlias
+        If theirs && theirs.GetActorReference() == npc
+            theirs.UnregisterForUpdateGameTime()
+        EndIf
     EndIf
     npc.SetActorValue("WaitingForPlayer", 1.0)
     StorageUtil.SetIntValue(npc, "Intel_ErrandWait", 1)
