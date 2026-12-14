@@ -2115,6 +2115,7 @@ Bool Function DispatchArcOffer(Actor asker, Int arcId)
     {4.0 story arcs (IntelEngine_Arcs.DebugArc, the director): the asker of an arc the engine planned comes to the
     player as a story visitor does (seek_player), and the arc keeper makes the offer once their say is over. False
     when they cannot come now; the plan is then dropped.}
+    _dispatchRefusal = ""    ; (asked by the caller after a false: never an earlier visitor's answer at the door)
     If asker == None || arcId <= 0
         Return false
     EndIf
@@ -2207,7 +2208,7 @@ Event OnInvitedVisit(String eventName, String strArg, Float numArg, Form sender)
     StorageUtil.SetIntValue(who, "Intel_InvitedVisit", 1)
     If !DispatchToTarget(who, player, narration, "story")
         StorageUtil.UnsetIntValue(who, "Intel_InvitedVisit")
-        If _dispatchRefusal == "door"
+        If _dispatchRefusal == "door" || _dispatchRefusal == "nobody"
             ; They came and were sent away, or nobody came to the door: the invitation was taken up all the same
             ; (else the same person knocked again every ten minutes).
             IntelEngine.LivingWorldMomentDispatched(who, "invited_visit")
@@ -2694,7 +2695,8 @@ String _dispatchRefusal = ""
 
 String Function LastDispatchRefusal()
     {Why the last DispatchToTarget did not go out: "agent" (a driver or ferryman, or held by a scene or a quest),
-    "slots" (no free task slot), "door" (not let in at the player's door: the player's own answer); "" when it went.}
+    "slots" (no free task slot), "door" (sent away at the player's door: the player's own answer), "nobody" (they
+    knocked and nobody came to the door); "" when it went.}
     Return _dispatchRefusal
 EndFunction
 
@@ -2746,7 +2748,13 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
                 ; Fall through to normal dispatch below
             Else ; "Send them away" or "TIMED_OUT" (nobody came to the door)
                 TurnedFromTheDoor(npc, player, knockResult == "Send them away")
-                _dispatchRefusal = "door"
+                ; H41: sent away is the player's answer; nobody coming to the door is nobody's (a story then keeps:
+                ; Arcs.OnArcOffer).
+                If knockResult == "Send them away"
+                    _dispatchRefusal = "door"
+                Else
+                    _dispatchRefusal = "nobody"
+                EndIf
                 ActiveStoryType = ""
                 ; They stand at the door with no task behind them. One with a routine walks back on their own;
                 ; one without (sandbox-only AI) stayed on the doorstep for good: those are sent home.

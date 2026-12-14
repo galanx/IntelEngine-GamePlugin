@@ -529,8 +529,25 @@ Event OnArcOffer(String eventName, String strArg, Float numArg, Form sender)
         Return
     EndIf
     IntelEngine_Core c = Core()
-    If !Enabled() || c.StoryEngine == None || !c.StoryEngine.DispatchArcOffer(asker, id)
-        If IntelEngine.ArcField(id, "camefar") == 1
+    Bool went = false
+    String atTheDoor = ""
+    If Enabled() && c.StoryEngine != None
+        went = c.StoryEngine.DispatchArcOffer(asker, id)
+        If !went
+            atTheDoor = c.StoryEngine.LastDispatchRefusal()   ; (of this very try: DispatchArcOffer empties it first)
+        EndIf
+    EndIf
+    If !went
+        ; H41: at the player's own door. Nobody came to open: they found nobody home, the story keeps and they call
+        ; once more (ArcKnockedInVain says when, and puts it off to the next meeting after a second knock). Sent away:
+        ; the player's answer, and nobody knocks again within the hour for having come far.
+        If atTheDoor == "nobody"
+            IntelEngine_Speech.ArcKnockedInVain(id)
+            Return
+        EndIf
+        ; (Who owes a second call after a knock in vain and cannot set out just now tries again within the hour, as
+        ; one who came far does: the story they were kept is not lost to another visitor being on the way.)
+        If (IntelEngine.ArcField(id, "camefar") == 1 || IntelEngine.ArcField(id, "knocked") == 1) && atTheDoor != "door"
             ; Someone who came all the way from another hold does not turn back because the moment was wrong (another
             ; visitor on the way): they wait an hour and try again, while their story stands.
             IntelEngine.ArcOfferLater(id)
