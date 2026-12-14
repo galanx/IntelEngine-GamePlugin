@@ -2991,8 +2991,24 @@ Float Function SetDownOnTheirWay(Actor npc)
     came from (the user, 2026-12-14: "otherwise they can creep up behind the player"). Returns how far from the
     player that is, or -1 when their side is not known (or the player is in a room): the caller keeps its own way.}
     Float[] at = IntelEngine_Speech.ComesFrom(npc)
-    If at.Length < 4
-        Return -1.0
+    If at.Length >= 4 && at[3] == 3.0
+        ; Far out on the ground: its height is looked at by the game's own thread in its next frame. Nothing waits
+        ; for that inside a frame (H40): this script steps aside for a moment and asks again.
+        Utility.Wait(0.1)
+        If FindSlotByAgent(npc) < 0 && !WaitsWithoutSlot(npc)
+            Return 0.0      ; called off meanwhile: nobody is moved
+        EndIf
+        at = IntelEngine_Speech.ComesFrom(npc)
+        If at.Length >= 4 && at[3] == 3.0
+            Utility.Wait(0.3)
+            If FindSlotByAgent(npc) < 0 && !WaitsWithoutSlot(npc)
+                Return 0.0
+            EndIf
+            at = IntelEngine_Speech.ComesFrom(npc)
+        EndIf
+    EndIf
+    If at.Length < 4 || at[3] == 3.0
+        Return -1.0         ; not known, or the ground was not read (a menu, a load): the caller's own way
     EndIf
     npc.MoveTo(Game.GetPlayer(), at[0], at[1], at[2], false)
     Float off = Math.Sqrt(at[0] * at[0] + at[1] * at[1])
