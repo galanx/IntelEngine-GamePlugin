@@ -351,6 +351,10 @@ label	{1} arrived too late for the meeting at {2}	{1}: {2}에서의 만남에 �
 label	{1} could not come to the meeting at {2}. It is off.	{1}: {2}에서의 만남에 올 수 없었습니다. 약속은 취소되었습니다.
 label	{1} got tired of waiting for you at {2}	{1}: {2}에서 당신을 기다리다 지쳤습니다
 label	{1} headed off after the meeting	{1}: 만남을 마치고 떠났습니다
+label	Taking leave	작별
+label	{1} is about to head back.	{1}: 이제 돌아가려 합니다.
+label	Stay a while longer	조금만 더 있어 줘
+label	Go well	잘 가
 label	{1} headed off to {2}	{1}: {2}(으)로 떠났습니다
 label	{1} left {2}	{1}: {2}을(를) 떠났습니다
 label	{1} met you at {2}	{1}와(과) {2}에서 만났습니다

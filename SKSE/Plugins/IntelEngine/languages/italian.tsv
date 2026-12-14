@@ -354,6 +354,10 @@ label	{1} arrived too late for the meeting at {2}	{1} arriva troppo tardi all'in
 label	{1} could not come to the meeting at {2}. It is off.	{1} non può venire all'incontro a {2}. È annullato.
 label	{1} got tired of waiting for you at {2}	{1} non ha più voglia di aspettarti a {2}
 label	{1} headed off after the meeting	{1} se ne va dopo l'incontro
+label	Taking leave	Il commiato
+label	{1} is about to head back.	{1} sta per tornare indietro.
+label	Stay a while longer	Resta ancora un po'
+label	Go well	Buon viaggio
 label	{1} headed off to {2}	{1} si mette in cammino verso {2}
 label	{1} left {2}	{1} ha lasciato {2}
 label	{1} met you at {2}	{1} ti raggiunge a {2}

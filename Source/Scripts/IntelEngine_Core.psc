@@ -993,6 +993,8 @@ Function ReleaseAgent(Actor agent, Int slot)
     StorageUtil.UnsetFloatValue(agent, "Intel_LingerLastDist")
     StorageUtil.UnsetIntValue(agent, "Intel_SocSceneHold")
     StorageUtil.UnsetFloatValue(agent, "Intel_MeetingLingerCap")
+    StorageUtil.UnsetIntValue(agent, "Intel_LingerLeave")
+    StorageUtil.UnsetFloatValue(agent, "Intel_LingerLeaveAt")
     StorageUtil.UnsetFloatValue(agent, "Intel_ApproachStartX")
     StorageUtil.UnsetFloatValue(agent, "Intel_ApproachStartY")
     StorageUtil.UnsetIntValue(agent, "Intel_ApproachTick")
@@ -2862,6 +2864,16 @@ Bool Function HandleOffScreenTravel(Int slot, Actor npc, ObjectReference dest)
             npc.EvaluatePackage()
             Return false
         EndIf
+        If dest == (Game.GetPlayer() as ObjectReference)
+            ; No way in was found for somebody whose goal is the player: never onto the spot the player stands on.
+            ; A few steps behind what the player is looking at, and they walk the rest (TeleportBehindPlayer).
+            TeleportBehindPlayer(npc, 300.0)
+            InitOffScreenTracking(slot, npc, dest)
+            If npc.Is3DLoaded()
+                npc.EvaluatePackage()
+            EndIf
+            Return false
+        EndIf
         npc.MoveTo(dest)
         Utility.Wait(0.3)
         ; Only someone who is loaded is evaluated. An NPC out of sight who is evaluated goes to their own
@@ -3260,7 +3272,8 @@ Function ClearLinkedRefs(Actor akActor)
 EndFunction
 
 Function TeleportBehindPlayer(Actor npc, Float distance = 2000.0)
-    {Teleport an NPC behind the player's camera so they don't pop into view.
+    {Teleport an NPC behind the player's camera so they don't pop into view (IntelEngine.GetOffsetBehind goes by
+    where the camera is, not by where the body faces: Approach::BehindTheView).
     Used by stuck recovery fallbacks in Travel and NPCTasks.
     Distance can be reduced on retry if the NPC lands behind a wall.}
     Actor player = Game.GetPlayer()
@@ -3543,6 +3556,34 @@ Function SendPersistentMemory(Actor akOriginator, Actor akTarget, String msgText
     ; Writes to both in-memory cache (NPC dialogue prompts) and event DB
     ; (queryable by GetRecentEventsForActor, visible to Story DM).
     SkyrimNetApi.RegisterPersistentEvent(msgText, akOriginator, akTarget)
+    ; SkyrimNet keeps an event only when its originator is near the player (within twice its interaction distance;
+    ; its log says "beyond 2* the interaction distance. Skipping event." and it still reports success). What
+    ; happened between two people out of the player's sight was remembered by neither of them: a message carried
+    ; to somebody while the player was in another town (the user, 2026-12-14: "Amira didn't deliver the message to
+    ; Jinx"). Out of the player's sight it goes into the memories of the two it happened between.
+    If OutOfThePlayersHearing(akOriginator)
+        IntelEngine_Speech.RememberApart(akOriginator, msgText)
+        If akTarget != None && akTarget != akOriginator && akTarget != Game.GetPlayer()
+            IntelEngine_Speech.RememberApart(akTarget, msgText)
+        EndIf
+    EndIf
+EndFunction
+
+Bool Function OutOfThePlayersHearing(Actor who)
+    {Farther from the player than SkyrimNet keeps an event for: not loaded, in another space, or more than 3200
+    units off (twice the interaction distance SkyrimNet comes with, 1600).}
+    Actor player = Game.GetPlayer()
+    If who == None || who == player
+        Return false
+    EndIf
+    If !who.Is3DLoaded() || !player.Is3DLoaded()
+        Return true
+    EndIf
+    Float away = who.GetDistance(player)
+    If away <= 0.0
+        Return who.GetParentCell() != player.GetParentCell()
+    EndIf
+    Return away > 3200.0
 EndFunction
 
 Function SendTransientEvent(Actor akOriginator, Actor akTarget, String msgText)

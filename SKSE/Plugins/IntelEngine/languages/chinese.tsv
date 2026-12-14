@@ -353,6 +353,10 @@ label	{1} arrived too late for the meeting at {2}	{1}趕到{2}時，會面早已
 label	{1} could not come to the meeting at {2}. It is off.	{1}無法前來{2}會面。會面取消。
 label	{1} got tired of waiting for you at {2}	{1}在{2}等你等得不耐煩了
 label	{1} headed off after the meeting	{1}在會面後離開了
+label	Taking leave	告辭
+label	{1} is about to head back.	{1}準備回去了。
+label	Stay a while longer	再留一會兒
+label	Go well	一路順風
 label	{1} headed off to {2}	{1}動身前往{2}
 label	{1} left {2}	{1}離開了{2}
 label	{1} met you at {2}	{1}在{2}與你會合

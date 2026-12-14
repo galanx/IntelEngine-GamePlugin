@@ -1165,29 +1165,121 @@ Function ComeThroughDoor(Actor npc)
     StorageUtil.SetIntValue(npc, "Intel_ApproachTick", 0)
 EndFunction
 
+; How long a question "may I go?" can be up at the most: what they say first, the window's minute, and some room.
+Float Property LEAVE_ASKED_SECONDS = 150.0 AutoReadOnly
+
+Bool Function TalkGoesOn(Actor npc)
+    {Are the player and this visitor still talking? In dialogue with the player or speaking this moment (as
+    before), or, with the player still by them, lines between the two in the last minutes (IntelEngine_Speech.
+    TalkAlive, real seconds). Only the first was asked, at a look every few seconds: between two lines of a talk
+    with a language model (the player writes, the answer is made) nobody is "speaking", and the visit ran out.}
+    If Core.IsTalkingWithPlayer(npc)
+        Return true
+    EndIf
+    Actor player = Game.GetPlayer()
+    If npc == None || !npc.Is3DLoaded() || !player.Is3DLoaded()
+        Return false
+    EndIf
+    If !InSameRoomAsPlayer(npc) && npc.GetDistance(player) > Core.LINGER_RELEASE_DISTANCE
+        Return false
+    EndIf
+    Return IntelEngine_Speech.TalkAlive(npc)
+EndFunction
+
 Bool Function LingerTimeIsUp(Actor npc, Float currentTime)
     {The linger's own clock. It ends the visit after a wait or sleep, and when the player stays around
     without another word. It never ends it in the middle of a conversation: the NPC used to walk off one
-    game hour after the meeting began (three minutes at the default timescale), whatever was being said.}
+    game hour after the meeting began (three minutes at the default timescale), whatever was being said, and
+    later still at the longest a visit lasts, in the middle of a sentence (the user, 2026-12-14: "The meeting
+    should never end while still talking to one another"). A talk that goes on keeps them whatever any clock says.
+    When the time is up the caller asks MayTakeLeave before anybody walks off.}
     Float lingerDeadline = StorageUtil.GetFloatValue(npc, "Intel_MeetingLingerDeadline", 999999.0)
-    ; The longest a visit lasts, whatever is being said (set on the first look, so every kind of linger has it).
+    ; The longest a visit lasts without the player's word (set on the first look, so every kind of linger has it).
     Float lingerCap = StorageUtil.GetFloatValue(npc, "Intel_MeetingLingerCap", 0.0)
     If lingerCap <= 0.0
         lingerCap = currentTime + Core.LINGER_VISIT_MAX_HOURS / 24.0
         StorageUtil.SetFloatValue(npc, "Intel_MeetingLingerCap", lingerCap)
-    ElseIf currentTime > lingerCap
-        Return true
     EndIf
     ; Only a conversation the player is part of keeps them (Core.IsTalkingWithPlayer says why).
-    If Core.IsTalkingWithPlayer(npc)
+    If TalkGoesOn(npc)
         Float stayUntil = currentTime + LINGER_AFTER_TALK_HOURS / 24.0
         If lingerDeadline < stayUntil
             StorageUtil.SetFloatValue(npc, "Intel_MeetingLingerDeadline", stayUntil)
         EndIf
         Return false
     EndIf
-    Return currentTime > lingerDeadline
+    Return currentTime > lingerCap || currentTime > lingerDeadline
 EndFunction
+
+Bool Function MayTakeLeave(Actor npc)
+    {Their time with the player is up and the player has not walked away. Nobody leaves somebody who stands with
+    them without a word: they say that they are about to go, and the player may ask them to stay, which sets their
+    clocks anew (the user, 2026-12-14: "a popup should appear telling the player that the other party wishes to end
+    the meeting and head back and the player either allows it or chooses for them to stay, making their cooldown
+    reset"). True when they may go now: the player let them, gave no answer, or is not there to be asked. Asked in
+    a thread of its own (OnLingerLeave): this is the look that minds everybody who waits, and a window stays up for
+    a minute. Intel_LingerLeave: 1 the question is up, 2 they may go.}
+    Int asked = StorageUtil.GetIntValue(npc, "Intel_LingerLeave")
+    If asked == 2
+        Return true
+    EndIf
+    If asked == 1
+        ; The question is up. One that has been up longer than its window can be (a load took the thread that asks,
+        ; or the game's clock of real seconds started over) is no answer: they go, as when nobody answers.
+        Float askedAt = StorageUtil.GetFloatValue(npc, "Intel_LingerLeaveAt")
+        Float nowReal = Utility.GetCurrentRealTime()
+        Return askedAt <= 0.0 || nowReal < askedAt || nowReal - askedAt > LEAVE_ASKED_SECONDS
+    EndIf
+    Actor player = Game.GetPlayer()
+    If !npc.Is3DLoaded() || !player.Is3DLoaded() || player.IsInCombat() || npc.IsInCombat()
+        Return true
+    EndIf
+    If !InSameRoomAsPlayer(npc) && npc.GetDistance(player) > Core.LINGER_RELEASE_DISTANCE
+        Return true
+    EndIf
+    If StorageUtil.GetIntValue(npc, "Intel_StayAtDest") == 1 && StorageUtil.GetIntValue(npc, "Intel_WaitForPlayer") != 1
+        Return true        ; here on their own business, not with the player: nothing to ask
+    EndIf
+    StorageUtil.SetIntValue(npc, "Intel_LingerLeave", 1)
+    StorageUtil.SetFloatValue(npc, "Intel_LingerLeaveAt", Utility.GetCurrentRealTime())
+    RegisterForModEvent("IntelEngine_LingerLeave", "OnLingerLeave")
+    Int handle = ModEvent.Create("IntelEngine_LingerLeave")
+    If handle == 0
+        StorageUtil.UnsetIntValue(npc, "Intel_LingerLeave")
+        StorageUtil.UnsetFloatValue(npc, "Intel_LingerLeaveAt")
+        Return true
+    EndIf
+    ModEvent.PushForm(handle, npc)
+    ModEvent.Send(handle)
+    Return false
+EndFunction
+
+Event OnLingerLeave(Form akWho)
+    {They say it in their own words; then the player answers, by the window or by saying it to them.}
+    Actor npc = akWho as Actor
+    If npc == None || StorageUtil.GetIntValue(npc, "Intel_LingerLeave") != 1
+        Return
+    EndIf
+    Actor player = Game.GetPlayer()
+    String npcName = npc.GetDisplayName()
+    String playerName = player.GetDisplayName()
+    Core.SendTaskNarration(npc, npcName + " has stayed a while with " + playerName + " and is about to head back to their own business, and says so to " + playerName + ".", player)
+    Utility.Wait(1.5)
+    String answer = Core.ShowChoice(npcName, "Taking leave", npcName + " is about to head back.", "Stay a while longer", "Go well", "", 0.0, npc)
+    If StorageUtil.GetIntValue(npc, "Intel_LingerLeave") != 1
+        Return        ; the visit ended another way meanwhile (the player walked off, a new task)
+    EndIf
+    If answer == "Stay a while longer"
+        Float now = Utility.GetCurrentGameTime()
+        StorageUtil.SetFloatValue(npc, "Intel_MeetingLingerDeadline", now + 1.0 / 24.0)
+        StorageUtil.SetFloatValue(npc, "Intel_MeetingLingerCap", now + Core.LINGER_VISIT_MAX_HOURS / 24.0)
+        StorageUtil.UnsetIntValue(npc, "Intel_LingerLeave")
+        StorageUtil.UnsetFloatValue(npc, "Intel_LingerLeaveAt")
+        Core.SendTaskNarration(npc, playerName + " asked " + npcName + " to stay a while longer, and " + npcName + " stays.", player)
+    Else
+        StorageUtil.SetIntValue(npc, "Intel_LingerLeave", 2)
+    EndIf
+EndEvent
 
 Function CheckWaiting(Int slot, Actor npc)
     ; slot -1: one who waits at their meeting without a slot (B3), looked after by CheckParkedWaiters with this same code.
@@ -1198,7 +1290,7 @@ Function CheckWaiting(Int slot, Actor npc)
     If StorageUtil.GetIntValue(npc, "Intel_MeetingLingering") == 1
         If ProcessLingerProximity(slot, npc)
             CompleteMeeting(slot, npc)
-        ElseIf LingerTimeIsUp(npc, currentTime)
+        ElseIf LingerTimeIsUp(npc, currentTime) && MayTakeLeave(npc)
             CompleteMeeting(slot, npc, false)
         EndIf
         Return
@@ -1206,7 +1298,7 @@ Function CheckWaiting(Int slot, Actor npc)
 
     ; Phase: Travel linger (GoToLocation — NPC arrived, player nearby, sandboxing near player)
     If StorageUtil.GetIntValue(npc, "Intel_TravelLingering") == 1
-        If ProcessLingerProximity(slot, npc) || LingerTimeIsUp(npc, currentTime)
+        If ProcessLingerProximity(slot, npc) || (LingerTimeIsUp(npc, currentTime) && MayTakeLeave(npc))
             CompleteTravelLinger(slot, npc)
         EndIf
         Return
@@ -2056,11 +2148,16 @@ Function CompleteMeeting(Int slot, Actor npc, Bool playerLeft = true)
     If playerLeft
         Core.DebugMsg(npcName + " meeting complete (player left)")
         Core.SendTaskNarration(npc, playerName + " walked away.", Game.GetPlayer())
+    ElseIf StorageUtil.GetIntValue(npc, "Intel_LingerLeave") == 2
+        ; They said themselves that they were about to go, and the player let them (MayTakeLeave): no second word.
+        Core.DebugMsg(npcName + " meeting complete (took their leave)")
     Else
         ; "walked away" was sent here too, with the player standing next to them.
         Core.DebugMsg(npcName + " meeting complete (visit over)")
         Core.SendTaskNarration(npc, npcName + " had stayed a while after meeting " + playerName + " and went back to their own business.", Game.GetPlayer())
     EndIf
+    StorageUtil.UnsetIntValue(npc, "Intel_LingerLeave")
+    StorageUtil.UnsetFloatValue(npc, "Intel_LingerLeaveAt")
     Core.NotifyPlayer(npcName + " headed off after the meeting")
 
     ; Mark as complete
@@ -2145,6 +2242,8 @@ Function CompleteTravelLinger(Int slot, Actor npc)
     {Player walked away — travel linger complete, release the NPC.}
     String npcName = npc.GetDisplayName()
     Core.DebugMsg(npcName + " travel linger complete (player left)")
+    StorageUtil.UnsetIntValue(npc, "Intel_LingerLeave")
+    StorageUtil.UnsetFloatValue(npc, "Intel_LingerLeaveAt")
     StorageUtil.SetStringValue(npc, "Intel_Result", "arrived")
     Core.ClearSlotRestoreFollower(slot, npc)
     ; See CompleteMeeting: one with no routine of their own is walked home instead of staying for good.

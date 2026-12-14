@@ -119,6 +119,19 @@ Function ArcOfferUnanswered(Int aiArc) Global Native
 ; ArcAskedSpoken says what came of it: -1 while it is read, 0 it was not (the story's opening is asked for, as on any
 ; visit), 1 it was (nothing is asked of them a second time).
 Function ArcReadAsked(Int aiArc) Global Native
+; H35: what happened out of the player's sight, written into this one's memory (never the player's own). SkyrimNet
+; drops an event whose originator is far from the player; a memory it keeps (Core.SendPersistentMemory).
+Function RememberApart(Actor akWho, String asText) Global Native
+
+; H35: how far (in the plane) the one on an errand has come since this was last asked for their slot; -1 when it was
+; not asked before. The point asked from is then here. (StuckDetector::ProgressSinceAsked; memory only.)
+Float Function ErrandProgress(Int aiSlot, Actor akAgent) Global Native
+
+; H35: the player and this one are still talking: they spoke to the player in the last two minutes, or the player
+; has and they answered within the last five, or a line of theirs is on its way (real seconds; a chat with somebody
+; else does not count). What keeps a meeting or a visit from ending in the middle of a talk (Travel.TalkGoesOn).
+Bool Function TalkAlive(Actor akWho) Global Native
+
 ; H34: a name that has stood for nobody in the game. True when a story this one has a part in speaks of it: somebody
 ; the story only talks about. The story's people who speak of that name know from then on that nobody can be led there.
 Bool Function ArcOutOfReach(Actor akWho, String asName) Global Native

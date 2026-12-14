@@ -47,6 +47,9 @@ Float Property MIN_TASK_HOURS = 1.0 AutoReadOnly
 {Minimum deadline in game hours (even for nearby targets)}
 
 Float Property MAX_TASK_HOURS = 6.0 AutoReadOnly
+; H35: how far somebody on an errand must have come since their time limit was last looked at to be "getting
+; there" (about twenty paces; somebody caught on a thing shuffles within a few).
+Float Property ERRAND_PROGRESS_UNITS = 1500.0 AutoReadOnly
 {Maximum deadline in game hours (even for cross-map targets)}
 
 ; STATE_AT_TARGET moved to Core.STATE_AT_TARGET (=8)
@@ -652,7 +655,9 @@ Bool Function FetchNPC(Actor akAgent, String targetName, String failReason = "no
     ; name, a dead or busy target or the cooldown cancelled the running task, announced "left to fetch ..."
     ; and then did nothing.
     ; Register event AFTER confirmation (not in YAML — prevents event on deny silent)
-    SkyrimNetApi.RegisterEvent("intel_task_event", akAgent.GetDisplayName() + " left to fetch " + targetName + " (task in progress)", akAgent, None)
+    ; (H35: it said "left to fetch X" while they still stood beside the player. With "some time passes" after it,
+    ; asked to speak a minute later, they reported having found X: replayed, 5 answers of 8. See ROADMAP H35.)
+    SkyrimNetApi.RegisterEvent("intel_task_event", akAgent.GetDisplayName() + " is setting off to fetch " + targetName + " and has not reached " + targetName + " yet (task in progress)", akAgent, None)
 
     ; Override existing task if any
     Core.OverrideExistingTask(akAgent)
@@ -877,7 +882,7 @@ Bool Function DeliverMessage(Actor akAgent, String targetName, String msgContent
 
     ; Allocate
     Core.AllocateSlot(slot, akAgent, "deliver_message", targetNPC.GetDisplayName(), speed, taskOrigin)
-    SkyrimNetApi.RegisterEvent("intel_task_event", akAgent.GetDisplayName() + " left to deliver a message to " + targetName + " (task in progress)", akAgent, None)
+    SkyrimNetApi.RegisterEvent("intel_task_event", akAgent.GetDisplayName() + " is setting off to deliver a message to " + targetName + " and has not reached " + targetName + " yet (task in progress)", akAgent, None)
 
     ; Store message data
     StorageUtil.SetFormValue(akAgent, "Intel_TargetNPC", targetNPC)
@@ -1633,9 +1638,13 @@ Function HandleTaskTimeout(Int slot, Actor agent, String taskType, Int taskState
                 Return
             EndIf
         EndIf
+        ; H35: on the way out and getting somewhere, in the player's sight: not called off. (StillOnTheWay.)
+        If StillOnTheWay(slot, agent, taskType, taskState)
+            Return
+        EndIf
         Core.DebugMsg(agent.GetDisplayName() + " timed out while visible - narrating cancel")
         Actor player = Game.GetPlayer()
-        Core.SendTaskNarration(agent, agent.GetDisplayName() + " " + IntelEngine.BuildStuckNarration(taskType), player)
+        Core.SendTaskNarration(agent, agent.GetDisplayName() + " " + TimeUpWords(taskType, taskState, Core.SlotTargetNames[slot]), player)
         Core.RemoveIntelPackages(agent)
         Core.ClearSlot(slot, true)
         ; Wherever the errand had taken them: one with no routine of their own is walked home.
@@ -3506,6 +3515,53 @@ Function SetDistanceBasedDeadline(Int slot, Actor agent, ObjectReference target,
     All math (distance, pathfinding multiplier, safety margin, clamping) is in C++.}
     Float deadline = IntelEngine.CalculateDeadlineFromDistance(agent, target, isRoundTrip, MIN_TASK_HOURS, MAX_TASK_HOURS)
     Core.SetSlotDeadline(slot, deadline)
+    IntelEngine_Speech.ErrandProgress(slot, agent)   ; (H35: where they set off from, for StillOnTheWay)
+EndFunction
+
+Bool Function StillOnTheWay(Int slot, Actor agent, String taskType, Int taskState)
+    {The time limit of an errand ran out while the player is looking on, the one sent still on the way out. The limit
+    is there for somebody who is getting nowhere. One sent to a person indoors gets the shortest there is (one game
+    hour: the distance to somebody in a building cannot be measured), and it ran out on somebody who had walked from
+    a homestead to the gates of the town with the player beside her, talking: "tried to carry out the task but
+    couldn't get going and gave up" (the user, 2026-12-14: "why couldn't Nimriel fetch Severio"; set at 5:50, called
+    off at 7:00, see ROADMAP H35). So in the player's sight: whoever has come ERRAND_PROGRESS_UNITS since the limit was
+    last looked at, or is kept talking, gets another MIN_TASK_HOURS, up to MAX_TASK_HOURS in all. Whoever has not is
+    called off as before. Out of sight nothing changes (they are set down at the place, unseen).}
+    If taskState != 1 || (taskType != "fetch_npc" && taskType != "deliver_message")
+        Return false
+    EndIf
+    Float now = Utility.GetCurrentGameTime()
+    Float started = StorageUtil.GetFloatValue(agent, "Intel_TaskStartTime")
+    If started <= 0.0 || started > now || (now - started) * 24.0 >= MAX_TASK_HOURS
+        Return false
+    EndIf
+    Float moved = IntelEngine_Speech.ErrandProgress(slot, agent)
+    If moved >= 0.0 && moved < ERRAND_PROGRESS_UNITS && !Core.IsHeldByTalk(agent)
+        Return false
+    EndIf
+    Float until = now + MIN_TASK_HOURS / 24.0
+    Float last = started + MAX_TASK_HOURS / 24.0
+    If until > last
+        until = last
+    EndIf
+    Core.SetSlotDeadline(slot, until)
+    Core.DebugMsg(agent.GetDisplayName() + " is past the time limit but still getting there in the player's sight (" + moved + " units since) -> more time")
+    Return true
+EndFunction
+
+String Function TimeUpWords(String taskType, Int taskState, String targetName)
+    {What is told when an errand's time ran out in the player's sight. It was the sentence of somebody who never got
+    going (BuildStuckNarration), said of one who had been walking for an hour. Only on the way out: later in a task
+    "has not got to X" would be as untrue, and the sentence stays what it was.}
+    If taskState != 1
+        Return IntelEngine.BuildStuckNarration(taskType)
+    EndIf
+    If taskType == "fetch_npc" && targetName != ""
+        Return "set out to fetch " + targetName + " but has not got to " + targetName + " in all this time, and gives the errand up."
+    ElseIf taskType == "deliver_message" && targetName != ""
+        Return "set out with a message for " + targetName + " but has not got to " + targetName + " in all this time, and gives the errand up."
+    EndIf
+    Return IntelEngine.BuildStuckNarration(taskType)
 EndFunction
 
 Function TellNobody(Actor akAgent, String targetName)

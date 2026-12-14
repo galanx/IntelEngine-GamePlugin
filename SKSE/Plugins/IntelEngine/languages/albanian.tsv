@@ -353,6 +353,10 @@ label	{1} arrived too late for the meeting at {2}	{1} arriti tepër vonë për t
 label	{1} could not come to the meeting at {2}. It is off.	{1} s'mujti me ardhë në takimin te {2}. Takimi u anulue.
 label	{1} got tired of waiting for you at {2}	{1} u lodh tue të pritë te {2}
 label	{1} headed off after the meeting	{1} u largue mbas takimit
+label	Taking leave	Lamtumira
+label	{1} is about to head back.	{1} asht gati me u kthye.
+label	Stay a while longer	Rri edhe pak
+label	Go well	Rrugë e mbarë
 label	{1} headed off to {2}	{1} u nis për në {2}
 label	{1} left {2}	{1} u largue prej {2}
 label	{1} met you at {2}	{1} u takue me ty te {2}

@@ -188,6 +188,7 @@
   window.addEventListener('resize', function () { fit(); stackIfLong(); });
 
   var leaveHandle = null;
+  var barHasKeys = false;   // the bar has the keys and the mouse just now (ieChoiceKeys says so)
   var endsAt = 0, wholeMs = 0, heldLeft = null;
   // The window's clock: `left` of `whole` milliseconds to go.
   function startTimer(left, whole) {
@@ -235,11 +236,15 @@
       // the keys, the player sees it. It used to slide away by itself, and when the script was late the keys were
       // still the bar's with nothing on screen (2026-12-12: "couldn't move ... until I pressed home, even if the
       // menu wasn't there"). Only when nobody takes it away does it go by itself, after eight seconds.
+      // A bar that does not have the keys (answered by holding a key while the game goes on, in talk, or timed
+      // out) has nothing to give back: it shows its answer for a moment and goes. Waiting for the script there
+      // kept the answered bar up for a second or two on a busy game (2026-12-14: "take longer to disappear after
+      // choosing an option, as if waiting for the action").
       // (The handle is kept, so that a bar shown meanwhile cancels it: it hid the next bar, which then timed out unseen.)
       leaveHandle = setTimeout(function () {
         panel.classList.add('leaving');
         leaveHandle = setTimeout(function () { leaveHandle = null; panel.classList.remove('visible'); panel.classList.remove('leaving'); }, 380);
-      }, 8000);
+      }, barHasKeys ? 8000 : 350);
     } else {
       panel.classList.remove('visible');
     }
@@ -297,6 +302,7 @@
     payload = named;
     stopTimer();
     if (leaveHandle !== null) { clearTimeout(leaveHandle); leaveHandle = null; }
+    barHasKeys = false;
     // A pick still held (shown, not yet sent) was the window before's: sent now, it would answer this one.
     heldKey = null;
     if (heldTimer !== null) { clearTimeout(heldTimer); heldTimer = null; }
@@ -390,6 +396,7 @@
     var text = String(arg), cut = text.indexOf('|'), who = cut < 0 ? text : text.slice(0, cut);
     if (cut >= 0) $('foot').textContent = text.slice(cut + 1);
     var has = who === 'auto' || who === 'key';
+    barHasKeys = has;
     if (holdMs > 0) {
       // The bar's own key gave it the keys and the mouse: numbers and a highlight, as a bar with the keys has them.
       // Given back: the arrows again, and no highlight.

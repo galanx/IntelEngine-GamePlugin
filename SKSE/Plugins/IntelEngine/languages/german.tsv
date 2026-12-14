@@ -353,6 +353,10 @@ label	{1} arrived too late for the meeting at {2}	{1} kam zu spät zum Treffen b
 label	{1} could not come to the meeting at {2}. It is off.	{1} konnte nicht zum Treffen bei {2} kommen. Es fällt aus.
 label	{1} got tired of waiting for you at {2}	{1} hatte das Warten auf Euch bei {2} satt
 label	{1} headed off after the meeting	{1} ist nach dem Treffen aufgebrochen
+label	Taking leave	Abschied
+label	{1} is about to head back.	{1} will sich auf den Rückweg machen.
+label	Stay a while longer	Bleib noch ein wenig
+label	Go well	Gute Reise
 label	{1} headed off to {2}	{1} ist nach {2} aufgebrochen
 label	{1} left {2}	{1} hat {2} verlassen
 label	{1} met you at {2}	{1} hat Euch bei {2} getroffen
