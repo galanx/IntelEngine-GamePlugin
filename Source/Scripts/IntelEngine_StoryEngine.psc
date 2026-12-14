@@ -1368,7 +1368,7 @@ Function NoteAbsenceScene(String response, String storyType, Actor npc1, Actor n
     {H43 (Absence.h): the scene-maker marked this scene as being about the player's absence (the answer's own field,
     "about":"absence"; never a word of what it wrote is looked at). Kept until the scene has happened
     (CompleteNPCSocialOutcome), which for two out of the player's sight is at once.}
-    If storyType == "npc_interaction" && npc1 != None && npc2 != None && ExtractJsonField(response, "about") == "absence"
+    If storyType == "npc_interaction" && npc1 != None && npc2 != None && IntelEngine.StoryResponseGetOptionalField(response, "about") == "absence"
         _absenceA = npc1
         _absenceB = npc2
     EndIf
