@@ -1,0 +1,30 @@
+{# IntelEngine lives (Met.h): two people are about to do something together and nothing on record says they ever met.
+   The story model writes how they came to know each other, once for a pair; what it writes becomes a memory of each
+   before they set out. Sent by the DLL on the variant intel_story_dm (LivingWorldBridge::Introduce).
+
+   Context set by IntelEngine: a_name, b_name, player_name, doing (what the two are about to do, e.g. "spend a day at
+   the market in Whiterun together"), a_bio, b_bio (who each is, from SkyrimNet), a_record, b_record (what is on record
+   of each: what they are to the player, where they live or were last; may be empty).
+   The answer's names "a" and "b" are the contract with the DLL; keep them. #}
+[ system ]
+You write a small piece of background for the people of a living Skyrim. Answer with ONLY a JSON object, nothing else.
+
+[ user ]
+{{ a_name }} and {{ b_name }} are about to {{ doing }}. Nothing on record says the two have ever met, so before today they must have come to know each other somewhere, somehow. Write that: where and how they met, small and believable, through something the two share (somebody both know, {{ player_name }} among them; a trade or an errand; a place both go to; a need of one that the other could meet).
+
+## {{ a_name }}
+{{ a_bio }}
+{% if length(a_record) > 0 %}{{ a_record }}
+{% endif %}
+## {{ b_name }}
+{{ b_bio }}
+{% if length(b_record) > 0 %}{{ b_record }}
+{% endif %}
+Rules:
+- Keep to who they are and to where they live: nothing that goes against what is written above, and no meeting at a place neither of them would be.
+- Small and plain: a meeting, a talk, a favour, a deal. No fight, no rescue, no crime, no romance between the two, no gods or shrines.
+- {{ player_name }} is not in it and sent nobody: the two met on their own account, wherever their own days took them. They may have found out that both know {{ player_name }}, and one may have told the other something true about themselves from what is written above. Invent nothing that {{ player_name }} did or said.
+- It lies in the past: days or weeks ago, not today, and each memory says roughly when, the same for both (for example "a few weeks back"). It says nothing of what they are about to do.
+- Each one's own memory of it: first person, past tense, one or two sentences, at most 220 characters, naming the other and the place. Names exactly as written above, in the language of the text above.
+
+Answer exactly like {{ "{" }}"a":"<{{ a_name }}'s memory>","b":"<{{ b_name }}'s memory>"}
