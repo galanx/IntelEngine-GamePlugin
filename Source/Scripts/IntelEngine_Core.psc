@@ -883,6 +883,7 @@ Function ReleaseAgent(Actor agent, Int slot)
         Return
     EndIf
     Bool wasFollower = StorageUtil.GetIntValue(agent, "Intel_WasFollower") as Bool
+    EndAwayOnErrand(agent)   ; (H39: no longer "told to wait" for the game)
     If slot >= 0
         ; Save to task history before clearing
         String histType = SlotTaskTypes[slot]
@@ -2616,6 +2617,10 @@ Function DismissFollowerForTask(Actor npc)
     IntelEngine.StopCasualFollow(npc)
     RemoveIntelPackages(npc, false)
 
+    ; H39: for the game they are told to wait until the errand is over (MarkAwayOnErrand). Before the flag goes:
+    ; the mark asks it.
+    MarkAwayOnErrand(npc)
+
     ; Also clear vanilla follower state so the engine doesn't re-apply follow AI
     If npc.IsPlayerTeammate()
         If !outingGuest
@@ -2623,6 +2628,48 @@ Function DismissFollowerForTask(Actor npc)
         EndIf
         npc.SetPlayerTeammate(false)
         DebugMsg("Dismissed follower: " + npc.GetDisplayName())
+    EndIf
+EndFunction
+
+Function MarkAwayOnErrand(Actor npc)
+    {H39. A follower sent on an errand is, for the game, told to wait until the errand is over: the game's own value
+    WaitingForPlayer is 1 for its length. Follower mods keep their own watch on a follower who has fallen behind and
+    set them down beside the player: The Iceheart Sisters every ten seconds, for whoever is in the follower faction,
+    more than 3500 units off and not told to wait (CSV_Anja_StayClose: MoveTo the player). Anja, sent to the gates,
+    went out of the inn's door and stood beside the player again eight seconds later, twice (the user, 2026-12-14:
+    "why did Anja when she wanted to travel to whiterun, keep teleporting behind the player again?"). Taking the
+    teammate flag off told such a watch nothing. "Told to wait" is the game's own word for a follower who is not
+    to be fetched, and every such watch asks it. Only for a follower of the player (the flag, or the game's follower
+    faction), and only where the value is 0: somebody the player told to wait is left as they are, now and after.
+    Taken back in ReleaseAgent, where every task ends. (The living world reads the value too; for somebody on a
+    task of ours it counts as 0 there: LivingWorldLives.cpp ReadPartyOrder.)}
+    If npc == None || StorageUtil.GetIntValue(npc, "Intel_ErrandWait") == 1
+        Return
+    EndIf
+    If !_softFormsResolved
+        ResolveSoftForms()
+    EndIf
+    Bool follower = npc.IsPlayerTeammate()
+    If !follower && _currentFollowerFaction
+        follower = npc.GetFactionRank(_currentFollowerFaction) >= 0
+    EndIf
+    If !follower || npc.GetActorValue("WaitingForPlayer") != 0.0
+        Return
+    EndIf
+    npc.SetActorValue("WaitingForPlayer", 1.0)
+    StorageUtil.SetIntValue(npc, "Intel_ErrandWait", 1)
+    DebugMsg(npc.GetDisplayName() + " is told to wait, for the game, while the errand lasts (no follower mod fetches them back)")
+EndFunction
+
+Function EndAwayOnErrand(Actor npc)
+    {H39: the errand is over: whoever MarkAwayOnErrand told to wait follows again. Somebody told to wait by the
+    player before the errand never got the mark and stays as they were.}
+    If npc == None || StorageUtil.GetIntValue(npc, "Intel_ErrandWait") != 1
+        Return
+    EndIf
+    StorageUtil.UnsetIntValue(npc, "Intel_ErrandWait")
+    If npc.GetActorValue("WaitingForPlayer") == 1.0
+        npc.SetActorValue("WaitingForPlayer", 0.0)
     EndIf
 EndFunction
 
