@@ -4476,6 +4476,9 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     Bool hadKeys = False    ; it has had the keys once: given back by the player, it does not take them again by itself
     Float heard = -1.0      ; real seconds: the player's line that was last given to the reader
     Bool reading = False
+    Bool heldForMenu = False   ; H42: its clock stands, the game is paused by a menu of the game's
+    Float heldSeconds = 0.0    ; ... for so long in all (ten minutes at the most: then it runs on, come what may)
+    Float polledAt = openedAt
     While _mlRequest == token && _mlResult == ""
         ; (Real time, whatever the game is doing meanwhile: the bar holds the player's keys, and nothing that stops
         ; the game's own clock may keep it from giving them back.)
@@ -4495,9 +4498,29 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
             EndIf
             askedForKeys = False
         EndIf
+        ; H42 (the user, 2026-12-14: "The time shouldn't count while the game is paused"): a menu of the game's that
+        ; the player opened over the bar (the map, the inventory, the game's own menu) pauses the game, and the
+        ; bar's clock ran on: a visitor's knock went unanswered while the player looked at the map. Its clock stands
+        ; meanwhile, as it does for the dashboard, and goes on with the time it had left. Never while the bar itself
+        ; has the keys: then the player is at the bar, and nothing may keep it from giving them back. And for ten
+        ; minutes in all, no longer: a pause that never ends must not hold a visitor at the door for ever.
+        Bool inMenu = !keysNow && !_mlAside && heldSeconds < 600.0 && IntelEngine_Speech.GamePaused()
+        If inMenu && heldForMenu
+            heldSeconds += now - polledAt
+        EndIf
+        polledAt = now
+        If inMenu != heldForMenu
+            heldForMenu = inMenu
+            If inMenu
+                Magelight.Call(_mlView, "ieChoiceHold", "1")
+            ElseIf !_mlAside
+                hardDeadline = now + afTimeoutSecs + 3.0
+                Magelight.Call(_mlView, "ieChoiceHold", "0")
+            EndIf
+        EndIf
         If keysNow
             hadKeys = True
-        ElseIf wantsKeys && !hadKeys && !_mlAside && now - askedAt >= 1.0
+        ElseIf wantsKeys && !hadKeys && !_mlAside && !heldForMenu && now - askedAt >= 1.0
             ; Every bar takes the keys (the user, 2026-12-12: "each popup menu should behave the same, not some
             ; requiring to press home and some not"). Refused at first (another window had them, a menu was just
             ; closing), it asks again until it has had them once.
@@ -4513,7 +4536,7 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
                 Magelight.ShowView(_mlView, True)
                 Magelight.Call(_mlView, "ieChoiceHold", "0")
             EndIf
-        ElseIf _mlResult == "" && (!Magelight.IsReady() || now > hardDeadline || now < openedAt)
+        ElseIf _mlResult == "" && (!Magelight.IsReady() || (!heldForMenu && now > hardDeadline) || now < openedAt)
             _mlResult = "t"   ; the host went away, the page died, or a load reset the clock
         ElseIf _mlResult == "" && akWith != None
             ; An answer in talk: one reading for each new line of the player's since the bar came up, once both the

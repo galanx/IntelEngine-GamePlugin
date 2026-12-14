@@ -117,6 +117,9 @@ Function ArcOfferUnanswered(Int aiArc) Global Native
 ; H41: a story's asker knocked at the player's door and nobody came: the story keeps; the first time they call once
 ; more the better part of a day later (by day), after that it waits for the two to meet (ArcBridge::KnockedInVain).
 Function ArcKnockedInVain(Int aiArc) Global Native
+; H42: the game is paused by a menu of its own (the map, the inventory, the game's menu): the window bar's clock
+; stands meanwhile, as the people's clock does (PlayClock.h).
+Bool Function GamePaused() Global Native
 ; The player came to somebody who waits with a story's request and spoke, and they answered from their own prompt,
 ; which holds the request. ArcReadAsked has the talk read for whether that answer was the request itself;
 ; ArcAskedSpoken says what came of it: -1 while it is read, 0 it was not (the story's opening is asked for, as on any
