@@ -123,6 +123,16 @@ Function ArcReadAsked(Int aiArc) Global Native
 ; drops an event whose originator is far from the player; a memory it keeps (Core.SendPersistentMemory).
 Function RememberApart(Actor akWho, String asText) Global Native
 
+; H36: the road is walked (Approach.h). RoadSecondsLeft: real seconds of road still ahead of somebody who set off for the
+; player at afSetOffGameTime: 0 once they have come as far as the player's surroundings, -1 when where they come from is
+; not known (no door leads from there to where the player is). ComesFrom: where such a walker comes into the player's
+; surroundings, as {x, y, z from the player, kind} for MoveTo: kind 1 through a door on their way that is near (their
+; own door, the town's gate), kind 2 far out on the side they come from; empty when not known or the player is in a
+; room. LastStretchSeconds: how long the walk from there may take before it counts as not getting there.
+Float Function RoadSecondsLeft(Actor akWho, Float afSetOffGameTime, Bool abHurries) Global Native
+Float[] Function ComesFrom(Actor akWho) Global Native
+Float Function LastStretchSeconds(Float afUnits, Bool abHurries) Global Native
+
 ; H35: how far (in the plane) the one on an errand has come since this was last asked for their slot; -1 when it was
 ; not asked before. The point asked from is then here. (StuckDetector::ProgressSinceAsked; memory only.)
 Float Function ErrandProgress(Int aiSlot, Actor akAgent) Global Native

@@ -34,6 +34,10 @@ Float Property NearPlayerSince = -1.0 Auto Hidden
 Float Property LastStretchSince = -1.0 Auto Hidden
 Float Property LastPollRealTime = -1.0 Auto Hidden
 Int Property LastStretchRetry = 0 Auto Hidden
+; H36: the road is walked. RoadSetOff: game time the visitor set off for the player by the road (0: this trip does
+; not go by the road). LastStretchAllow: real seconds the walk from where they came into sight may take.
+Float Property RoadSetOff = 0.0 Auto Hidden
+Float Property LastStretchAllow = 75.0 Auto Hidden
 String Property ActiveNarration = "" Auto Hidden
 String Property PendingStoryType = "" Auto Hidden
 Actor Property ActiveSecondNPC = None Auto Hidden
@@ -2789,6 +2793,8 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
     LastStretchSince = -1.0
     LastPollRealTime = -1.0
     LastStretchRetry = 0
+    RoadSetOff = 0.0
+    LastStretchAllow = 75.0
     WordAheadAt = -1.0
     WordAheadNPC = None
     StandingBy = None
@@ -2823,7 +2829,20 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
     ; Cap off-screen estimate for player-targeted stories to prevent stranding.
     ; NPC may physically walk to the area faster than the distance estimate, then get
     ; stuck in a different cell when the player moves. 15 game minutes max keeps it snappy.
-    If target == player
+    ; H36: somebody who comes with something to say walks the road, however long it is: no quarter of an hour after
+    ; which they stand behind the player. (RoadLook, in the arrival's off-screen branch.) Only when where they come
+    ; from is known; otherwise, and for every other kind of moment, as before.
+    RoadSetOff = 0.0
+    LastStretchAllow = 75.0
+    If target == player && ComesByTheRoad(ActiveStoryType)
+        Float setOff = Utility.GetCurrentGameTime()
+        Float road = IntelEngine_Speech.RoadSecondsLeft(npc, setOff, ActiveStoryHurries)
+        If road >= 0.0
+            RoadSetOff = setOff
+            Core.DebugMsg(npc.GetDisplayName() + " walks the road to the player: " + road + " s of it before they come into sight")
+        EndIf
+    EndIf
+    If target == player && RoadSetOff <= 0.0
         Float MAX_STORY_OFFSCREEN_HOURS = 0.25
         Float maxWait = MAX_STORY_OFFSCREEN_HOURS / 24.0
         Float now = Utility.GetCurrentGameTime()
@@ -3682,6 +3701,16 @@ Function CheckStoryNPCArrival()
         return
     EndIf
 
+    ; === Nobody follows the player to where nobody is sent (another plane; above Classic a dungeon) ===
+    ; (H36. This was asked only where an errand-runner or a traveller would be set down, Core.HandleOffScreenTravel.
+    ; A story's own visitor who was on the way when the player went into a ruin came in after them: set down at the
+    ; door of the room the player was in, or on foot when in sight. Whoever is in there already is not meant.)
+    If arrivalTarget == player && storyType != "quest_guide" && IntelEngine.PlaceBarsArrival(storyNPC, player as ObjectReference) > 0
+        If CallOffWhereNobodyComes(storyNPC)
+            return
+        EndIf
+    EndIf
+
     ; === Someone come from elsewhere asks after the player first ===
     If arrivalTarget == player && HeldBySearch(storyNPC, player, claimedGeneration, storyType)
         return
@@ -4010,10 +4039,11 @@ Function CheckStoryNPCArrival()
     If LastStretchSince >= 0.0
         LastStretchSince += delta
     EndIf
-    If LastStretchSince >= 75.0 && StillOwns(storyNPC, claimedGeneration, storyType)
+    If LastStretchSince >= LastStretchLimit() && StillOwns(storyNPC, claimedGeneration, storyType)
         If LastStretchRetry == 0
             LastStretchRetry = 1
             LastStretchSince = 0.0
+            LastStretchAllow = 75.0
             If Core.PlayerCanSee(storyNPC)
                 ; In the player's view they are not moved: the path is planned afresh, and the second
                 ; timeout ends the story as before.
@@ -4070,6 +4100,10 @@ Function CheckStoryNPCArrival()
         If !StillOwns(storyNPC, claimedGeneration, storyType)
             return
         EndIf
+        ; H36: whoever walks the road is on it for as long as it is, and comes into sight where a walker would.
+        If arrivalTarget == player && RoadLook(storyNPC, player) != 0
+            return
+        EndIf
         Int offscreenStatus = IntelEngine.CheckOffScreenProgress(slot, storyNPC, Utility.GetCurrentGameTime())
         Float lastDiag = StorageUtil.GetFloatValue(storyNPC, "Intel_OffscreenDiagAt", -10.0)
         If now < lastDiag || now - lastDiag >= 10.0
@@ -4081,7 +4115,7 @@ Function CheckStoryNPCArrival()
             If !StillOwns(storyNPC, claimedGeneration, storyType)
                 return
             EndIf
-            ImmersiveTeleportToTarget(storyNPC, arrivalTarget)
+            ImmersiveTeleportToTarget(storyNPC, arrivalTarget, arrivalTarget == player && ComesByTheRoad(storyType))
             If !StillOwns(storyNPC, claimedGeneration, storyType)
                 return
             EndIf
@@ -4149,8 +4183,50 @@ EndFunction
 ; IMMERSIVE TELEPORT SYSTEM
 ; =============================================================================
 
-Function ImmersiveTeleportToTarget(Actor npc, Actor target)
+Float Function LastStretchLimit()
+    {Real seconds the walk from where they were set down may take: 75 as before, more for somebody who came into
+    sight far out (H36).}
+    If LastStretchAllow > 75.0
+        return LastStretchAllow
+    EndIf
+    return 75.0
+EndFunction
+
+Bool Function ComesByTheRoad(String storyType)
+    {H36: the kinds of moment whose person walks the road to the player and comes into sight where a walker would:
+    those who come with something to say. Not somebody met by chance on the road, not the hostile kinds (who do
+    creep up), not a guide.}
+    return storyType == "seek_player" || storyType == "informant" || storyType == "message" || storyType == "quest"
+EndFunction
+
+Int Function RoadLook(Actor storyNPC, Actor player)
+    {H36: the visitor is not loaded. 0: this trip does not go by the road, or where they come from is not known just
+    now: the old estimate decides. 1: still on the road, nobody is set down anywhere (the road is as long as it is on
+    foot, shorter when the player comes to meet them, four game hours at the most). 2: they have come as far as the
+    player's surroundings and walk the rest in the open. 3: called off (the player is where nobody is sent).}
+    If RoadSetOff <= 0.0 || LastStretchSince >= 0.0 || !ComesByTheRoad(ActiveStoryType)
+        return 0
+    EndIf
+    Float left = IntelEngine_Speech.RoadSecondsLeft(storyNPC, RoadSetOff, ActiveStoryHurries)
+    If left > 0.0
+        return 1
+    EndIf
+    If left < 0.0
+        return 0
+    EndIf
+    ImmersiveTeleportToTarget(storyNPC, player, true)
+    If !IsActive || ActiveStoryNPC != storyNPC
+        return 3
+    EndIf
+    ; Prevent timeout from re-firing while NPC walks the last stretch
+    StorageUtil.UnsetFloatValue(storyNPC, "Intel_TaskStartTime")
+    LastStretchSince = 0.0
+    return 2
+EndFunction
+
+Function ImmersiveTeleportToTarget(Actor npc, Actor target, Bool fromTheRoad = false)
     Cell targetCell = target.GetParentCell()
+    LastStretchAllow = 75.0
 
     If targetCell != None && targetCell.IsInterior()
         ; Indoors with the player: put at a door of the room, to walk in. 500 units "behind the player"
@@ -4159,8 +4235,19 @@ Function ImmersiveTeleportToTarget(Actor npc, Actor target)
             Core.TeleportBehindPlayer(npc, TELEPORT_OFFSET_INTERIOR)
         EndIf
     Else
-        Float[] offset = IntelEngine.GetOffsetBehind(target, TELEPORT_OFFSET_EXTERIOR)
-        npc.MoveTo(target, offset[0], offset[1], 0.0, false)
+        ; H36: at the end of their road they come into sight where a walker would (Core.SetDownOnTheirWay), with the
+        ; time that walk takes. Behind the player's view, as before, when their side is not known, and for whoever
+        ; is moved because they are stuck or out of time (fromTheRoad false).
+        Float off = -1.0
+        If fromTheRoad && target == Game.GetPlayer()
+            off = Core.SetDownOnTheirWay(npc)
+        EndIf
+        If off >= 0.0
+            LastStretchAllow = IntelEngine_Speech.LastStretchSeconds(off, ActiveStoryHurries)
+        Else
+            Float[] offset = IntelEngine.GetOffsetBehind(target, TELEPORT_OFFSET_EXTERIOR)
+            npc.MoveTo(target, offset[0], offset[1], 0.0, false)
+        EndIf
     EndIf
 
     Core.DebugMsg("[diag:placement] " + npc.GetDisplayName() + " x=" + npc.GetPositionX() + " y=" + npc.GetPositionY() + " " + IntelEngine.DescribeDistance(npc, Game.GetPlayer()) + " angle=" + Game.GetPlayer().GetHeadingAngle(npc))
@@ -7231,6 +7318,8 @@ Function CleanupStoryDispatch()
     LastStretchSince = -1.0
     LastPollRealTime = -1.0
     LastStretchRetry = 0
+    RoadSetOff = 0.0
+    LastStretchAllow = 75.0
     WordAheadAt = -1.0
     WordAheadNPC = None
     StandingBy = None

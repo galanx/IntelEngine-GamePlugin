@@ -2915,8 +2915,32 @@ Bool Function PlaceForUnseenArrival(Actor npc, ObjectReference dest)
     If dest != (player as ObjectReference) && player.GetDistance(dest) > 3000.0
         Return false
     EndIf
-    TeleportBehindPlayer(npc, 2500.0)
+    ; (H36: from the side they come from, where a walker would come into sight; behind the player's view only when
+    ; that side is not known.)
+    If SetDownOnTheirWay(npc) < 0.0
+        TeleportBehindPlayer(npc, 2500.0)
+    EndIf
     Return true
+EndFunction
+
+Float Function SetDownOnTheirWay(Actor npc)
+    {H36. Somebody who has come to the player unseen is set down where a walker would come into the player's
+    surroundings: at their own door or the town's gate when that is near, else far out (6500 units) on the side
+    they come from, to walk the rest in the open. They were set down a little way behind the player wherever they
+    came from (the user, 2026-12-14: "otherwise they can creep up behind the player"). Returns how far from the
+    player that is, or -1 when their side is not known (or the player is in a room): the caller keeps its own way.}
+    Float[] at = IntelEngine_Speech.ComesFrom(npc)
+    If at.Length < 4
+        Return -1.0
+    EndIf
+    npc.MoveTo(Game.GetPlayer(), at[0], at[1], at[2], false)
+    Float off = Math.Sqrt(at[0] * at[0] + at[1] * at[1])
+    If at[3] == 1.0
+        DebugMsg(npc.GetDisplayName() + " comes through a door on their way, " + off + " units from the player")
+    Else
+        DebugMsg(npc.GetDisplayName() + " comes into the player's surroundings from their own side, " + off + " units off")
+    EndIf
+    Return off
 EndFunction
 
 Bool Function PlayerCanSee(Actor npc)
