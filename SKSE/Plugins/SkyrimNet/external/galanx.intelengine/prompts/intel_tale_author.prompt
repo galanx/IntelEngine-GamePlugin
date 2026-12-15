@@ -51,7 +51,7 @@ offer.words is {{ asker_name }} going on from what they just asked: they are alr
 {{ why }}
 {% endif %}{% if exists("player_where") %}
 
-{{ asker_name }} travels to find {{ player_name }}{% if player_where != "" %}, who is at {{ player_where }}{% endif %}: offer.words is how they arrive and why they came all that way. The story's people and places are those of {{ asker_name }}'s own town and hold.
+{{ asker_name }} travels to find {{ player_name }} and is hours or days on the road. Where {{ player_name }} is now{% if player_where != "" %} ({{ player_where }}){% endif %} is not where the two will meet: {{ player_name }} will have moved on by then. offer.words is how they arrive and why they came all that way, and it names no place for the meeting. The story's people and places are those of {{ asker_name }}'s own town and hold.
 {% endif %}
 {% if exists("heart_lean") %}
 {% if heart_lean == "admirer" %}
