@@ -115,6 +115,8 @@ Function Begin()
     RegisterForModEvent("IntelEngine_QuestCompanionSpeaks", "OnCompanionSpeaks")
     RegisterForModEvent("IntelEngine_OutingOffer", "OnOutingOffer")
     RegisterForModEvent("IntelEngine_LeftBehind", "OnLeftBehind")
+    ; Overrides persist in the save. Check the independent ownership list even if the outing was interrupted.
+    CheckOutingFollows(!Enabled())
     RegisterForSingleUpdate(WATCH_SECONDS)
 EndFunction
 
@@ -1469,6 +1471,8 @@ EndFunction
 Event OnUpdate()
     If Enabled()
         Watch()
+    ElseIf StorageUtil.FormListCount(self, "Intel_OutingFollows") > 0
+        CheckOutingFollows(true)
     EndIf
     RegisterForSingleUpdate(WATCH_SECONDS)
 EndEvent
@@ -1660,7 +1664,12 @@ Event OnOutingOffer(Form akWho, String outing)
         c.DebugMsg("Outing: " + npc.GetDisplayName() + "'s " + kind + " was not taken up (" + choice + ")")
         Return
     EndIf
-    JoinPlayer(OUTING_ID, npc, c)
+    ; The offer waits for dialogue. A task or a different venture may have taken over meanwhile.
+    If npc.IsDead() || npc.IsDisabled() || c.FindSlotByAgent(npc) >= 0 || !Enabled() || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) != 0 || StorageUtil.GetIntValue(npc, "Intel_VentureFollower", 0) != 0
+        Return
+    EndIf
+    ; An old visit must not put its idle or walk home over the new follow when the two leave the room.
+    c.StoryEngine.ForgetLingerActor(npc)
     StorageUtil.SetStringValue(npc, "Intel_OutingKind", kind)
     StorageUtil.SetStringValue(npc, "Intel_OutingPlaceName", place)
     StorageUtil.SetIntValue(npc, "Intel_OutingPlace", placeId)
@@ -1674,6 +1683,10 @@ Event OnOutingOffer(Form akWho, String outing)
     StorageUtil.SetFloatValue(npc, "Intel_OutingFromY", player.GetPositionY())
     StorageUtil.SetIntValue(npc, "Intel_Outing", 1)
     StorageUtil.FormListAdd(self, "Intel_Outings", npc, false)
+    If !StartOutingFollow(npc, c)
+        TaskTakesOver(npc)
+        Return
+    EndIf
     c.InjectFact(npc, player.GetDisplayName() + " said yes: the two are going " + OutingGo(kind, place) + " together now.")
     c.DebugMsg("Outing: " + npc.GetDisplayName() + " and the player set out (" + kind + " " + place + ")")
 EndEvent
@@ -1727,11 +1740,112 @@ String Function OutingMemory(String kind, String place, String player)
     Return player + " and I took a long walk together."
 EndFunction
 
+; A SeverActions custom follower is tracked there, but their own mod controls recruitment. Simply registering
+; them can be followed by an automatic dismissal when dialogue ends (Anja, 2026-12-16). For an outing only,
+; borrow our existing follow package. No registration, faction edits, teammate flag, or dismissal on return.
+Bool Function StartOutingFollow(Actor npc, IntelEngine_Core c)
+    If c.FindSlotByAgent(npc) >= 0 || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0
+        Return false
+    EndIf
+    If c.IsFollowingPlayer(npc) || SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1
+        Return true   ; never take ownership of an existing companion
+    EndIf
+    Keyword customFollowerKW = None
+    If Game.IsPluginInstalled("SeverActions.esp")
+        customFollowerKW = Game.GetFormFromFile(0x13C78B, "SeverActions.esp") as Keyword
+    EndIf
+    If customFollowerKW == None || !npc.HasKeyword(customFollowerKW)
+        JoinPlayer(OUTING_ID, npc, c)
+        Return true
+    EndIf
+    Package followPackage = Game.GetFormFromFile(0x001836, "IntelEngine.esp") as Package
+    If followPackage == None || OtherFollowOwner(npc, c) || npc.GetCurrentPackage() == followPackage
+        Return false
+    EndIf
+    Release(npc, c)
+    ; Write ownership before AddPackageOverride. The list survives a lost outing row, even for an unloaded NPC.
+    StorageUtil.FormListAdd(self, "Intel_OutingFollows", npc, false)
+    StorageUtil.SetFormValue(npc, "Intel_OutingPackage", followPackage)
+    If c.FindSlotByAgent(npc) >= 0 || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0 || c.IsFollowingPlayer(npc) \
+        || StorageUtil.FormListFind(self, "Intel_OutingFollows", npc) < 0 || StorageUtil.GetFormValue(npc, "Intel_OutingPackage") != followPackage
+        StopOutingFollow(npc)
+        Return false
+    EndIf
+    ActorUtil.AddPackageOverride(npc, followPackage, 100, 1)
+    ; A simultaneous reset may already have removed the bookkeeping while the native call yielded.
+    If StorageUtil.GetFormValue(npc, "Intel_OutingPackage") != followPackage
+        If !OtherFollowOwner(npc, c)
+            ActorUtil.RemovePackageOverride(npc, followPackage)
+            npc.EvaluatePackage()
+        EndIf
+        Return false
+    EndIf
+    npc.EvaluatePackage()
+    c.DebugMsg("Outing: temporary follow for " + npc.GetDisplayName())
+    Return true
+EndFunction
+
+Bool Function OtherFollowOwner(Actor npc, IntelEngine_Core c)
+    ; 0x1836 is also used for escorts, people who agree to come along in a story, and soldiers.
+    If c != None && c.Battle && c.Battle.HoldsActor(npc)
+        Return true
+    EndIf
+    Int id = IntelEngine.StorylineOpenIdFor(npc)
+    If id > 0 && IntelEngine.StorylineField(id, "request") == 4   ; Threads.REQ_ESCORT
+        Return true
+    EndIf
+    id = IntelEngine.StorylineAboutId(npc)
+    Return id > 0 && IntelEngine.StorylineField(id, "comes") == 1
+EndFunction
+
+Bool Function StopOutingFollow(Actor npc)
+    If npc == None
+        Return false
+    EndIf
+    Package owned = StorageUtil.GetFormValue(npc, "Intel_OutingPackage") as Package
+    If owned == None && StorageUtil.FormListFind(self, "Intel_OutingFollows", npc) < 0
+        Return false
+    EndIf
+    Package followPackage = Game.GetFormFromFile(0x001836, "IntelEngine.esp") as Package
+    If followPackage != None && !OtherFollowOwner(npc, Core())
+        ; Remove by actor AND exact package even if another package is currently on top.
+        Bool removed = ActorUtil.RemovePackageOverride(npc, followPackage)
+        If !npc.IsDead() && !npc.IsDisabled()
+            npc.EvaluatePackage()
+            If !removed && npc.GetCurrentPackage() == followPackage
+                ; Not found is normal when another system already removed it. If it is still running,
+                ; retain the record for the next outing check, even after its outing row goes away.
+                StorageUtil.FormListAdd(self, "Intel_OutingFollows", npc, false)
+                Return true
+            EndIf
+        EndIf
+    EndIf
+    StorageUtil.UnsetFormValue(npc, "Intel_OutingPackage")
+    StorageUtil.FormListRemove(self, "Intel_OutingFollows", npc, true)
+    Return true
+EndFunction
+
+Function CheckOutingFollows(Bool cancel)
+    ; Only actors lent a follow by an outing, never a scan of the loaded world.
+    Int i = StorageUtil.FormListCount(self, "Intel_OutingFollows") - 1
+    While i >= 0
+        Actor npc = StorageUtil.FormListGet(self, "Intel_OutingFollows", i) as Actor
+        If npc == None
+            StorageUtil.FormListRemoveAt(self, "Intel_OutingFollows", i)
+        ElseIf cancel || npc.IsDead() || npc.IsDisabled() || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0 \
+            || StorageUtil.FormListFind(self, "Intel_Outings", npc) < 0 || StorageUtil.GetFormValue(npc, "Intel_OutingPackage") == None \
+            || !StorageUtil.HasFloatValue(npc, "Intel_OutingSince") \
+            || Core().FindSlotByAgent(npc) >= 0 || Core().IsFollowingPlayer(npc) || SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1 || OtherFollowOwner(npc, Core())
+            TaskTakesOver(npc)
+        EndIf
+        i -= 1
+    EndWhile
+EndFunction
+
 Function WatchOutings()
     {Every twenty seconds: an outing ends once the two have been at its place a while (or, for a walk or a hunt, once
     the time together is spent), or when it came to nothing (never got there, or they lost each other).}
-    Int i = StorageUtil.FormListCount(self, "Intel_Outings") - 1
-    If i < 0
+    If StorageUtil.FormListCount(self, "Intel_Outings") == 0 && StorageUtil.FormListCount(self, "Intel_OutingFollows") == 0
         Return
     EndIf
     OutingLook += 1
@@ -1739,6 +1853,8 @@ Function WatchOutings()
         Return
     EndIf
     OutingLook = 0
+    CheckOutingFollows(false)
+    Int i = StorageUtil.FormListCount(self, "Intel_Outings") - 1
     Actor player = Game.GetPlayer()
     Float now = Utility.GetCurrentGameTime()
     IntelEngine_Core c = Core()
@@ -1746,8 +1862,8 @@ Function WatchOutings()
         Actor npc = StorageUtil.FormListGet(self, "Intel_Outings", i) as Actor
         If npc == None
             StorageUtil.FormListRemoveAt(self, "Intel_Outings", i)
-        ElseIf npc.IsDead()
-            ForgetOuting(npc, i)
+        ElseIf npc.IsDead() || npc.IsDisabled()
+            TaskTakesOver(npc)
         ElseIf c != None && c.FindSlotByAgent(npc) >= 0
             TaskTakesOver(npc)   ; a task of their own leads them now: over without a word
         Else
@@ -1793,7 +1909,9 @@ Function WatchOutings()
             ElseIf hours >= 2.0
                 ended = 1
             EndIf
-            If ended > 0 && near && c != None && InTalk(npc, c)
+            ; SkyrimNet can leave the player as the dialogue target long after the last line.
+            ; Wait for actual dialogue, speech in progress or a recent exchange before parting.
+            If ended > 0 && near && c != None && (c.IsHeldByTalk(npc) || RecentExchange(npc))
                 ended = 0   ; never in the middle of a talk: looked at again at the next look
             EndIf
             If ended == 0
@@ -1826,8 +1944,12 @@ Function EndOuting(Actor npc, Int i, Bool done)
     If c != None
         c.DebugMsg("Outing: " + npc.GetDisplayName() + "'s " + kind + " with the player is over (" + done + ")")
     EndIf
+    ; Let custom AI resume immediately. Do not replace the borrowed follow with a walk-home override.
+    Bool borrowed = StopOutingFollow(npc)
     ForgetOuting(npc, i)
-    LeavePlayer(OUTING_ID, npc)
+    If !borrowed
+        LeavePlayer(OUTING_ID, npc)
+    EndIf
 EndFunction
 
 Function ForgetOuting(Actor npc, Int i)
@@ -1842,7 +1964,8 @@ Function ForgetOuting(Actor npc, Int i)
     StorageUtil.UnsetFormValue(npc, "Intel_OutingFromCell")
     StorageUtil.UnsetFloatValue(npc, "Intel_OutingFromX")
     StorageUtil.UnsetFloatValue(npc, "Intel_OutingFromY")
-    StorageUtil.FormListRemoveAt(self, "Intel_Outings", i)
+    ; Dialogue, dismissal and other task callbacks can change the list while we are here.
+    StorageUtil.FormListRemove(self, "Intel_Outings", npc, true)
 EndFunction
 
 Bool Function HasSetOut(Actor npc, Actor player)
@@ -1865,6 +1988,10 @@ Bool Function InTalk(Actor npc, IntelEngine_Core c)
     If c.IsTalkingWithPlayer(npc) || IntelEngine.IsNPCSpeechPending(npc)
         Return true
     EndIf
+    Return RecentExchange(npc)
+EndFunction
+
+Bool Function RecentExchange(Actor npc)
     Float theirs = IntelEngine.GetSecondsSinceNPCSpoke(npc)
     Float players = IntelEngine.GetSecondsSincePlayerSpoke()
     Return theirs >= 0.0 && theirs < 45.0 && players >= 0.0 && players < 90.0
@@ -1875,14 +2002,17 @@ Bool Function TaskTakesOver(Actor npc)
     without a word of parting and without a walk home, and the follow it gave them ends with it (true then): off
     SeverActions' roster again, where they would have stayed as the player's companion for good, or IntelEngine's own
     follow package off, which ranks with a task's walk and is none of the packages a task takes off.}
-    If npc == None || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0
+    If npc == None
         Return false
     EndIf
-    Int at = StorageUtil.FormListFind(self, "Intel_Outings", npc)
-    If at >= 0
-        ForgetOuting(npc, at)
-    Else
-        StorageUtil.UnsetIntValue(npc, "Intel_Outing")
+    Bool borrowed = StopOutingFollow(npc)
+    If !borrowed && StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0
+        Return false
+    EndIf
+    ForgetOuting(npc, -1)
+    If borrowed
+        ; A real recruitment during the walk belongs to the player. Preserve it through the next task.
+        Return !Core().IsFollowingPlayer(npc)
     EndIf
     Bool followed = StorageUtil.GetIntValue(npc, "Intel_VentureFollower", 0) == OUTING_ID
     If followed

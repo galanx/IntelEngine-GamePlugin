@@ -2741,10 +2741,9 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
     EndIf
 
     ; === Player home knocking prompt ===
-    ; Not for someone who is in the house already (a guest: they were announced as knocking and then moved out to the
-    ; front door from the room the player was standing in), and not for one of the household (a spouse, a housecarl,
-    ; a follower): IntelEngine.KnocksAtPlayersDoor.
+    ; Guests already inside and members of this household are exempt. An invitation alone is not permission.
     Bool letIn = false
+    ObjectReference admittedDoor = None
     If target == player && !IsNPCToNPCType() && IntelEngine.KnocksAtPlayersDoor(npc)
         ObjectReference exteriorDoor = IntelEngine.GetPlayerHomeExteriorDoor()
         If exteriorDoor != None
@@ -2758,18 +2757,20 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
             If heldForKnock
                 ArrivalHandling = true
             EndIf
+            Cell askedAt = player.GetParentCell()
             String knockResult = AskAtTheDoor(npc)
             If heldForKnock
                 ArrivalHandling = false
             EndIf
 
-            npc.MoveTo(exteriorDoor, 0.0, 0.0, 0.0, false)
             If knockResult == "Let them in"
-                ; Unlock player's home door for NPC entry (player cell, not NPC's home)
-                Cell playerCell = player.GetParentCell()
-                If playerCell != None
-                    IntelEngine.SetHomeDoorAccessForCell(playerCell.GetFormID(), true)
+                ; The choice does not pause Skyrim. Never move a visitor to a different house or off a new task.
+                If askedAt == None || player.GetParentCell() != askedAt || npc.IsDead() || npc.IsDisabled() || Core.FindSlotByAgent(npc) >= 0
+                    _dispatchRefusal = "nobody"
+                    ActiveStoryType = ""
+                    Return false
                 EndIf
+                admittedDoor = exteriorDoor
                 letIn = true
                 ; Fall through to normal dispatch below
             Else ; "Send them away" or "TIMED_OUT" (nobody came to the door)
@@ -2782,9 +2783,7 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
                     _dispatchRefusal = "nobody"
                 EndIf
                 ActiveStoryType = ""
-                ; They stand at the door with no task behind them. One with a routine walks back on their own;
-                ; one without (sandbox-only AI) stayed on the doorstep for good: those are sent home.
-                Core.ReleaseLinger(npc)
+                ; They have never left their original routine. No package to release or walk home to start.
                 return false
             EndIf
         EndIf
@@ -2816,11 +2815,15 @@ Bool Function DispatchToTarget(Actor npc, Actor target, String narration, String
     Int claimedGeneration = DispatchGeneration
     ; Asked at the door once: the house is open to them for this visit (HeldAtPlayersDoor).
     DoorNPC = None
+    DoorRoom = None
     DoorPhase = 0
     DoorAsking = false
     If letIn
         DoorNPC = npc
         DoorPhase = 3
+        DoorRoom = player.GetParentCell()
+        IntelEngine.SetHomeDoorAccessForCell(DoorRoom.GetFormID(), true)
+        npc.MoveTo(admittedDoor, 0.0, 0.0, 0.0, false)
     EndIf
     ArrivalHandling = false
     NearPlayerSince = -1.0
@@ -7342,6 +7345,11 @@ Function CleanupStoryDispatch()
         StorageUtil.UnsetStringValue(ActiveStoryNPC, "Intel_MessageTime")
         StorageUtil.UnsetStringValue(ActiveStoryNPC, "Intel_QuestLocation")
     EndIf
+    DoorNPC = None
+    DoorRoom = None
+    DoorPhase = 0
+    DoorAsking = false
+    KnockOpenFor = None
     ActiveStoryNPC = None
     ActiveSecondNPC = None
     ActiveNarration = ""
@@ -7679,6 +7687,7 @@ EndFunction
 ; and knock, and the player says whether they come in.
 
 Actor DoorNPC               ; the visitor this is about
+Cell DoorRoom               ; permission applies only to this visit at this house
 Int DoorPhase = 0           ; 0 nothing, 1 on the way to the door, 2 knocking (the choice is open), 3 let in
 Float DoorSince = 0.0       ; real seconds: since when they have been on the way to the door, or knocking
 Float DoorWalk = 0.0        ; real seconds the way to the door is given
@@ -7778,7 +7787,11 @@ Bool Function HeldAtPlayersDoor(Actor npc, Actor player, Int claimedGeneration, 
         DoorPhase = 0
     EndIf
     If DoorPhase == 3
-        Return false   ; let in: the house is open to them for this visit
+        If DoorRoom == player.GetParentCell()
+            Return false
+        EndIf
+        DoorPhase = 0
+        DoorRoom = None
     EndIf
     Float now = Utility.GetCurrentRealTime()
     If DoorPhase == 2
@@ -7834,7 +7847,13 @@ Bool Function HeldAtPlayersDoor(Actor npc, Actor player, Int claimedGeneration, 
             DoorWalk = 40.0
         EndIf
         NearPlayerSince = -1.0
-        PO3_SKSEFunctions.SetLinkedRef(npc, frontDoor, Core.IntelEngine_TravelTarget)
+        ; A load door is an activator, not a waiting spot. Give the walk its usual time off screen, but
+        ; take the route off NOW, before the game can use the door. Use the same local idle as StandBy.
+        ; The active story slot owns this sandbox. ReapplyTravelPackage or ClearSlot removes it on every exit.
+        DoorRoom = player.GetParentCell()
+        Core.RemoveIntelPackages(npc, false)
+        PO3_SKSEFunctions.SetLinkedRef(npc, npc as ObjectReference, Core.IntelEngine_TravelTarget)
+        ActorUtil.AddPackageOverride(npc, Core.SandboxNearPlayerPackage, Core.PRIORITY_TRAVEL, 1)
         npc.EvaluatePackage()
         Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " does not walk into the player's home: to the front door first (" + (way as Int) + " units, " + (DoorWalk as Int) + " s)")
         Return true
@@ -7845,12 +7864,10 @@ Bool Function HeldAtPlayersDoor(Actor npc, Actor player, Int claimedGeneration, 
     If now - DoorSince < DoorWalk
         Return true
     EndIf
-    ; At the door. (Set there if the way took them longer: the player is indoors and sees nothing of it.)
+    ; Leave them away from the actual door until a positive answer.
     DoorPhase = 2
+    DoorRoom = player.GetParentCell()
     DoorSince = now
-    If npc.GetParentCell() != frontDoor.GetParentCell() || npc.GetDistance(frontDoor) > 300.0
-        npc.MoveTo(frontDoor, 0.0, 0.0, 0.0, false)
-    EndIf
     Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " knocks at the door of the player's home")
     ; Asked in a stack of its own: the choice may stay open for half a minute (longer behind a menu), and this look
     ; of the monitor is one of several things its tick does.
@@ -7870,15 +7887,29 @@ Event OnDoorKnock(String eventName, String strArg, Float numArg, Form sender)
     Actor player = Game.GetPlayer()
     DoorAsking = true
     String answer = AskAtTheDoor(npc)
-    DoorAsking = false
     If !StillOwns(npc, claimedGeneration, storyType) || DoorNPC != npc || DoorPhase != 2
         Return
     EndIf
+    ; A task slot can change before the arrival poll detects the replacement. Never act on the old answer.
+    Int slot = Core.FindSlotByAgent(npc)
+    If slot < 0 || Core.SlotTaskTypes[slot] != "story" || !StillOwns(npc, claimedGeneration, storyType)
+        Return
+    EndIf
+    DoorAsking = false
     If answer == "Let them in"
-        DoorPhase = 3
         Cell home = player.GetParentCell()
-        If home != None && home.IsInterior()
-            IntelEngine.SetHomeDoorAccessForCell(home.GetFormID(), true)
+        ObjectReference entrance = IntelEngine.GetPlayerHomeExteriorDoor()
+        If home == None || home != DoorRoom || !home.IsInterior() || entrance == None || npc.IsDead() || npc.IsDisabled()
+            DeferStory(npc, claimedGeneration, storyType)
+            Return
+        EndIf
+        DoorPhase = 3
+        IntelEngine.SetHomeDoorAccessForCell(home.GetFormID(), true)
+        If npc.GetParentCell() != home
+            npc.MoveTo(entrance, 0.0, 0.0, 0.0, false)
+        EndIf
+        If !StillOwns(npc, claimedGeneration, storyType)
+            Return
         EndIf
         Core.DebugMsg("Story [" + storyType + "]: " + npc.GetDisplayName() + " is let in")
         ; They stand at the door, and their way leads to the player again. The game may bring them through it by
@@ -7892,6 +7923,9 @@ Event OnDoorKnock(String eventName, String strArg, Float numArg, Form sender)
         EndWhile
         If !StillOwns(npc, claimedGeneration, storyType)
             Return
+        EndIf
+        If player.GetParentCell() != home
+            Return   ; permission cannot follow the player to a second house during the three-second wait
         EndIf
         If player.IsInInterior() && npc.GetParentCell() != player.GetParentCell()
             If Core.PlaceForUnseenArrival(npc, player)
@@ -8190,9 +8224,8 @@ Bool Function ShouldWalkLastStretch(Actor npc, Actor target)
 EndFunction
 
 Function ReapplyTravelPackage(Actor npc, Bool starting = false)
-    {starting = true when the dispatch begins: only then is every override on the NPC cleared (a follow
-    package from elsewhere would win over the trip). Later calls are steps inside the running dispatch
-    and take off IntelEngine's own overrides only.}
+    {Visits and later legs of a dispatch remove only IntelEngine's overrides. Other dispatches retain
+    their existing startup behavior.}
     ; Determine travel target: NPC target or player
     Actor target = Game.GetPlayer()
     If IsNPCToNPCType() && ActiveSecondNPC != None
@@ -8224,7 +8257,8 @@ Function ReapplyTravelPackage(Actor npc, Bool starting = false)
         travelPkg = Core.TravelPackage_Walk
     EndIf
 
-    If starting
+    ; A visitor borrows the NPC only for the visit. Keep other mods' packages underneath ours.
+    If starting && !(ActiveStoryType == "seek_player" || ActiveStoryType == "informant" || ActiveStoryType == "quest" || ActiveStoryType == "message")
         Core.RemoveAllPackages(npc, false)
     Else
         Core.RemoveIntelPackages(npc, false)

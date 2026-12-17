@@ -1504,7 +1504,7 @@ Function ReleaseLinger(Actor npc)
     If npc.IsPlayerTeammate()
         PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
         DebugMsg("Linger release: " + npc.GetDisplayName() + " is teammate -> cleared linked ref")
-    ElseIf IsFollowingPlayer(npc) || IntelEngine.StoryPartyHeld(npc)
+    ElseIf IsFollowingPlayer(npc) || IntelEngine.StoryPartyHeld(npc) || StorageUtil.GetFormValue(npc, "Intel_OutingPackage") != None
         ; (Or of the player's party by the living world's own reading: one who waits on the player's word.)
         ; Recruited through a follow system that does not set the teammate flag (SeverActions' casual follow,
         ; a follower framework). Sending them home here put a priority-100 walk override on top of the follow
@@ -4196,6 +4196,12 @@ Function ForceResetAllSlots()
         Travel.EndAllWaitsWithoutSlot()
     EndIf
 
+    ; An outing can own a follow without a task slot, including when unloaded or behind a higher priority package.
+    IntelEngine_Quests keeper = Quest.GetQuest("IntelEngine_QuestKeeper") as IntelEngine_Quests
+    If keeper != None
+        keeper.CheckOutingFollows(true)
+    EndIf
+
     ; This is what a player reaches for when an NPC is stuck, and clearing the task slots did nothing for an
     ; NPC that no slot knew about any more. Every IntelEngine package that nothing accounts for comes off
     ; now, without the hourly sweep's two-sightings rule. (A running story keeps its NPCs: it has its own cancel.)
@@ -4766,6 +4772,11 @@ Event OnDashboardRemovePackages(String eventName, String strArg, Float numArg, F
     Actor npc = Game.GetFormEx(formId) as Actor
     If npc != None
         DebugMsg("Dashboard: Removing packages from " + npc.GetDisplayName())
+        ; A temporary outing follow has no travel slot. End only the follow we lent this actor.
+        IntelEngine_Quests keeper = Quest.GetQuest("IntelEngine_QuestKeeper") as IntelEngine_Quests
+        If keeper != None && (StorageUtil.GetFormValue(npc, "Intel_OutingPackage") != None || StorageUtil.FormListFind(keeper, "Intel_OutingFollows", npc) >= 0)
+            keeper.TaskTakesOver(npc)
+        EndIf
         ; Clear the slot they are in: their own, or, for the one who is fetched or escorted, their agent's (as long
         ; as that task lives its handler puts the package back on them, and the row stayed at "Removing..." for good).
         Int slot = FindSlotByAgent(npc)
