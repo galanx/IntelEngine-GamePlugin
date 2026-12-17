@@ -10,6 +10,7 @@ Int Property SLOTS = 4 AutoReadOnly
 Int Property PHASE_PLANNED = 0 AutoReadOnly
 Int Property PHASE_OPEN = 1 AutoReadOnly
 Int Property ENDING_DONE = 10 AutoReadOnly
+Int Property ENDING_LAPSED = 17 AutoReadOnly   ; never offered: dropped, or run out before anyone heard of it
 Int Property ENDING_SETTLED = 18 AutoReadOnly
 Int Property ENDING_STAYEDOUT = 19 AutoReadOnly
 Int Property EFFECT_PAYGOLD = 1 AutoReadOnly
@@ -24,6 +25,7 @@ Int Property EFFECT_CLOSER = 10 AutoReadOnly
 Int Property EFFECT_APART = 11 AutoReadOnly
 Int Property EFFECT_REMEDY = 12 AutoReadOnly
 Int Property KIND_BRAWL = 5 AutoReadOnly
+Int Property KIND_CHOOSE = 4 AutoReadOnly
 Int Property KIND_VISIT = 7 AutoReadOnly
 Int Property KIND_STALK = 12 AutoReadOnly
 Int Property PATTERN_MURDER = 3 AutoReadOnly
@@ -527,8 +529,25 @@ Event OnArcOffer(String eventName, String strArg, Float numArg, Form sender)
         Return
     EndIf
     IntelEngine_Core c = Core()
-    If !Enabled() || c.StoryEngine == None || !c.StoryEngine.DispatchArcOffer(asker, id)
-        If IntelEngine.ArcField(id, "camefar") == 1
+    Bool went = false
+    String atTheDoor = ""
+    If Enabled() && c.StoryEngine != None
+        went = c.StoryEngine.DispatchArcOffer(asker, id)
+        If !went
+            atTheDoor = c.StoryEngine.LastDispatchRefusal()   ; (of this very try: DispatchArcOffer empties it first)
+        EndIf
+    EndIf
+    If !went
+        ; H41: at the player's own door. Nobody came to open: they found nobody home, the story keeps and they call
+        ; once more (ArcKnockedInVain says when, and puts it off to the next meeting after a second knock). Sent away:
+        ; the player's answer, and nobody knocks again within the hour for having come far.
+        If atTheDoor == "nobody"
+            IntelEngine_Speech.ArcKnockedInVain(id)
+            Return
+        EndIf
+        ; (Who owes a second call after a knock in vain and cannot set out just now tries again within the hour, as
+        ; one who came far does: the story they were kept is not lost to another visitor being on the way.)
+        If (IntelEngine.ArcField(id, "camefar") == 1 || IntelEngine.ArcField(id, "knocked") == 1) && atTheDoor != "door"
             ; Someone who came all the way from another hold does not turn back because the moment was wrong (another
             ; visitor on the way): they wait an hour and try again, while their story stands.
             IntelEngine.ArcOfferLater(id)
@@ -546,6 +565,7 @@ Event OnArcOffer(String eventName, String strArg, Float numArg, Form sender)
     EndIf
     TheMurder(id)
     TakeCaptive(id)
+    TakeTheDead(id)
     If IntelEngine.ArcField(id, "asksaround") == 1
         AskAround(id, asker)
     EndIf
@@ -638,13 +658,29 @@ Int Function SpokenAnswer(Int id, Actor asker, Float beganAt)
     If !said
         Return 0
     EndIf
-    ; What the asker says to it belongs to the talk that is read.
-    Utility.Wait(1.5)
-    Quests().WaitForTheirSay(asker, 20.0)
+    ; A plain yes or no is the player's own to give, and it is read at once. The reading used to wait for what the
+    ; asker says to it first, and an asker whom a companion keeps talking never comes to an end: a player said "yes,
+    ; I'll help you" six times and was read two minutes later (whyregister, 2026-12-13). Nothing decided in it (a
+    ; question, a maybe): the asker's reply is waited for as before, and the talk is read once more with it.
+    Float playerAt = Utility.GetCurrentRealTime() - IntelEngine.GetSecondsSincePlayerSpoke()
+    Int answer = ReadTheOffer(id, 8.0)
+    If answer != 1 && answer != 2
+        ; (Their reply to the player's line, which may be said already by now: looked for from that line on.)
+        Quests().WaitForTheirSayFrom(asker, playerAt, 20.0)
+        answer = ReadTheOffer(id, 26.0)
+    EndIf
+    Core().DebugMsg("Arcs: #" + id + " the player answered " + asker.GetDisplayName() + " in talk: " + answer + " (1 yes, 2 no, 0 the window asks)")
+    Return answer
+EndFunction
+
+Int Function ReadTheOffer(Int id, Float most)
+    {Has the talk with the asker read for the player's yes or no (IntelEngine.ArcReadOffer) and waits this long at the
+    most for what came of it: 1 yes, 2 no, 0 nothing decided, or nothing back in time (a reading still under way is
+    not asked for twice: the next one takes its answer).}
     IntelEngine.ArcReadOffer(id)
     Int answer = -1
-    waited = 0.0
-    While answer < 0 && waited < 26.0
+    Float waited = 0.0
+    While answer < 0 && waited < most
         Utility.Wait(0.5)
         waited += 0.5
         answer = IntelEngine.ArcOfferSpoken(id)
@@ -652,8 +688,95 @@ Int Function SpokenAnswer(Int id, Actor asker, Float beganAt)
     If answer < 0
         answer = 0
     EndIf
-    Core().DebugMsg("Arcs: #" + id + " the player answered " + asker.GetDisplayName() + " in talk: " + answer + " (1 yes, 2 no, 0 the window asks)")
     Return answer
+EndFunction
+
+Bool Function OwnAnswerWasTheRequest(Int id, Actor asker, Float playerAt)
+    {The player came to the asker and spoke (at playerAt, real seconds), and SkyrimNet has them answer from their own
+    prompt, which holds their request. Once that answer is over (it comes in several lines), the talk is read for
+    whether the request was in it (IntelEngine_Speech.ArcReadAsked: the reader of talks, their own lines decide).
+    True: it was, and nothing is asked of them a second time. False: it was not (they were asked for a mead, or only
+    wanted a word in private), or nothing came back: the story's opening is asked for.
+    Their answer has to have BEGUN first. SkyrimNet writes it for some seconds before a word of it is on its way (3.6
+    seconds after the player's line, measured 2026-12-12), and this can be reached sooner: the offer goes out on the
+    strength of a line they said before the player spoke. Read then, the talk holds no answer, the opening would be
+    asked for, and their answer would come on top of it: the same two lines. So it is given ten seconds from the
+    player's line to begin, and then all the time it takes.}
+    Float forAnswer = 0.0
+    While forAnswer < 60.0 && (Utility.GetCurrentRealTime() - playerAt < 10.0 || Quests().Speaking(asker))
+        Utility.Wait(0.5)
+        forAnswer += 0.5
+    EndWhile
+    Quests().WaitForSilence(asker, 45.0)
+    If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker.IsDead()
+        Return false
+    EndIf
+    ; They said nothing after the player's line (the player was speaking to somebody else, and the offer went out on
+    ; the strength of an earlier line of theirs): there is no answer to read, and the reader is not asked. A yes read
+    ; out of nothing would bring the offer's window with nobody having voiced the request.
+    Float theirs = IntelEngine.GetSecondsSinceNPCSpoke(asker)
+    If theirs < 0.0 || theirs >= Utility.GetCurrentRealTime() - playerAt
+        Return false
+    EndIf
+    IntelEngine_Speech.ArcReadAsked(id)
+    Int asked = -1
+    Float waited = 0.0
+    While asked < 0 && waited < 26.0
+        Utility.Wait(0.5)
+        waited += 0.5
+        asked = IntelEngine_Speech.ArcAskedSpoken(id)
+    EndWhile
+    Return asked == 1
+EndFunction
+
+Function LateAnswer(Int id, Actor asker)
+    {D2a (the user, 2026-12-09: "guardrails should be present to prevent these edge cases"): an offer the window got no
+    answer to is listened for three minutes longer. A yes or a no the player says to the one who asked while they are
+    still near (walking back, or caught up with) is read from the talk as at once (IntelEngine.ArcReadOffer) and taken:
+    "I accept" said a minute late no longer waits for the next time they ask. Nothing heard: the offer stays deferred.}
+    Actor player = Game.GetPlayer()
+    Float lastRead = Utility.GetCurrentRealTime()
+    Float waited = 0.0
+    While waited < 180.0
+        Utility.Wait(1.0)
+        waited += 1.0
+        If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED || asker == None || asker.IsDead() || asker.IsInCombat()
+            Return
+        EndIf
+        Float since = IntelEngine.GetSecondsSincePlayerSpoke()
+        Bool newLine = since >= 0.0 && since < Utility.GetCurrentRealTime() - lastRead
+        If newLine && asker.Is3DLoaded() && asker.GetDistance(player) <= 1500.0
+            lastRead = Utility.GetCurrentRealTime()
+            ; What the asker says to it belongs to the talk that is read.
+            Utility.Wait(1.5)
+            Quests().WaitForTheirSay(asker, 20.0)
+            IntelEngine.ArcReadOffer(id)
+            Int answer = -1
+            Float reading = 0.0
+            While answer < 0 && reading < 26.0
+                Utility.Wait(0.5)
+                reading += 0.5
+                answer = IntelEngine.ArcOfferSpoken(id)
+            EndWhile
+            If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED
+                Return
+            EndIf
+            If answer == 1
+                Core().DebugMsg("Arcs: #" + id + " a yes was said to " + asker.GetDisplayName() + " after the window: taken on")
+                If IntelEngine.ArcAccept(id)
+                    Open(id)
+                ElseIf IntelEngine.ArcField(id, "phase") == PHASE_PLANNED
+                    Core().NotifyPlayer("You have two active stories. This offer will still be here later.")
+                EndIf
+                Return
+            ElseIf answer == 2
+                Core().DebugMsg("Arcs: #" + id + " a no was said to " + asker.GetDisplayName() + " after the window: turned down")
+                IntelEngine.ArcDecline(id)
+                Return
+            EndIf
+            lastRead = Utility.GetCurrentRealTime()
+        EndIf
+    EndWhile
 EndFunction
 
 Event OnAskerArrived(Form askerForm, Int id)
@@ -671,6 +794,32 @@ Event OnAskerArrived(Form askerForm, Int id)
     If ahead >= 0.0
         beganAt = ahead
         Quests().WaitForTheirSayFrom(asker, ahead, 30.0)
+    ElseIf IntelEngine.ArcField(id, "sought") == 1
+        ; The player came to them and spoke, and they are answering from their own prompt, which holds the request.
+        ; No line was asked of them (StoryEngine.SoughtOffer). When their answer was the request, that was the
+        ; story's line, and whatever the player says after the line that began it is their answer to it. When it
+        ; was not, the story's opening is asked for now, as on any visit.
+        Float sincePlayer = IntelEngine.GetSecondsSincePlayerSpoke()
+        Float playerAt = beganAt   ; real seconds: when the player said the line they are answering
+        If sincePlayer >= 0.0
+            playerAt = beganAt - sincePlayer
+        EndIf
+        If OwnAnswerWasTheRequest(id, asker, playerAt)
+            beganAt = playerAt + 0.3
+            Core().DebugMsg("Arcs: #" + id + " " + asker.GetDisplayName() + " made the request in their own answer: nothing is asked a second time")
+        ElseIf IntelEngine.ArcField(id, "phase") == PHASE_PLANNED && !asker.IsDead() && Core().StoryEngine != None
+            ; (With what goes before it for somebody who has history with the player and was long apart, as at any
+            ; arrival: StoryEngine.ArrivalWords. Nothing, for whoever just spoke to the player or was never apart.)
+            String opening = IntelEngine.ArcText(id, "narration")
+            String meeting = IntelEngine_Speech.ArrivalMeeting(asker)
+            If meeting != ""
+                opening = meeting + " " + opening
+            EndIf
+            Core().StoryEngine.AskLine(asker, opening)
+            beganAt = Utility.GetCurrentRealTime()
+            Utility.Wait(2.0)
+            Quests().WaitForTheirSay(asker, 30.0)
+        EndIf
     Else
         Utility.Wait(2.0)
         Quests().WaitForTheirSay(asker, 30.0)
@@ -692,6 +841,15 @@ Event OnAskerArrived(Form askerForm, Int id)
         EndIf
         Return
     EndIf
+    If !TheDeadGone(id)
+        ; The one said to be found dead stands alive where the player can see them: nothing is offered.
+        IntelEngine.ArcDrop(id)
+        Core().DebugMsg("Arcs: #" + id + " the one to be found dead is still alive in sight; the story is called off")
+        If Core().StoryEngine != None
+            Core().StoryEngine.VisitOver(asker)
+        EndIf
+        Return
+    EndIf
     If IntelEngine.ArcField(id, "pattern") == PATTERN_MURDER
         Actor victim = IntelEngine.ArcForm(id, "victim") as Actor
         TheMurder(id)
@@ -702,6 +860,9 @@ Event OnAskerArrived(Form askerForm, Int id)
             Return
         EndIf
     EndIf
+    ; The asker has spoken of it to the player, near them: whoever of the story was found dead is dead from now on,
+    ; whatever becomes of the story (WatchTheDead).
+    TheDeadAreTold(id)
     ; The player may answer in their own words: a yes or a no said to the one who asked is taken as said, and the
     ; window comes only when nothing was said or nothing was decided.
     Int spoken = SpokenAnswer(id, asker, beganAt)
@@ -709,6 +870,15 @@ Event OnAskerArrived(Form askerForm, Int id)
         Return
     EndIf
     Quests().WaitForSilence(asker, 15.0)
+    ; Somebody else has the word this moment (a companion chiming in, a passer-by's remark): it is waited out before
+    ; the window, twenty seconds at the most. One line of anybody's at this instant used to put the whole offer off
+    ; ("could not make the offer this time"), with the player standing there saying yes (whyregister, 2026-12-13).
+    ; Only a talk that goes on does that now.
+    Float floorWait = 0.0
+    While spoken == 0 && floorWait < 20.0 && IntelEngine.ArcTalkWithAnother(asker) && IntelEngine.ArcField(id, "phase") == PHASE_PLANNED
+        Utility.Wait(1.0)
+        floorWait += 1.0
+    EndWhile
     If asker.IsInCombat() || !asker.Is3DLoaded() || asker.GetDistance(player) > 1000.0 || (spoken == 0 && IntelEngine.ArcTalkWithAnother(asker))
         IntelEngine.ArcOfferDeferred(id)
         Core().StoryEngine.VisitOver(asker)
@@ -720,15 +890,18 @@ Event OnAskerArrived(Form askerForm, Int id)
     ElseIf spoken == 2
         choice = "Not now"
     Else
-        choice = Core().ShowChoice(asker.GetDisplayName(), "Quest offer", IntelEngine.ArcText(id, "prompt"), "I'll do it", "Not now")
+        choice = Core().ShowChoice(asker.GetDisplayName(), "Quest offer", IntelEngine.ArcText(id, "prompt"), "I'll do it", "Not now", "", 0.0, asker)
     EndIf
     If IntelEngine.ArcField(id, "phase") != PHASE_PLANNED
         Return
     EndIf
     Bool stays = false
     If choice != "I'll do it" && choice != "Not now"
-        IntelEngine.ArcOfferDeferred(id)
+        ; Asked, and no answer: they bring it up again some hours later, not a minute later (one who travels with the
+        ; player is beside them all day). A yes or a no said meanwhile is still heard (LateAnswer).
+        IntelEngine_Speech.ArcOfferUnanswered(id)
         Core().StoryEngine.VisitOver(asker)
+        LateAnswer(id, asker)
         Return
     EndIf
     If choice == "I'll do it"
@@ -736,7 +909,7 @@ Event OnAskerArrived(Form askerForm, Int id)
             ; Two stories are open (the only reason left once the offer still stands): said, and the offer waits.
             If IntelEngine.ArcField(id, "phase") == PHASE_PLANNED
                 Core().NotifyPlayer("You have two active stories. This offer will still be here later.")
-                IntelEngine.ArcOfferDeferred(id)
+                IntelEngine_Speech.ArcOfferUnanswered(id)
             EndIf
             Core().StoryEngine.VisitOver(asker)
             Return
@@ -1482,7 +1655,7 @@ Function OfferFightNow(Int id, Int node)
         IntelEngine.ArcAnswer(id, -1)
         Return
     EndIf
-    String fightAnswer = Core().ShowChoice(rival.GetDisplayName(), "Story", IntelEngine.ArcText(id, "fight"), "Put up your fists", "Not now")
+    String fightAnswer = Core().ShowChoice(rival.GetDisplayName(), "Story", IntelEngine.ArcText(id, "fight"), "Put up your fists", "Not now", "", 0.0, rival)
     If IntelEngine.ArcField(id, "node") != node || IntelEngine.ArcField(id, "phase") != PHASE_OPEN
         Return
     EndIf
@@ -1740,6 +1913,7 @@ Function Watch()
     WatchJailed()
     WatchAway()
     WatchCaptives()
+    WatchTheDead()
     WatchLinger()
     WatchLeavers()
     WatchGuard()
@@ -1759,8 +1933,9 @@ Function StartLinger(Int id)
         IntelEngine.ArcLingerOver(id)
         Return
     EndIf
-    If c.FindSlotByActor(who) >= 0
-        ; An errand of IntelEngine's, or following the player: their own packages already keep them right.
+    If c.FindSlotByActor(who) >= 0 || c.WaitsWithoutSlot(who)
+        ; An errand of IntelEngine's (or a wait at a meeting without a slot, B3), or following the player: their own
+        ; packages already keep them right.
         IntelEngine.ArcLingerOver(id)
         Return
     EndIf
@@ -1901,10 +2076,14 @@ Function Settle(Int id, Int r, Quest jq)
     If IntelEngine.ArcField(id, "tale") == 1
         IntelEngine.ArcApplyTitles()   ; the story so far, with the line of this step
     EndIf
-    If ending == 0 && IntelEngine.ArcField(id, "kind") == KIND_BRAWL
+    If ending == 0 && done >= 0 && IntelEngine.ArcField(id, "kind") == KIND_BRAWL && IntelEngine.ArcField(id, "kind" + done) == KIND_CHOOSE
         ; Fists chosen with the rival in the room: the fight between the player and the rival begins now, owned by
         ; the story. Left to talk, the rival's own model accepted a brawl with the asker instead, the player's punches
         ; fell into someone else's fight, and the inn and the guard turned on the player (2026-11-18).
+        ; Only after a decision of the player's: a step of another kind that leads to a brawl is no choice of fists.
+        ; A man handed a letter over when asked for it (the end of a "find"), and a second later he was at the
+        ; player's throat, unasked and before the letter was read (c0dis, 2026-12-13). There the rival's window
+        ; asks first, on talk had since the step began (OfferFightNow; ArcBridge's Arcs::FightOfferable).
         Actor rival = IntelEngine.ArcForm(id, "who") as Actor
         Actor player = Game.GetPlayer()
         If rival != None && rival.Is3DLoaded() && rival.GetParentCell() == player.GetParentCell() && rival.GetDistance(player) < 1500.0
@@ -2037,14 +2216,14 @@ Function OfferChoiceNow(Int id, Quest jq, Int node)
         ; The popup's Escape is its last button, the do-nothing answer: three real answers never sit on one popup
         ; (Escape chose "Stay out of it", and would have accused whoever was listed third). The third waits behind
         ; "Something else", beside "Not now".
-        choice = Core().ShowChoice(title, "Story", question, shown[0], shown[1], "Something else")
+        choice = Core().ShowChoice(title, "Story", question, shown[0], shown[1], "Something else", 0.0, who)
         If choice == "Something else"
-            choice = Core().ShowChoice(title, "Story", question, shown[2], "Not now")
+            choice = Core().ShowChoice(title, "Story", question, shown[2], "Not now", "", 0.0, who)
         EndIf
     ElseIf n == 2
-        choice = Core().ShowChoice(title, "Story", question, shown[0], shown[1], "Not now")
+        choice = Core().ShowChoice(title, "Story", question, shown[0], shown[1], "Not now", 0.0, who)
     Else
-        choice = Core().ShowChoice(title, "Story", question, shown[0], "Not now")
+        choice = Core().ShowChoice(title, "Story", question, shown[0], "Not now", "", 0.0, who)
     EndIf
     Int picked = -1
     Int k = 0
@@ -2100,7 +2279,7 @@ Function OfferGiveNow(Int id, Quest jq, Int node)
         Return
     EndIf
     Quests().WaitForSilence(who, 15.0)
-    String choice = Core().ShowChoice(who.GetDisplayName(), "Hand over", IntelEngine.ArcText(id, "give"), "Hand it over", "Not yet")
+    String choice = Core().ShowChoice(who.GetDisplayName(), "Hand over", IntelEngine.ArcText(id, "give"), "Hand it over", "Not yet", "", 0.0, who)
     If IntelEngine.ArcField(id, "node") != node || IntelEngine.ArcField(id, "phase") != PHASE_OPEN
         Return
     EndIf
@@ -2257,6 +2436,11 @@ Function Visit(Int id)
         Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " is here and comes over")
         Return
     EndIf
+    If IntelEngine.IsHighStatusNPC(who)
+        ; A court's own keeps to their seat (a story written before 4.1.2): the player comes to them, and they speak up
+        ; once the two are together (above). Nobody is sent.
+        Return
+    EndIf
     IntelEngine_Core c = Core()
     If c == None || c.StoryEngine == None || !c.StoryEngine.DispatchArcVisit(who, id, words)
         Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " cannot come now")
@@ -2281,6 +2465,8 @@ Int Property CAPTIVE_BOUND = 2 AutoReadOnly
 Int Property CAPTIVE_FREED = 3 AutoReadOnly
 Int Property CAPTIVE_HOME = 4 AutoReadOnly
 Float Property CAPTIVE_PART_HOURS = 3.0 AutoReadOnly   ; with the player at most this long after being freed
+Int Property DEAD_TOTAKE = 0 AutoReadOnly   ; one of the story's own found dead: still in the world, to be taken out
+Int Property DEAD_AWAY = 1 AutoReadOnly     ; out of the world, to be laid out dead by the place (PlaceClues)
 
 Int CaptiveTries = 0
 Int ClueTries = 0
@@ -2296,6 +2482,17 @@ Function PlaceClues(Int id)
     While k < 3
         Form base = IntelEngine.ArcForm(id, "cluebase" + k)
         ObjectReference anchor = IntelEngine.ArcForm(id, "clueanchor" + k) as ObjectReference
+        ; One of the story's own people found dead ("Stories may kill real people"): that very person, laid out once
+        ; they are out of the world (TakeTheDead); someone who died some other way meanwhile lies where they fell.
+        Actor person = base as Actor
+        If person != None
+            If person.IsDead()
+                IntelEngine.ArcCluePlaced(id, k, person)
+                base = None
+            ElseIf StorageUtil.GetIntValue(person, "Intel_ArcDeadAt", DEAD_TOTAKE) != DEAD_AWAY
+                base = None
+            EndIf
+        EndIf
         If base != None && anchor != None
             Cell there = anchor.GetParentCell()
             If there != None && there.IsAttached()
@@ -2325,7 +2522,16 @@ Function PlaceClues(Int id)
                             at = pin
                         EndIf
                     EndIf
-                    Actor lies = at.PlaceAtMe(base, 1, false, false) as Actor
+                    Actor lies = None
+                    If person != None
+                        ; Their own body, brought back into the world at the spot and killed once it is in the game
+                        ; (killed a moment sooner, a body was there and could not be seen: played 2026-11-19).
+                        person.MoveTo(at, 0.0, 0.0, 0.0, false)
+                        person.Enable()
+                        lies = person
+                    Else
+                        lies = at.PlaceAtMe(base, 1, false, false) as Actor
+                    EndIf
                     If pin != None
                         pin.Delete()
                     EndIf
@@ -2335,11 +2541,16 @@ Function PlaceClues(Int id)
                             Utility.Wait(0.1)
                             waited += 1
                         EndWhile
-                        lies.KillSilent()
+                        If person != None
+                            lies.Kill()
+                        Else
+                            lies.KillSilent()
+                        EndIf
                         lies.BlockActivation(true)
-                        ; The name the story gives the dead one, so that the crosshair and the window say who lies there.
+                        ; The name the story gives the dead one, so that the crosshair and the window say who lies there
+                        ; (one of the town keeps their own).
                         String named = IntelEngine.ArcText(id, "cluename" + k)
-                        If named != ""
+                        If named != "" && person == None
                             lies.SetDisplayName(named, true)
                         EndIf
                         Core().DebugMsg("Arcs: #" + id + " " + lies.GetDisplayName() + " lies dead outside the place, to be looked at")
@@ -2724,6 +2935,132 @@ EndFunction
 
 Faction Function PrisonerFaction()
     Return Game.GetFormFromFile(0x000AA784, "Skyrim.esm") as Faction
+EndFunction
+
+Function TakeTheDead(Int id)
+    {A hunt whose dead is one of the story's own people (the user, 2026-12-08: "the real NPC has to die, not a fake";
+    "Stories may kill real people"): as the asker sets out they leave the world where nobody sees it, and their body
+    lies outside the place once that ground is in the game (PlaceClues). Given up before anyone heard of it, they come
+    back alive (WatchTheDead).}
+    Int k = 0
+    While k < 3
+        Actor who = IntelEngine.ArcForm(id, "cluedead" + k) as Actor
+        If who != None && !who.IsDead() && StorageUtil.GetIntValue(who, "Intel_ArcDead", 0) != id
+            StorageUtil.SetIntValue(who, "Intel_ArcDead", id)
+            StorageUtil.SetIntValue(who, "Intel_ArcDeadClue", k)
+            StorageUtil.SetIntValue(who, "Intel_ArcDeadAt", DEAD_TOTAKE)
+            StorageUtil.FormListAdd(self, "Intel_ArcDead", who, false)
+        EndIf
+        k += 1
+    EndWhile
+    WatchTheDead()
+EndFunction
+
+Bool Function TheDeadGone(Int id)
+    {True when nobody of the story is to be found dead, or they are out of the world by now. False: they stand alive
+    where the player may see them, and the asker's word that they were found dead would be a lie in plain sight.}
+    TakeTheDead(id)
+    Int k = 0
+    While k < 3
+        Actor who = IntelEngine.ArcForm(id, "cluedead" + k) as Actor
+        If who != None && !who.IsDead() && StorageUtil.GetIntValue(who, "Intel_ArcDeadAt", DEAD_TOTAKE) < DEAD_AWAY
+            Return false
+        EndIf
+        k += 1
+    EndWhile
+    Return true
+EndFunction
+
+Function TheDeadAreTold(Int id)
+    {The asker has made their request to the player (OnAskerArrived): the player has heard that these people were
+    found dead. A story that is dropped or runs out after that leaves them dead; one that never got this far gives
+    them back alive (WatchTheDead).}
+    Int k = 0
+    While k < 3
+        Actor who = IntelEngine.ArcForm(id, "cluedead" + k) as Actor
+        If who != None && StorageUtil.GetIntValue(who, "Intel_ArcDead", 0) == id
+            StorageUtil.SetIntValue(who, "Intel_ArcDeadTold", id)
+        EndIf
+        k += 1
+    EndWhile
+EndFunction
+
+Function WatchTheDead()
+    {Every look: the story's own dead are moved on by what is true now (as the captives are).}
+    Int i = StorageUtil.FormListCount(self, "Intel_ArcDead") - 1
+    While i >= 0
+        Actor who = StorageUtil.FormListGet(self, "Intel_ArcDead", i) as Actor
+        If who == None
+            StorageUtil.FormListRemoveAt(self, "Intel_ArcDead", i)
+        ElseIf who.IsDead()
+            ForgetDead(who, i)   ; laid out by the place, or died some other way: nothing more to do
+        Else
+            Int id = StorageUtil.GetIntValue(who, "Intel_ArcDead", 0)
+            Int k = StorageUtil.GetIntValue(who, "Intel_ArcDeadClue", 0)
+            Int at = StorageUtil.GetIntValue(who, "Intel_ArcDeadAt", DEAD_TOTAKE)
+            Int phase = IntelEngine.ArcField(id, "phase")   ; -1 gone from the book, 0 planned, 1 open, 2 ended
+            Bool live = phase == PHASE_PLANNED || phase == PHASE_OPEN
+            ObjectReference anchor = IntelEngine.ArcForm(id, "clueanchor" + k) as ObjectReference
+            If at == DEAD_TOTAKE
+                If !live
+                    ForgetDead(who, i)   ; never taken: nothing to undo
+                ElseIf !who.Is3DLoaded()
+                    ; Out of the world only while the game does not hold their body (as for a captive: switching off
+                    ; a body the game holds is what crashed big mod lists).
+                    who.Disable()
+                    StorageUtil.SetIntValue(who, "Intel_ArcDeadAt", DEAD_AWAY)
+                    Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " is gone from the world, to be found dead by the place")
+                ElseIf Unseen(who) && anchor != None && !Core().GroundInGame(anchor)
+                    ; Far off and out of view: the game's own way out of the loaded ground, as through any door.
+                    who.MoveTo(anchor, 120.0, 60.0, 0.0)
+                EndIf
+            ElseIf at == DEAD_AWAY && !live && !who.Is3DLoaded()
+                ; Only where the ground is not in the game now: nobody appears, or falls dead, before the player's
+                ; eyes. Otherwise it waits for a later look.
+                ; Never told to the player: the story is gone from the book, or it was dropped or ran out before its
+                ; asker had made their request (ending Lapsed, and no mark of the request: TheDeadAreTold). A dropped
+                ; or lapsed story has phase 2 and ending 17, never a phase below 0: the phase alone was asked here,
+                ; and a hunt that ran out before anyone heard of it had its person laid out dead for nothing.
+                Bool untold = phase < 0 || (IntelEngine.ArcField(id, "ending") == ENDING_LAPSED \
+                    && StorageUtil.GetIntValue(who, "Intel_ArcDeadTold", 0) != id)
+                If untold
+                    ; Given up before anyone heard of it: back where the game keeps them, alive.
+                    who.MoveToMyEditorLocation()   ; (still out of the world: moved, not shown)
+                    If !Core().GroundInGame(who)
+                        who.Enable()
+                        Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " was never said to be dead: back where they live")
+                        ForgetDead(who, i)
+                    EndIf
+                ElseIf anchor == None
+                    ; Said to be dead, and the place has no ground to lie on: dead where the game keeps them (left
+                    ; out of the world alive, they were gone for good and dead for nobody).
+                    who.MoveToMyEditorLocation()
+                    If !Core().GroundInGame(who)
+                        who.Enable()
+                        who.Kill()
+                        Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " lies dead where they lived (the place has no ground for them)")
+                        ForgetDead(who, i)
+                    EndIf
+                ElseIf !Core().GroundInGame(anchor)
+                    ; The story is over and the body was never laid out: it lies by the place all the same.
+                    who.MoveTo(anchor, 120.0, 60.0, 0.0)
+                    who.Enable()
+                    who.Kill()
+                    Core().DebugMsg("Arcs: #" + id + " " + who.GetDisplayName() + " lies dead by the place")
+                    ForgetDead(who, i)
+                EndIf
+            EndIf
+        EndIf
+        i -= 1
+    EndWhile
+EndFunction
+
+Function ForgetDead(Actor who, Int i)
+    StorageUtil.UnsetIntValue(who, "Intel_ArcDead")
+    StorageUtil.UnsetIntValue(who, "Intel_ArcDeadClue")
+    StorageUtil.UnsetIntValue(who, "Intel_ArcDeadAt")
+    StorageUtil.UnsetIntValue(who, "Intel_ArcDeadTold")
+    StorageUtil.FormListRemoveAt(self, "Intel_ArcDead", i)
 EndFunction
 
 Function TakeCaptive(Int id)

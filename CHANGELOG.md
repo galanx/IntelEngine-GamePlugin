@@ -1,5 +1,106 @@
 # Changelog
 
+## 4.2.0 — 2026-12-17
+
+Tell a friend to drop by Breezehome sometime. Days later, you might hear a knock. Someone beside you might hear it too. Let your friend in and they might suggest a walk, a meal or a trip to the market. If you spend the next hour catching up by the fire, the walk still starts when you leave.
+
+### Before you play
+
+- **Update from 4.1.1** by installing over it. Existing saves and settings carry over, with one change to the old task defaults described below. Going back to 4.1.1 loses the newer relationship assessments. IntelEngine rebuilds those over time.
+- **SkyrimNet 1.3.1 or newer is required.** Older versions may offer none of IntelEngine’s actions. The usual SKSE, SkyUI, PapyrusUtil and powerofthree’s Papyrus Extender requirements still apply.
+- **Keep Magelight UI enabled.** The installer includes 1.11.0. Skip that option if another mod already provides 1.11.0 or newer. Without Magelight, choice bars cannot appear and tasks needing approval cannot start. Papyrus MessageBox is no longer required.
+- **Ask before starting** now defaults to **Everyone** for each task. Saves still using the old defaults switch once. Your own settings are preserved.
+- **Stories may kill real people** is on by default. In certain stories, an eligible named resident can die permanently. Turn this off if you want those stories to use fictional victims. See [Story consequences](#story-consequences) below.
+
+### Visitors, invitations and time apart
+
+- Friends can remember an invitation you made in conversation. The invitation can lead to a visit days later, at most once every four in-game days across the world. A visitor from another hold needs a close connection to you. Mentioning your home alone doesn't schedule a visit.
+- A friend who missed you or accepted your invitation may suggest an outing that fits the hour, location and relationship. Choices include a walk, a meal, a drink, the market or a hunt. Some visits are just visits.
+- IntelEngine checks who lives in **this** home. A spouse or resident, including someone assigned there through SeverActions, may enter. A former follower flag, a housecarl’s job or being inside a different player home no longer grants entry. Companions entering with you can still come in.
+- Visitors knock, pause and knock again. Simply Knock supplies the sound when installed. People inside can hear it, and one nearby person may say something. Say your answer or select **Let them in** or **Send them away**.
+- A visitor already travelling when you go indoors now waits for permission before IntelEngine sends them through the door. An answer for a room you left or a visit another task replaced cannot admit that visitor.
+- An unanswered knock times out after about a minute of active play. The visitor assumes nobody was home. A personal story can get one more daylight attempt the next day, then wait for a meeting. Short requests such as bounties and keepsakes can expire. Sending someone away ends that request.
+- Travellers allow time for the road, approach from a plausible direction and avoid appearing in the camera’s view. A visitor or quest giver from elsewhere may ask around town for you. You might see it happen or hear about it later.
+- A visitor’s opening line no longer assumes you stayed where you were when they set out. Visitors already on the road defer their business if you enter a dungeon.
+- People close to you can talk to each other about how long you’ve been gone. They remember those conversations. The Director can consider them when deciding whether someone has a reason to visit or send word. These scenes are spaced out, with at most one a game day. They don't guarantee a visit.
+- A friend bringing a request can react to seeing you again first. Short separations get a passing remark or a continuation of your last conversation. Travelling together, waiting, fast travel and time in paused menus no longer manufacture a reunion. A reunion also fades once you’ve been together a while.
+
+### Companions on the road
+
+- A travelling companion who wanders beyond talking range in the same cave can still be part of the group. Companions can recall what they last saw that person doing and notice when they return. This awareness covers fellow travellers and reveals no hidden strangers.
+- Someone who heard you send a companion to another town can remember the plan after the conversation scrolls away. Knowing the destination doesn’t confirm arrival. Someone who missed the order may ask where that companion went during a lull. One question covers the group, and the reminder fades.
+- Travellers who witness a companion’s death give it priority over routine chatter. One available witness can speak up when there’s a quiet moment. The prompt depends on party membership and what the speaker witnessed.
+- A walk or hunt starts its timer when you set out. The outing can end after time together or prolonged separation. A conversation in progress gets time to finish. A stale dialogue target after the last line no longer keeps someone following you indefinitely. A new task can take over without an extra farewell.
+- On an accepted social outing, a custom follower flagged by SeverActions who isn’t already following can use IntelEngine’s temporary follow package. A lingering visit can no longer send that person home as you leave together. This walk doesn’t recruit them to the SeverActions roster.
+- IntelEngine tracks its temporary follow, releases it when the outing ends or another task takes over, and checks for abandoned follows on reload. It preserves recognized existing followers and other active IntelEngine roles. Ordinary outings still use the existing follower integrations.
+- Visitors release their waiting behaviour when the visit ends. IntelEngine leaves other mods’ orders in place on visits and makes way for scenes that need the NPC. Former followers with no daily routine can find their way home through multiple doors.
+- Dismiss someone in your house and they can head home after the conversation. Residents, family and people you told to wait stay put. Followers sent on errands are marked as waiting while away so follower mods are less likely to teleport them back.
+
+### Former followers and family
+
+- Former followers with a SeverActions home can use it as a base, go to town, visit an inn and return home. **Followers with a home stay there** and **Retainers stay at their work** let you keep those routines local. Both switches default to off.
+- A former companion’s background guides how they spend their time. An inn guest might be a traveller, performer or craftsperson. People with duties can visit as guests. Civilian companions stick to suitable destinations. Two people travelling together need a connection, which can come from existing memories or a shared backstory.
+- In **Your People**, choose **×** to stop IntelEngine planning an independent life for one person. They keep their history, greetings, visits and stories. **Bring back** restores the routine. The page also shows likely whereabouts.
+- Temporary quest allies no longer acquire a former follower’s routine just for fighting alongside you. On load, IntelEngine checks older records for evidence of actual service and clears unsupported vanilla records. People with court duties keep their posts.
+- SkyrimNet Relationships and Kinship can supply bonds, commitments and family ties through their own interfaces. Older integration paths remain available. Relationships is also recognized as an ESL.
+- Children can recognize familiar people after an absence. With Kinship, a grown son or daughter who has never met you can ask around and come looking for you. Younger children stay home. Your children are excluded from stories that would jail them, hold them captive or select them as victims.
+
+### Giving directions and sending messages
+
+- **“Take me to the Bannered Mare.”** Guides can lead you to places as well as people, wait if you fall behind and go inside with you. They stop at a dungeon entrance. A traveller who names you as part of the trip can lead it.
+- **“Go to the Bee and Barb, then meet me at the docks.”** One approval covers both legs. The traveller waits for you at the second stop.
+- **“Ask Alvor when he’ll be ready.”** Messengers can bring back an answer. Both participants remember off-screen exchanges. If no answer comes, the messenger can say so.
+- Travellers who agree to speed up, slow down or stop have the current task and pace available when SkyrimNet chooses the action. Approved trips start sooner. A messenger still on the way gets clearer information about what remains to do.
+- Routes now account for interiors behind other rooms, such as the Ragged Flagon. Districts without their own destination can resolve to the surrounding town. Walkers shuffling against an obstruction can retry their route.
+- A progressing errand or conversation can extend an errand’s deadline. Late hosts get their full waiting time on arrival. Meetings can outgrow the five active travel slots because each arrival frees a slot for the next guest.
+- An active conversation can keep a meeting going. Someone getting ready to leave can tell you first, giving you a chance to ask them to stay.
+
+### Answer without pausing
+
+- Offers, decisions, permission requests, knocks and calls to arms appear in a bar at the bottom of the screen. Speak to the person or hold the indicated arrow key or D-pad direction until it fills. Release early to cancel.
+- **Home** gives the bar keyboard and mouse focus. Use arrows and Enter, number keys or a click. **Escape** returns control. The bar checks bindings, avoids triggering other shortcuts and releases input when it closes. Long answers stack, and a chosen answer clears promptly.
+- **Answer windows by** lets desktop players opt into pausing. VR keeps running in either mode and supports the pointer, speech or configured controller buttons. The desktop dashboard still pauses play.
+- Unanswered offers expire without counting as a refusal. Tasks that need permission stay unapproved. Offers no longer repeat every minute. You can still answer a recent offer in conversation. Paused menus don't consume the response window.
+
+### Stories and the dashboard
+
+- Ask the person who gave you a story, or the person it depends on, what still needs to happen. They can explain the current step in their own words. Participants retain a short reminder of each of their last two story outcomes.
+- Open **Shift+7 → World** to see **Waits for** and when the conversation was last checked. **Show everything** includes pending stories and what holds them up. **Spoiler** reveals the goal of a conversation or the available answers.
+- If a conversation or decision is stuck, use **It came to this** or **Give this answer** and confirm a second time. Physical objectives such as reaching a place or finding an item still require play.
+- Fast conversations, long replies, delayed readings and a plain yes or no are handled more reliably. If you propose something, the other person agrees and you then confirm it, the story can recognize your decision. A question by itself leaves it open.
+- Talking first no longer causes a second copy of a request you already heard. Passing remarks let offers proceed. Greetings wait for story lines, and a slow arrival no longer causes a visitor to repeat their opening. A present companion can bring up their own request.
+- Lost quest markers can return. Item checks ignore capitalization. Two owners in the same house can each have their own hidden item. Ambush objectives now name a suitable road without sending you to find a leader who hasn't arrived.
+- Characters can distinguish a person mentioned in a story from someone they can physically lead you to. Private premises can grant temporary access for a required meeting. Search objectives remain private. A scripted brawl asks first unless you already chose it.
+- Court officials who can't leave can be met at their post. Deposed jarls lose that role. The Director uses your contact history and relationships when choosing an approach. Background events between other people no longer count as your last meeting.
+- **Your People** and **How People Stand With You** have name search and pages of 20. **Talk of the Day** shows four entries at a time, newest first. Controller hints, stale menu highlighting and missing MCM labels have been corrected.
+- **Soldiers per side at most** lets you scale down battle waves. The previous size is 22 per side.
+
+### Story consequences
+
+- A hunt can involve an actual local resident. If the story lapses before you hear the request, that person can return. Once you’ve been told, the death can be permanent even if you decline or abandon the story.
+- The selection excludes children, essential and protected NPCs, followers, people close to you, people needed by quests, court staff, merchants, innkeepers and bards.
+- The first qualifying story follows normal story pacing. Later losses are limited by time, intervening stories, town size and losses the town has already suffered. Fictional victims use names distinct from living NPCs and match the story’s description.
+
+### Compatibility, performance and other fixes
+
+- The Director recognizes actors from light plugins and high load-order positions. It resolves duplicate names more carefully, skips vanished temporary references and requires a unique exact name to recover a missing permanent reference. A duplicate of the player can no longer give a similarly named stranger the player’s dialogue history.
+- Story selection distributes candidate checks across frames and avoids repeatedly searching all loaded actors for a missing name. Spoken commands retain flexible name matching. Visitor placement also avoids a wait on the game thread.
+- Diary pages are excluded from IntelEngine memory reads, reducing repeated text in long saves. NPCs no longer receive gossip about themselves. Missing display names fall back to a usable name and character descriptions give models clearer identity information.
+- IntelEngine respects active quest movement and real objectives. Passive follower map markers such as those for Auri, Inigo, Lucien and Remi no longer block visits. A two-person background chat without movement or quest restrictions can coexist with visits.
+- The package includes SkyrimNet Actions V2 definitions alongside the existing actions. Automatic selection keeps the older format on builds that need it. The updated prompts also carry task pace, trip status, story progress, family context and companion awareness.
+
+### What was tested
+
+The release was tested on Skyrim SE 1.5.97 with SkyrimNet 1.4.2 and Magelight UI 1.11.0 in a small test profile. With an urgent memory added for the test, the regular scheduler picked a visitor and generated a multi-step story. The player entered Breezehome while the visitor was travelling. The visitor waited outside until invited in and the quest reached the journal. A separate walk test caught a stale dialogue target that could delay departure. The corrected build released the temporary follow after the walk without a reload. Both choice display modes were checked.
+
+All 116 checks in the offline suite passed. Additional compiled-script checks covered permission at the door, task handoffs, interrupted outings, stale dialogue targets and preserving other packages. Earlier 4.2 builds also ran on a full mod list. The final build was not tested on 1.6, 1.7 or VR. Story timing still depends on circumstances and the model.
+
+### Community credits
+
+- **WingedGuardian** suggested two-stop travel, guides to places and answers by messenger, and reported routing and large-meeting issues ([#69](https://github.com/galanx/IntelEngine-GamePlugin/issues/69), [#73](https://github.com/galanx/IntelEngine-GamePlugin/issues/73), [#72](https://github.com/galanx/IntelEngine-GamePlugin/issues/72), [#71](https://github.com/galanx/IntelEngine-GamePlugin/issues/71), [#68](https://github.com/galanx/IntelEngine-GamePlugin/issues/68), [#52](https://github.com/galanx/IntelEngine-GamePlugin/issues/52)).
+- **whyregister**, **DizzyDedman** and **deadohiosky** contributed story, dialogue, identity and relationship reports and suggestions. **Leytra** suggested individual control of former followers and reported Director issues. **kiloughs** suggested the battle size setting ([#9](https://github.com/galanx/IntelEngine-GamePlugin/issues/9)).
+- **Andy_A**, **The Archons' Number One Hater**, **GoodTimes**, **Faustus**, **OldStyle**, **Solendar** and **c0dis** reported issues with greetings, the Director, memory, rumours and story objectives. The choice bar and door work also address [#55](https://github.com/galanx/IntelEngine-GamePlugin/issues/55).
+
 ## 4.1.1 — 2026-12-07
 
 Fixes from reports since 4.1.0, and from the GitHub issues. Install it over 4.1.0 (or any 4.1 build); settings and saves carry over.

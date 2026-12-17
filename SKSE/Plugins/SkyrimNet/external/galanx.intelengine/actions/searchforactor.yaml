@@ -10,6 +10,7 @@ description: >
   - Requester COMES WITH YOU = SearchForActor (travel together)
   - Requester STAYS BEHIND, you go alone = FetchPerson (solo round trip)
   - You carry words, not guide someone = DeliverMessage
+  - The goal is a PLACE ("take me to the Bannered Mare") = LeadTheWay
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_NPCTasks
@@ -38,6 +39,13 @@ parameterMapping:
     name: taskOrigin
 
 eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
   - conditions:
       - decoratorName: is_in_combat
         arguments: ["currentActor"]

@@ -1,6 +1,6 @@
 plugin:
   name: IntelEngine
-  version: "4.1.1"
+  version: "4.2.0"
   description: "NPC task & story automation engine"
   icon: "\U0001F9E0"
 
@@ -235,7 +235,7 @@ schema:
     - name: "How alive the world is"
       path: "living_world.level"
       type: "select"
-      description: "Classic: as before 4.0. Rumors: the world moves on while you are away and you hear about it, but followers you left wait where you left them. Lives: followers you left behind live lives of their own (work at an inn, an adventure, a trip) and you can come upon them later; people close to you miss you while you are away."
+      description: "Classic: as before 4.0. Rumors: the world moves on while you are away and you hear about it, but followers you left wait where you left them. Lives: followers you left behind live lives of their own (a stay at an inn as a guest, or working there if that suits who they are; an adventure; a trip) and you can come upon them later; people close to you miss you while you are away."
       options:
         - "Classic"
         - "Rumors"
@@ -287,6 +287,27 @@ schema:
       path: "living_world.greetings"
       type: "bool"
       description: "On: someone you have a history with who notices you may say a word to you, by how long it has been and what you are to each other, and when you sit by yourself for a while somebody may come over. Off: nobody greets you or joins you on their own; stories and visitors who come with a reason are not affected."
+      defaultValue: true
+      category: "Living world"
+
+    - name: "Followers with a home stay there"
+      path: "living_world.homed_followers_stay"
+      type: "bool"
+      description: "Off: a follower you gave a home lives from it while you are away: a day in town or at the market, a hunt, now and then an adventure with old companions, and always back home after. On: they keep to their home. Either way they can miss you, come looking for you and have a part in stories."
+      defaultValue: false
+      category: "Living world"
+
+    - name: "Retainers stay at their work"
+      path: "living_world.retainers_stay"
+      type: "bool"
+      description: "Off: a former follower who now works for you as a retainer (SeverActions: a mine, a shop, a guard post, hired or held) may still take up a life of their own elsewhere while you are away. On: they stay at their work. Either way they can miss you, come looking for you and have a part in stories; the x beside them under Your People on the dashboard stops that too. Does nothing without SeverActions."
+      defaultValue: false
+      category: "Living world"
+
+    - name: "Stories may kill real people"
+      path: "living_world.real_deaths"
+      type: "bool"
+      description: "On: when someone of the town is found dead in a story, that person really dies, so you never meet them alive afterwards. Never anyone essential or protected, a child, a follower or anyone close to you, someone a quest needs, or anyone the town cannot do without (the court, a merchant, an innkeeper, a bard). Off: the dead of a story are strangers with names nobody in Skyrim bears."
       defaultValue: true
       category: "Living world"
 
@@ -503,6 +524,16 @@ schema:
       category: "Tasks"
 
     # ── Tasks: ask before starting ──
+    - name: "Answer windows by"
+      path: "tasks.answer_windows_by"
+      type: "select"
+      description: "Holding a key: the game goes on and each answer shows an arrow; hold that arrow on the arrow keys or the D-pad until the answer has filled. Home hands the window the mouse. Pausing the game: the window stops the game and takes the keys and the mouse."
+      options:
+        - "Holding a key"
+        - "Pausing the game"
+      defaultValue: "Holding a key"
+      category: "Tasks: ask before starting"
+
     - name: "Go somewhere"
       path: "tasks.confirm_go_to_location"
       type: "select"
@@ -511,7 +542,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Deliver a message"
@@ -522,7 +553,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Fetch someone"
@@ -533,7 +564,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Escort someone"
@@ -544,7 +575,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Search for someone"
@@ -555,7 +586,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Arrange a meeting"
@@ -577,7 +608,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     - name: "Deliver a message later"
@@ -588,7 +619,7 @@ schema:
         - "Disabled"
         - "Followers only"
         - "Everyone"
-      defaultValue: "Followers only"
+      defaultValue: "Everyone"
       category: "Tasks: ask before starting"
 
     # ── Tasks: what followers can be asked to do ──
@@ -725,6 +756,15 @@ schema:
       defaultValue: 2
       min: 1
       max: 5
+      category: "Politics"
+
+    - name: "Soldiers per side at most"
+      path: "politics.battle_soldiers"
+      type: "int"
+      description: "How many soldiers a side brings up in a battle at most. Lower it on a weaker PC."
+      defaultValue: 22
+      min: 6
+      max: 22
       category: "Politics"
 
     - name: "Political Engine integration (experimental)"

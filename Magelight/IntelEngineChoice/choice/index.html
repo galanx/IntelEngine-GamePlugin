@@ -6,8 +6,19 @@
 <title>IntelEngine choice</title>
 <!--
   IntelEngine choice popup (Papyrus IntelEngine_Core.ShowChoice).
-  IN  -- Magelight.Call(view, "ieChoiceShow", '{"token":"r1","title":"..","kind":"..","body":"..","buttons":["a","b"],"timeoutMs":0}')
-  OUT -- window.ieChoice("r1|<index>")  index 0..N-1 (Esc = last), or "r1|t" when the timer ran out.
+  IN  -- Magelight.Call(view, "ieChoiceKeys", "auto|<hint>")   who has the keys now: auto (the bar took them by itself),
+                                                              key (the player handed them over), none; and the hint to show
+  IN  -- Magelight.Call(view, "ieChoiceShow", '{"token":"r1","title":"..","kind":"..","body":"..","buttons":["a","b"],"timeoutMs":60000,
+                                                 "bar":true,"hint":".."}')
+         Magelight.Call(view, "ieChoicePick", "1")   the answer was given in talk: show it, then answer with it
+  IN  -- "hold": 700 in the payload: the bar is answered by HOLDING a key or a pad button while the game goes on (the
+         DLL reads the keys, IntelEngine's ChoiceHoldInput). Each answer shows its arrow; the DLL calls
+         window.ieChoicePress("1|700") when answer 1 is taken up (its button fills for 700 ms), ieChoicePress("-1")
+         when it is let go, and ieChoiceTaken("1") once it has been held for its time: the page lights it and answers.
+  OUT -- window.ieChoice("r1|<index>")  index 0..N-1, or "r1|t" when the timer ran out.
+  bar (A1, 4.2): a bar at the bottom of the screen; the game runs on behind it (VR players: a frozen game is not
+  immersive). The player takes it with the answer key (UI mode, no pause) or answers in talk; Escape gives the keys
+  back. Without "bar" (IntelEngine.ini ChoicePause=1): the old centred panel that pauses, Esc = the last button.
   Look: web/choice/preview.html's design (dashboard tokens). Text is set with textContent only.
 -->
 <style>
@@ -50,27 +61,112 @@
   .btn:focus { outline: 2px solid #fbbf24; outline-offset: 1px; }    /* what a pad or the arrow keys have selected */
   .btn.picked { filter: brightness(1.5); }
   .foot { margin-top: 10px; font-size: 10px; color: var(--gray-500); text-align: right; }
+
+  /* The bar (A1): along the bottom, the text on the left, the buttons side by side on the right. Answers that are
+     whole sentences (a story's decision) do not fit beside the text: then they go below it, and wrap among
+     themselves. (They used to keep their full width whatever the bar's: the text was squeezed to no width at
+     all, one letter a line, and the bar grew over the whole screen with its hint cut off, 2026-12-10.) */
+  body.bar { align-items: flex-end; }
+  .panel.bar { width: 960px; max-width: 94vw; margin-bottom: 4vh; transition: opacity .35s, transform .35s; }
+  .panel.bar .head { padding: 6px 14px; }
+  .panel.bar .head h1 { font-size: 13px; }
+  .panel.bar .body { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 14px 10px; }
+  .panel.bar .text { flex: 1 1 300px; min-width: min(300px, 100%); }
+  .panel.bar .kind { margin-bottom: 4px; }
+  .panel.bar .prompt { font-size: 13px; padding: 6px 10px; }
+  .panel.bar .btns { flex-direction: row; flex-wrap: wrap; flex: 0 1 auto; min-width: 0; max-width: 100%; margin-top: 0;
+                     margin-left: auto; justify-content: flex-end; }
+  .panel.bar .btn { width: auto; flex: 0 1 auto; min-width: 120px; max-width: 100%; text-align: left; }
+  /* Answers that do not fit in one row beside the text stand one below the other, each across the bar (the user,
+     2026-12-10: "they should probably stack on top of each other"). The page sets .stack after measuring (stackIfLong). */
+  .panel.bar.stack .body { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .panel.bar.stack .text { flex: 0 0 auto; min-width: 0; }
+  .panel.bar.stack .btns { flex-direction: column; flex-wrap: nowrap; margin-left: 0; width: 100%; }
+  .panel.bar.stack .btn { width: 100%; }
+  .panel.bar .timer { position: absolute; left: 0; right: 0; top: 0; margin: 0; height: 3px; border-radius: 8px 8px 0 0; }
+  .panel.bar { position: relative; }
+  .panel.bar .timer-label { display: none; }
+  /* The one line that says how the bar is answered (the game keeps the mouse until the answer key is pressed): not
+     in the smallest, dimmest type of the page. */
+  .panel.bar .foot { margin: 0; padding: 0 14px 8px; text-align: left; font-size: 12px; color: var(--gray-400); }
+  .panel.bar.leaving { opacity: 0; transform: translateY(16px); }
+  .btn.chosen { outline: 2px solid #34d399; outline-offset: 1px; filter: brightness(1.4); }
+  /* An answer held with a key or a pad button while the game goes on: its button fills for as long as it must be
+     held. Each answer shows the arrow that takes it (the arrow keys, a pad's D-pad), before its words. */
+  .btn { position: relative; overflow: hidden; }
+  .btn > span, .btn > kbd { position: relative; z-index: 1; }
+  .btn .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,255,255,.24); pointer-events: none; }
+  .btn.holding { filter: brightness(1.25); }
+  .btn kbd.cap { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 5px;
+                 color: var(--gray-200); border-color: rgba(229,231,235,.6); background: rgba(0,0,0,.4); }
+  .btn kbd.cap svg { display: block; }
+  .panel.hold .btn { justify-content: flex-start; }
+  .panel.hold .btn kbd { order: -1; flex: 0 0 auto; }
+  .btn.chosen span::before { content: '\2713  '; color: #34d399; }
 </style>
 </head>
 <body>
 <div id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="title">
   <div class="head"><h1 id="title"></h1><span class="tag">IntelEngine</span></div>
+  <div id="timer" hidden>
+    <div class="timer"><i id="bar"></i></div>
+    <div class="timer-label"><span id="timeoutLabel"></span><span id="secs"></span></div>
+  </div>
   <div class="body">
-    <div class="kind" id="kind"></div>
-    <div class="prompt" id="text"></div>
-    <div id="timer" hidden>
-      <div class="timer"><i id="bar"></i></div>
-      <div class="timer-label"><span id="timeoutLabel"></span><span id="secs"></span></div>
+    <div class="text">
+      <div class="kind" id="kind"></div>
+      <div class="prompt" id="text"></div>
     </div>
     <div class="btns" id="btns"></div>
-    <div class="foot" id="foot"></div>
   </div>
+  <div class="foot" id="foot"></div>
 </div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var panel = $('panel'), btnsEl = $('btns'), bar = $('bar');
-  var token = '', buttons = [], timerHandle = null, tickHandle = null, heldKey = null, heldTimer = null;
+  var token = '', buttons = [], timerHandle = null, tickHandle = null, heldKey = null, heldTimer = null, isBar = false;
+  var holdMs = 0;   // > 0: the bar is answered by holding a key while the game goes on
+
+  // The arrow an answer is taken with: left, up, right for the first, second, third; with two answers left and right.
+  var NS = 'http://www.w3.org/2000/svg';
+  function arrow(turn) {
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 12'); svg.setAttribute('width', '12'); svg.setAttribute('height', '12');
+    svg.style.transform = 'rotate(' + turn + 'deg)';
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M10 6H2.5M5.5 2.5L2 6l3.5 3.5');
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '1.7');
+    p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(p);
+    return svg;
+  }
+  function slotOf(i) { return buttons.length >= 3 ? i : (i === 0 ? 0 : 2); }
+  // The key caps: arrows while the bar is answered by holding, the numbers once the bar has the keys itself.
+  function setCaps(arrows) {
+    for (var i = 0; i < btnsEl.children.length; i++) {
+      var k = btnsEl.children[i].querySelector('kbd');
+      if (!k) continue;
+      k.textContent = '';
+      if (arrows) {
+        k.className = 'cap';
+        k.setAttribute('data-arrow', ['left', 'up', 'right'][slotOf(i)]);
+        k.appendChild(arrow([0, 90, 180][slotOf(i)]));
+      } else {
+        k.className = '';
+        k.removeAttribute('data-arrow');
+        k.textContent = String(i + 1);
+      }
+    }
+    panel.classList.toggle('hold', !!arrows);
+  }
+  function clearPress() {
+    for (var j = 0; j < btnsEl.children.length; j++) {
+      var f = btnsEl.children[j].querySelector('.fill');
+      if (f) { f.style.transition = 'none'; f.style.width = '0'; }
+      btnsEl.children[j].classList.remove('holding');
+    }
+  }
 
   // The panel is laid out for 1080p and scaled with the screen, by height on a wide screen and by width on a
   // square or upright surface (a headset panel), so it reads the same from a desk, a sofa and in VR.
@@ -78,9 +174,50 @@
     var k = Math.min((window.innerHeight || 1080) / 1080, (window.innerWidth || 1920) / 1920);
     panel.style.zoom = String(Math.min(Math.max(k, 0.6), 2.6) * 1.25);
   }
+  // The bar's answers sit in one row beside the text when they fit there (a task's Allow / Deny). When they do not
+  // (a decision's whole sentences), they are stacked one below the other. Measured, so that it holds for any
+  // language, any screen and any number of answers.
+  function stackIfLong() {
+    panel.classList.remove('stack');
+    var kids = btnsEl.children, text = panel.querySelector('.text');
+    if (!isBar || !kids.length || !text) return;
+    var first = kids[0].getBoundingClientRect(), last = kids[kids.length - 1].getBoundingClientRect(), beside = text.getBoundingClientRect();
+    if (Math.abs(first.top - last.top) > 2 || first.left < beside.right - 1) panel.classList.add('stack');
+  }
   fit();
-  window.addEventListener('resize', fit);
+  window.addEventListener('resize', function () { fit(); stackIfLong(); });
 
+  var leaveHandle = null;
+  var barHasKeys = false;   // the bar has the keys and the mouse just now (ieChoiceKeys says so)
+  var endsAt = 0, wholeMs = 0, heldLeft = null;
+  // The window's clock: `left` of `whole` milliseconds to go.
+  function startTimer(left, whole) {
+    stopTimer();
+    wholeMs = whole;
+    endsAt = Date.now() + left;
+    var clone = bar.cloneNode(true);                  // restart the drain
+    bar.parentNode.replaceChild(clone, bar); bar = clone;
+    var tick = function () {
+      var now = Math.max(0, endsAt - Date.now());
+      bar.style.transform = 'scaleX(' + (now / wholeMs) + ')';
+      $('secs').textContent = Math.ceil(now / 1000) + ' s';
+    };
+    tick();
+    tickHandle = setInterval(tick, 100);
+    timerHandle = setTimeout(function () { timerHandle = null; send('t'); }, left);
+  }
+  // The bar steps aside while a page that pauses the game is open over it (IntelEngine's dashboard: this view lay
+  // above it and took its clicks). Its clock stands still meanwhile and goes on when it is back.
+  window.ieChoiceHold = function (on) {
+    if (!token) return;
+    if (String(on) === '1') {
+      if (heldLeft === null && timerHandle !== null) { heldLeft = Math.max(1000, endsAt - Date.now()); stopTimer(); }
+    } else if (heldLeft !== null) {
+      var left = heldLeft;
+      heldLeft = null;
+      startTimer(left, wholeMs || left);
+    }
+  };
   function stopTimer() {
     if (timerHandle !== null) { clearTimeout(timerHandle); timerHandle = null; }
     if (tickHandle !== null) { clearInterval(tickHandle); tickHandle = null; }
@@ -94,7 +231,23 @@
     stopTimer();
     heldKey = null;
     if (heldTimer !== null) { clearTimeout(heldTimer); heldTimer = null; }
-    panel.classList.remove('visible');
+    if (isBar) {
+      // The bar stays, its answer lit, until the script takes the view away (Core.EndML): as long as it may hold
+      // the keys, the player sees it. It used to slide away by itself, and when the script was late the keys were
+      // still the bar's with nothing on screen (2026-12-12: "couldn't move ... until I pressed home, even if the
+      // menu wasn't there"). Only when nobody takes it away does it go by itself, after eight seconds.
+      // A bar that does not have the keys (answered by holding a key while the game goes on, in talk, or timed
+      // out) has nothing to give back: it shows its answer for a moment and goes. Waiting for the script there
+      // kept the answered bar up for a second or two on a busy game (2026-12-14: "take longer to disappear after
+      // choosing an option, as if waiting for the action").
+      // (The handle is kept, so that a bar shown meanwhile cancels it: it hid the next bar, which then timed out unseen.)
+      leaveHandle = setTimeout(function () {
+        panel.classList.add('leaving');
+        leaveHandle = setTimeout(function () { leaveHandle = null; panel.classList.remove('visible'); panel.classList.remove('leaving'); }, 380);
+      }, barHasKeys ? 8000 : 350);
+    } else {
+      panel.classList.remove('visible');
+    }
     var tryCall = function () {
       if (typeof window.ieChoice !== 'function') return false;
       try { window.ieChoice(msg); return true; } catch (e) { console.warn('[IntelEngine] choice send failed:', e); return false; }
@@ -106,13 +259,53 @@
     try { if (window.magelight && typeof window.magelight.send === 'function') window.magelight.send('__escapecapture', '1'); } catch (e) {}
   }
 
+  // The game hands a script every text in whatever spelling it met first, whatever its case: a script's "true"
+  // arrived as TRUE on a large load order, the payload was no JSON, and no window ever showed (2026-12-10: five
+  // windows in one evening, every one timed out unseen). The words JSON writes bare (true, false, null) are read
+  // in any case, outside quoted text; the script sends numbers instead of them now.
+  // <parsePayload>
+  function parsePayload(text) {
+    try { return JSON.parse(text); } catch (e) { /* read again below, the bare words set right */ }
+    var out = '', inText = false, i = 0;
+    while (i < text.length) {
+      var c = text.charAt(i);
+      if (inText) {
+        out += c;
+        if (c === '\\' && i + 1 < text.length) { out += text.charAt(i + 1); i += 2; continue; }
+        if (c === '"') inText = false;
+        i++;
+      } else if (c === '"') {
+        inText = true; out += c; i++;
+      } else if (/[A-Za-z]/.test(c)) {
+        var j = i;
+        while (j < text.length && /[A-Za-z]/.test(text.charAt(j))) j++;
+        var word = text.substring(i, j), low = word.toLowerCase();
+        out += (low === 'true' || low === 'false' || low === 'null') ? low : word;
+        i = j;
+      } else { out += c; i++; }
+    }
+    return JSON.parse(out);
+  }
+  // </parsePayload>
+
   // IN: a JSON string from Magelight.Call (or an object from the browser preview).
   window.ieChoiceShow = function (payload) {
     if (typeof payload === 'string') {
-      try { payload = JSON.parse(payload); } catch (e) { console.error('[IntelEngine] bad payload', e); return; }
+      try { payload = parsePayload(payload); } catch (e) { console.error('[IntelEngine] bad payload', e); return; }
     }
     payload = payload || {};
+    // (Its names in any case, for the same reason.)
+    var named = {};
+    for (var key in payload) {
+      if (Object.prototype.hasOwnProperty.call(payload, key)) named[key.toLowerCase()] = payload[key];
+    }
+    payload = named;
     stopTimer();
+    if (leaveHandle !== null) { clearTimeout(leaveHandle); leaveHandle = null; }
+    barHasKeys = false;
+    // A pick still held (shown, not yet sent) was the window before's: sent now, it would answer this one.
+    heldKey = null;
+    if (heldTimer !== null) { clearTimeout(heldTimer); heldTimer = null; }
     token = String(payload.token || '');
     // The labels are script strings, and the game's string pool keeps one spelling per word whatever its case:
     // "Deny" arrived as "deny" between "Allow" and "Deny (Silent)". Labels are sentence case: first letter up.
@@ -120,48 +313,112 @@
       var text = String(label);
       return text.charAt(0).toUpperCase() + text.slice(1);
     });
+    isBar = payload.bar === true || payload.bar === 1;   // (a number from the script: see parsePayload)
+    holdMs = isBar ? (parseInt(payload.hold, 10) || 0) : 0;
+    heldLeft = null;
+    panel.classList.toggle('bar', isBar);
+    document.body.classList.toggle('bar', isBar);
+    panel.classList.remove('leaving');
     $('title').textContent = String(payload.title || '');
     $('kind').textContent = String(payload.kind || '');
     $('text').textContent = String(payload.body || '');
     // Esc sends the last button (the caller's do-nothing answer). The footer said "no answer", but on a quest
     // offer that answer is "Not interested", which turns the quest down.
-    $('foot').textContent = '1-' + buttons.length + ' or arrows + Enter · Esc = ' + buttons[buttons.length - 1];
+    $('foot').textContent = isBar
+      ? String(payload.hint || '')
+      : '1-' + buttons.length + ' or arrows + Enter · Esc = ' + buttons[buttons.length - 1];
     btnsEl.textContent = '';
     buttons.forEach(function (label, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn ' + (i === 0 ? 'primary' : i === buttons.length - 1 ? 'danger' : 'neutral');
       b.setAttribute('data-index', String(i));
+      var f = document.createElement('i'); f.className = 'fill';
       var s = document.createElement('span'); s.textContent = String(label);
       var k = document.createElement('kbd'); k.textContent = String(i + 1);
-      b.appendChild(s); b.appendChild(k);
+      b.appendChild(f); b.appendChild(s); b.appendChild(k);
       b.addEventListener('click', function () { send(i); });
       btnsEl.appendChild(b);
     });
 
-    var ms = parseInt(payload.timeoutMs, 10) || 0;
+    var ms = parseInt(payload.timeoutms, 10) || 0;
     $('timer').hidden = ms <= 0;
     if (ms > 0) {
       if (ms < 1000) ms = 1000;
-      $('timeoutLabel').textContent = 'No answer = ' + (buttons[buttons.length - 1] || '');
-      var clone = bar.cloneNode(true);                  // restart the drain
-      bar.parentNode.replaceChild(clone, bar); bar = clone;
-      var t0 = Date.now();
-      var tick = function () {
-        var left = Math.max(0, ms - (Date.now() - t0));
-        bar.style.transform = 'scaleX(' + (left / ms) + ')';
-        $('secs').textContent = Math.ceil(left / 1000) + ' s';
-      };
-      tick();
-      tickHandle = setInterval(tick, 100);
-      timerHandle = setTimeout(function () { timerHandle = null; send('t'); }, ms);
+      $('timeoutLabel').textContent = isBar ? '' : 'No answer = ' + (buttons[buttons.length - 1] || '');
+      startTimer(ms, ms);
     }
 
+    setCaps(holdMs > 0);
     panel.classList.add('visible');
-    captureEscape();
-    if (btnsEl.firstChild) btnsEl.firstChild.focus();
+    stackIfLong();
+    // In the bar Escape is the host's: it gives the keys back to the game and the bar stays.
+    if (!isBar) captureEscape();
+    // Answered by holding, nothing is highlighted: the bar has no keys of its own, and a highlight would say it had.
+    if (holdMs > 0) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+    else if (btnsEl.firstChild) btnsEl.firstChild.focus();
   };
-  captureEscape();
+
+  // A key or a pad button is held for an answer while the game goes on (the DLL reads it and says so): the answer's
+  // button fills for as long as it must be held. "-1": let go, nothing happens.
+  window.ieChoicePress = function (arg) {
+    if (!token || !isBar) return;
+    var parts = String(arg).split('|'), i = parseInt(parts[0], 10), ms = parseInt(parts[1], 10) || holdMs || 700;
+    clearPress();
+    var el = i >= 0 ? btnsEl.children[i] : null;
+    if (!el) return;
+    var fill = el.querySelector('.fill');
+    el.classList.add('holding');
+    if (!fill) return;
+    void fill.offsetWidth;   // the empty start is laid out before the run begins
+    fill.style.transition = 'width ' + ms + 'ms linear';
+    fill.style.width = '100%';
+  };
+  // Held for its whole time: the answer is given (the DLL says so; the page lights it and sends it).
+  window.ieChoiceTaken = function (index) {
+    var i = parseInt(index, 10);
+    if (!token || !(i >= 0 && i < buttons.length)) return;
+    var el = btnsEl.children[i];
+    if (el) {
+      var fill = el.querySelector('.fill');
+      if (fill) { fill.style.transition = 'none'; fill.style.width = '100%'; }
+      el.classList.remove('holding');
+      el.classList.add('chosen');
+    }
+    send(i);
+  };
+
+  // Who has the keys (the script tells it whenever that changes), and the line that says how to answer right now.
+  // With the keys the first answer is highlighted, as in SeverActions' prompts: Enter takes it, the arrows move, the
+  // number keys and the mouse answer directly.
+  window.ieChoiceKeys = function (arg) {
+    if (!token || !isBar) return;
+    var text = String(arg), cut = text.indexOf('|'), who = cut < 0 ? text : text.slice(0, cut);
+    if (cut >= 0) $('foot').textContent = text.slice(cut + 1);
+    var has = who === 'auto' || who === 'key';
+    barHasKeys = has;
+    if (holdMs > 0) {
+      // The bar's own key gave it the keys and the mouse: numbers and a highlight, as a bar with the keys has them.
+      // Given back: the arrows again, and no highlight.
+      clearPress();
+      setCaps(!has);
+      stackIfLong();
+      if (!has && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    }
+    if (has && btnsEl.firstChild &&
+        Array.prototype.indexOf.call(btnsEl.children, document.activeElement) < 0) btnsEl.firstChild.focus();
+  };
+
+  // The answer was given in talk (the script read it): it lights up with a check mark, then the bar answers with it.
+  window.ieChoicePick = function (index) {
+    var i = parseInt(index, 10);
+    if (!token || heldKey !== null || !(i >= 0 && i < buttons.length)) return;
+    var el = btnsEl.children[i];
+    if (el) el.classList.add('chosen');
+    heldKey = { key: '', index: i };
+    stopTimer();   // an answer given in the last moments is not overtaken by the window's own clock
+    heldTimer = setTimeout(function () { heldTimer = null; send(i); }, 1200);
+  };
 
   // An answer given with a key is sent when that key comes up again (or after half a second): the popup closes
   // on the answer, and a key still held then reaches the game. Enter would open a chat box, and a pad's A,
@@ -169,7 +426,8 @@
   function pick(index, key) {
     if (!token || heldKey !== null) return;
     var el = btnsEl.children[index];
-    if (el) el.classList.add('picked');
+    if (el) el.classList.add(isBar ? 'chosen' : 'picked');
+    stopTimer();   // (as above)
     heldTimer = setTimeout(function () { heldTimer = null; send(index); }, 500);
     heldKey = { key: key, index: index };
   }
@@ -181,11 +439,14 @@
     if (!token) return;
     var k = e.key, n = parseInt(k, 10);
     if (heldKey) { e.preventDefault(); return; }
-    if (k === 'Escape') { e.preventDefault(); send(buttons.length - 1); return; }
+    if (k === 'Escape') { if (!isBar) { e.preventDefault(); send(buttons.length - 1); } return; }
+    if (e.repeat) { e.preventDefault(); return; }   // (a key held down answers once, not again and again)
     if (n >= 1 && n <= buttons.length && k.length === 1) { e.preventDefault(); pick(n - 1, k); return; }
     var els = btnsEl.children, idx = Array.prototype.indexOf.call(els, document.activeElement);
-    if (k === 'Enter' || k === ' ' || k === 'e' || k === 'E') {
-      // Ultralight does not click a focused button on Enter by itself. E is the game's Activate key.
+    if (k === 'Enter' || (!isBar && (k === ' ' || k === 'e' || k === 'E'))) {
+      // Ultralight does not click a focused button on Enter by itself. In the pausing window E (the game's Activate
+      // key) and Space answer too; in the bar, which has the keys the moment it appears, only Enter does, as in
+      // SeverActions' prompts: a key pressed for the game must not answer.
       if (idx >= 0) { e.preventDefault(); pick(idx, k); }
     } else if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'ArrowLeft' || k === 'ArrowRight' || k === 'Tab') {
       e.preventDefault();

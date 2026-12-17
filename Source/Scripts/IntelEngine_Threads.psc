@@ -330,6 +330,23 @@ Function Ended(Int id, Int stage, Int slot)
     EndIf
 EndFunction
 
+Bool Function MeetingUnderWay(Int id)
+    {A meeting the meeting system runs, with its host on the way to it or waiting at it. The journal's own deadline
+    (the hour of the meeting and the wait after it) does not end such a meeting: its host may have set out late (the
+    player slept or waited past the hour they were to leave), and the meeting system reports how it went when it is
+    over (OnMeetingOutcome). Delphine's meeting was closed as "time ran out" with her on the road and the player at
+    the place (2026-12-10).}
+    Actor owner = IntelEngine.StorylineOwner(id)
+    If owner == None || IntelEngine.StorylineField(id, "kind") != KIND_MEETING || !IsScheduledMeeting(id, owner)
+        Return False
+    EndIf
+    If StorageUtil.GetIntValue(owner, "Intel_IsScheduledMeeting") != 1
+        Return False
+    EndIf
+    IntelEngine_Core c = Core()
+    Return c != None && (c.FindSlotByAgent(owner) >= 0 || c.WaitsWithoutSlot(owner))
+EndFunction
+
 Function OnMeetingOutcome(Actor npc, String outcome)
     {From Core.StoreMeetingOutcome: how a meeting the meeting system arranged went.}
     If npc == None
@@ -371,7 +388,9 @@ Function Watch()
     Int[] overdue = IntelEngine.StorylineOverdue()
     Int i = 0
     While i < overdue.Length
-        Report(overdue[i], EV_TIME)
+        If !MeetingUnderWay(overdue[i])
+            Report(overdue[i], EV_TIME)
+        EndIf
         i += 1
     EndWhile
     Int[] ids = IntelEngine.StorylineOpenIds()
@@ -709,13 +728,13 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
         ElseIf spoken == 2
             answer = "Not now"
         Else
-            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks to be taken to " + place + ".", "I'll do it", "Not now")
+            answer = Core().ShowChoice(akNPC.GetDisplayName(), "Quest offer", akNPC.GetDisplayName() + " asks to be taken to " + place + ".", "I'll do it", "Not now", "", 0.0, akNPC)
         EndIf
     EndIf
     StorageUtil.UnsetFloatValue(akNPC, "Intel_AskingForHelp")
     If answer != "I'll do it"
         Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " asked (" + helpKind + ", " + subject + "); not taken on (" + answer + ", spoken " + spoken + ")")
-        If answer != "" && spoken == 0   ; said in talk, they heard it themselves
+        If answer != "" && answer != "TIMED_OUT" && spoken == 0   ; said in talk, they heard it themselves; no answer is nothing to tell
             Core().SendTransientEvent(akNPC, player, player.GetDisplayName() + " did not take on what " + akNPC.GetDisplayName() + " asked; it is not " + player.GetDisplayName() + "'s errand.")
         EndIf
         Return

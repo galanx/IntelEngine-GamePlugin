@@ -40,6 +40,9 @@ Float Property DEPARTURE_BUFFER_HOURS = 2.0 AutoReadOnly
 ; Someone a quest of the game holds when their arranged hour comes is asked again this often, this many times.
 Int Property SCHEDULE_HELD_TRIES = 8 AutoReadOnly
 Float Property SCHEDULE_HELD_WAIT_HOURS = 0.25 AutoReadOnly
+; A meeting due with every task slot taken tries again this often (B3: a slot is usually freed within moments, by one who
+; already waits at their own meeting going on without theirs: Travel.WantSlotForMeeting).
+Float Property SCHEDULE_SLOT_WAIT_HOURS = 0.05 AutoReadOnly
 
 ; =============================================================================
 ; SCHEDULED TASK TRACKING
@@ -167,6 +170,9 @@ Bool Function ScheduleMeeting(Actor akNPC, String destination, String timeCondit
         Int activeSlot = Core.FindSlotByAgent(akNPC)
         If activeSlot >= 0
             Core.ClearSlot(activeSlot, true)
+        ElseIf Travel && Travel.HoldsActor(akNPC)
+            ; B3: the meeting they wait at without a slot ends the same way.
+            Travel.EndWaitWithoutSlot(akNPC)
         EndIf
     EndIf
 
@@ -539,6 +545,7 @@ Function ClearScheduleSlot(Int slot)
         StorageUtil.UnsetStringValue(npc, "Intel_ScheduledReason")
         StorageUtil.UnsetIntValue(npc, "Intel_ScheduleHeldTries")
         StorageUtil.UnsetFloatValue(npc, "Intel_ScheduleHeldUntil")
+        StorageUtil.UnsetIntValue(npc, "Intel_ScheduleSlotWaitTold")
     EndIf
 
     ScheduledAgents[slot] = None
@@ -706,18 +713,26 @@ Function RunScheduledTask(Int slot)
     StorageUtil.UnsetIntValue(npc, "Intel_ScheduleHeldTries")
     StorageUtil.UnsetFloatValue(npc, "Intel_ScheduleHeldUntil")
 
-    ; Every task slot busy, and none of them theirs: a meeting waits for one, a quarter of an hour at a time, for as
-    ; long as it could still be kept; only after that is it off (by GoToLocation's own refusal below). (GitHub #52: a
-    ; meeting due with all five slots taken was called off at its hour.)
+    ; Every task slot busy, and none of them theirs: a meeting waits for one, for as long as it could still be kept; only
+    ; after that is it off (by GoToLocation's own refusal below). (GitHub #52: a meeting due with all five slots taken was
+    ; called off at its hour.) B3: meanwhile one who already waits at their own meeting goes on waiting without their
+    ; slot (Travel.WantSlotForMeeting), so a group meeting with more people than slots brings them all.
     If taskType == "travel" && Core.FindFreeAgentSlot() < 0 && Core.FindSlotByAgent(npc) < 0
         Float keptUntil = meetingGameTime + StorageUtil.GetFloatValue(Game.GetPlayer(), "Intel_MeetingTimeoutHours", 5.0) / 24.0
-        Float nextTry = Utility.GetCurrentGameTime() + SCHEDULE_HELD_WAIT_HOURS / 24.0
+        Float nextTry = Utility.GetCurrentGameTime() + SCHEDULE_SLOT_WAIT_HOURS / 24.0
         If nextTry < keptUntil
+            If Travel
+                Travel.WantSlotForMeeting()
+            EndIf
+            If StorageUtil.GetIntValue(npc, "Intel_ScheduleSlotWaitTold") != 1
+                StorageUtil.SetIntValue(npc, "Intel_ScheduleSlotWaitTold", 1)
+                Core.DebugMsg("Schedule: every task slot is busy - " + npc.GetDisplayName() + "'s meeting at " + destination + " waits for one")
+            EndIf
             StorageUtil.SetFloatValue(npc, "Intel_ScheduleHeldUntil", nextTry)
-            Core.DebugMsg("Schedule: every task slot is busy - " + npc.GetDisplayName() + "'s meeting at " + destination + " waits a quarter of an hour for one")
             Return
         EndIf
     EndIf
+    StorageUtil.UnsetIntValue(npc, "Intel_ScheduleSlotWaitTold")
 
     ; If NPC is already on a task, clear it first so the scheduled task takes priority
     If npc.IsInFaction(Core.IntelEngine_TaskFaction)
@@ -725,6 +740,9 @@ Function RunScheduledTask(Int slot)
         Int existingSlot = Core.FindSlotByAgent(npc)
         If existingSlot >= 0
             Core.ClearSlot(existingSlot, true)
+        ElseIf Travel && Travel.HoldsActor(npc)
+            ; B3: waiting at an earlier meeting without a slot: ended the same way.
+            Travel.EndWaitWithoutSlot(npc)
         EndIf
     EndIf
 
@@ -815,13 +833,29 @@ Function CancelSchedule(Actor npc)
     EndWhile
 EndFunction
 
+Bool Function CancelRow(Int slot)
+    {The player calls off a row (the dashboard, the MCM). One who waits at that meeting without a task slot (B3) has no
+    row among the tasks: calling off their meeting's row ends the wait too (true then), as the task's own cancel would.}
+    Bool ended = false
+    If slot >= 0 && slot < MAX_SCHEDULED
+        Actor waiting = ScheduledAgents[slot]
+        If waiting != None && Travel && Travel.HoldsActor(waiting)
+            StorageUtil.SetStringValue(waiting, "Intel_Result", "cancelled")
+            Travel.EndWaitWithoutSlot(waiting)
+            ended = true
+        EndIf
+    EndIf
+    ClearScheduleSlot(slot)
+    Return ended
+EndFunction
+
 Function CancelAllSchedules()
     {Cancel all scheduled tasks}
 
     Int i = 0
     While i < MAX_SCHEDULED
         If ScheduledAgents[i] != None
-            ClearScheduleSlot(i)
+            CancelRow(i)
         EndIf
         i += 1
     EndWhile

@@ -2,11 +2,13 @@
 ### NPC Autonomy, Faction Politics & Player-Driven Task Framework for SkyrimNet
 
 > [!IMPORTANT]
-> **Compatibility:** IntelEngine 4.1.1 was played on Skyrim SE 1.5.97 (a small test setup; 4.1.0 also on a full Nolvus Awakening load order), and run on a bare setup without a model on 1.6.640, 1.6.1170 and 1.7.104 (start, save and load, a story's hiding place, travel, a battle) and, 4.1.0 as far as that goes without a headset, on VR 1.4.15; what was played and what was not is in the [changelog](CHANGELOG.md).
+> **IntelEngine 4.2.0** requires **SkyrimNet 1.3.1 or newer**. The installer includes **Magelight UI 1.11.0**. Keep it enabled unless another mod provides that version or newer.
 >
-> IntelEngine 4.0.0 updates the DLL, the scripts and the plugin's SkyrimNet content. Like 3.8, it requires SkyrimNet Beta 27 or newer (its travel prompt uses the `get_place_names` decorator added in Beta 27); Beta 26 and earlier are incompatible. 4.0 was played on Skyrim SE 1.5.97, on a small test setup and on a full Nolvus load order; what was played and what was not is in the [changelog](CHANGELOG.md). The 3.6.0 runtime components were tested with official Beta 28.
+> Install the full release ZIP over 4.1.1. Your saves and settings carry over. Task approval now defaults to **Everyone**. Switch off **Stories may kill real people** if you prefer fictional victims.
 >
-> This repository carries a compatibility update for current SkyrimNet releases. IntelEngine was originally created by [Galanx](https://github.com/galanx).
+> Read the [4.2 changelog](CHANGELOG.md) for visits, companion awareness, story controls, upgrade details and testing. The release build was played on Skyrim SE 1.5.97 with SkyrimNet 1.4.2.
+>
+> IntelEngine was created by [Galanx](https://github.com/galanx).
 > **Have issues? Report them here:** [IntelEngine GamePlugin issues](https://github.com/galanx/IntelEngine-GamePlugin/issues). Include your Skyrim, SKSE, SkyrimNet and IntelEngine versions and relevant logs with personal information removed.
 
 Read the [player FAQ](FAQ.md) for Galanx's original answers, dated 3.6.0 updates, and migration guidance.
@@ -94,7 +96,7 @@ A living political system where 9 factions (configurable) scheme, trade, and wag
 People you know get on with their lives while you are away:
 
 - **Unfinished business** — NPCs ask things of you in conversation, and you answer in your own words. What they ask (find someone, bring an item, speak with someone for them) is where a story begins: it goes to the story writer with the reason they gave, and they come back to it with an offer, or it stays talk. Asking to be taken somewhere is a request of its own: they walk with you, the journal keeps it with a marker, and it can change course as you talk. How it ended is remembered, and heard of in their hold.
-- **Followers left behind** live lives of their own: work at an inn, an adventure, a trip, home for a while, and you can come upon them later.
+- **Followers left behind** live lives of their own, each by who they are: a stay at an inn (as a guest, or earning their keep there in their own way), an adventure, a trip, home for a while, and you can come upon them later.
 - **A director that waits for a reason** — each candidate is judged on their own memories; nobody comes without a real reason of their own, and moments wait for a good time (arriving in a town, waking up, leaving a dungeon).
 - **Group travel** — "Lydia, Uthgerd, wait for me at the Bannered Mare" sends them together.
 
@@ -328,7 +330,7 @@ Every setting has one name: the MCM, the dashboard's Settings tab and SkyrimNet'
 | NPCs on a task at once | 5 | 1-5 | How many NPCs can be active at once |
 | Wait at a destination (game hours) | 48 | 6-168 | How long an NPC you sent somewhere waits there for you |
 | Visit ends when you walk away (units) | 800 | 300-2000 | How far you walk before an NPC who stayed with you after a task goes back to their own day |
-| Ask before starting | Followers only (Arrange a meeting: Everyone) | Disabled / Followers only / Everyone | Set per action. With Magelight the prompt is a Magelight popup. It closes after 20 seconds, and no answer counts as a silent deny. Director actions never prompt |
+| Ask before starting | Everyone | Disabled / Followers only / Everyone | Set per action. The question is a bar at the bottom of the screen and the game goes on (since 4.2: before, it paused the game, and only followers were asked about by default): say your answer, or press Home to choose with keys, mouse or pad. No answer within 30 seconds counts as a silent deny. Director actions never ask |
 | What followers can be asked to do | All on | On/Off per action | Off: that action is refused for your active followers, without a prompt |
 | Report back after a delivery | On | On/Off | Messengers narrate delivery completion |
 | Wait for you at a meeting (game hours) | 5 | 1-12 | How long NPCs wait at meeting spots |
@@ -373,7 +375,9 @@ One switch per kind of story. The switch carries a name in plain words; the Dire
 
 ## In-Game Dashboard
 
-IntelEngine provides an optional real-time React dashboard via [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1 or newer** (recommended), with [PrismaUI](https://www.prismaui.dev/) as a frozen fallback. Install a host separately; neither runtime is bundled. With neither usable host, the dashboard is unavailable but IE gameplay and the MCM remain enabled.
+IntelEngine provides an optional real-time React dashboard via [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1 or newer** (it comes with IntelEngine's installer since 4.2), with [PrismaUI](https://www.prismaui.dev/) as a frozen fallback. With neither usable host, the dashboard is unavailable but IE gameplay and the MCM remain enabled. The dashboard pauses the game while it is open; IntelEngine's windows do not.
+
+**IntelEngine's windows** (a story's offer, a decision, a knock at your door, a task to allow, a call to arms) are a bar at the bottom of the screen since 4.2, and the game goes on behind them, in VR too. You keep your controls while a bar is up. Each answer shows an arrow: hold that arrow on the keyboard, or the same direction on a pad's D-pad, until the answer has filled. Those three buttons are kept from the game and from other mods meanwhile; the bar goes by the device you play with (a pad when one is connected, else the keyboard): if one of its three buttons is bound to something you do while playing (moving, fighting), nothing is held and the bar takes the keys itself. Home hands the bar the keys and the mouse (arrows and Enter, 1-3, a click), and Escape gives them back. Or say your answer to the person it is about (it is read from your talk, in any language). The setting "Answer windows by" switches to a window that pauses the game and takes the controls. In VR the bar takes the pointer, or you say your answer; the game goes on there with either setting, because the window host does not pause a VR game. Unanswered, the bar slides away after its time: an offer is neither taken nor refused, a task is not allowed. In `IntelEngine.ini` under `[General]`: `ChoiceKey` (the key, as a DirectInput code; 199 = Home), `ChoiceHoldMs` (how long an answer is held, 700; 0 = not answered by holding), `ChoiceHoldKeys`, `ChoiceHoldPad` and `ChoiceHoldVR` (the three buttons for the first, second and third answer: the arrow keys, the D-pad, and none for a headset's controllers), `ChoiceFocus` (where an answer cannot be held: 1 = the bar takes the keys by itself, 0 = it waits for its key), `ChoicePause=1` (the old window that pauses the game, only as a way back), `ActionFormat` (`auto`, `1` or `2`: SkyrimNet's older action format or Actions V2).
 
 Open with the configured hotkey (default: Shift+7). Skyrim must have foreground focus and exactly the configured Ctrl/Shift/Alt modifiers; release a held combo after returning focus. Another host's input ownership blocks opening without stealing focus or showing a notice. Magelight preserves the dashboard's game pause and supports Escape close; PrismaUI retains its existing X/hotkey close behavior without new Escape support.
 
@@ -486,7 +490,7 @@ Six settings under "Living world" (SkyrimNet's plugin settings page, the MCM's S
 
 **Unfinished business.** What someone asks of you in conversation (`AskPlayerForHelp`) is answered in your own words: a yes or a no said to them counts, and a window asks only when you said nothing. Asked to take them somewhere, your yes opens an objective under Miscellaneous, "Unfinished Business", with a marker, and they walk with you. Asked to find someone, bring an item or speak with someone for them, nothing is noted at once (since 4.0.3): the asking goes to the story writer as the beginning of a story of the town, written, paced and offered like every other, and when no story can begin it stays talk. A meeting arranged in conversation is a request too. At most six are open, never two from one person. The journal watches for the deed (the person found, the item in your pack, the place reached, you back with them) and closes it: they pay what they offered, the item changes hands, and they remember it. You can turn a request down (`PlayerTurnsDownRequest`). While it is open, the one who asked can call it off, give more time, need it sooner, offer more gold or want something else (`ChangeWhatIAsked`); the one it was about can send an answer back through you or come along (`SendWordBack`). How it ended is heard of in the asker's hold.
 
-**Followers left behind.** At "Lives", a follower you dismissed starts a life of their own after a while: work at an inn of the hold, an adventure at a dungeon (sometimes with another former follower), a trip to a town, or home for a while. Every step happens where you cannot see it; they remember it, people may have heard of it, and when you come upon them they notice you. Taking them back ends it at once.
+**Followers left behind.** At "Lives", a follower you dismissed starts a life of their own after a while: a stay at an inn of the hold, an adventure at a dungeon (sometimes with another former follower), a trip to a town, or home for a while. What they do at the inn goes by who they are, read once from their bio: most are simply guests there; only those it suits work for bed and board, play and sing, hire out their sword, hunt, or live by a craft or by their wits; and someone with a post or a lord to go back to (a housecarl, a soldier) takes no work: they go home more often and are guests when you meet them at an inn. Every step happens where you cannot see it; they remember it, people may have heard of it, and when you come upon them they notice you. Taking them back ends it at once.
 
 **Public pleas.** Ordinary people where you are can cry out for help to everyone around, then come over with the offer.
 
@@ -566,18 +570,18 @@ Both preserved legacy pairs reproduced their verified converted bytes through th
 
 ## Requirements
 
-- Skyrim Special Edition / Anniversary Edition. 4.1.1 was played on Skyrim SE 1.5.97 (a small test setup) and run on the same bare setups of 1.6.640, 1.6.1170 and 1.7.104 as below; 4.1.0 was also played on a full Nolvus Awakening load order and run on VR 1.4.15; what was run on each is in the changelog. 4.0 and 3.8 were tested on Skyrim SE 1.5.97, on a small test setup and on a full Nolvus Awakening load order; beyond that, the alpha 3 build of 4.0 was run on Skyrim 1.6.640, 1.6.1170 and 1.7.104 on a bare setup (it starts, logs arrivals, saves and loads, draws up a battle; no story was played there) and on VR 1.4.15 without a headset (it starts, logs arrivals and scans the world; a save loaded on VR was seen by the maintainer on the build just before it, a battle not yet). Alpha 4 was run on those three again to read a story's papers, not on VR. Alpha 5 changes one script and was played on 1.5.97 only; 4.0.0 is alpha 5 with its version number changed. The start-up crash on 1.7 and the load crash on VR of the earlier alphas are fixed. Not run: 1.6.353 and older, GOG. 3.6.0 was tested on 1.6.1170 and 1.7.104. VR 1.4.15 should work and was partly tested.
+- Skyrim Special Edition / Anniversary Edition. See the [changelog](CHANGELOG.md) for runtime coverage by release.
 - [SKSE](https://skse.silverlock.org/)
-- [SkyrimNet](https://github.com/MinLL/SkyrimNet-GamePlugin): 4.0 was played with SkyrimNet 1.2.0 and 1.3.1; 3.8 was tested with SkyrimNet 1.1.1 Alpha; Beta 28 was used for 3.6.0 testing. Declared minimum: Beta 27.
+- [SkyrimNet](https://github.com/MinLL/SkyrimNet-GamePlugin) **1.3.1 or newer**. Older builds may offer none of the actions because they lack the `is_empty` rule.
 - [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604) (MCM)
 - [PapyrusUtil](https://www.nexusmods.com/skyrimspecialedition/mods/13048) (persistent storage)
 - [powerofthree's Papyrus Extender](https://www.nexusmods.com/skyrimspecialedition/mods/22854) (package management, linked refs)
-- Papyrus MessageBox (choice prompts; only needed without Magelight UI): [Papyrus MessageBox - SKSE NG](https://www.nexusmods.com/skyrimspecialedition/mods/83578) for Skyrim 1.6 and earlier, or [PapyrusMessageBox-1.7.104](https://www.nexusmods.com/skyrimspecialedition/mods/193932) for Skyrim 1.7
+- [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1+** (comes with IntelEngine's installer, 1.11.0, recommended option; untick it when another mod already gives you 1.11.0 or newer). It draws IntelEngine's windows and the dashboard. Without it no window is shown: offers wait for another meeting and tasks that ask first are not allowed. (Papyrus MessageBox is no longer needed: no window pauses the game.)
 
 ### Optional
 
-- [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1+** — optional, recommended dashboard host. Install separately. With it, IE's choice prompts (Allow/Deny, door knock, quest offer) open as a Magelight page instead of a message box; a prompt waits while another Magelight window, such as the dashboard, holds the screen.
 - [PrismaUI](https://www.prismaui.dev/) — optional frozen dashboard fallback; no new features or fixes on this path. Neither host is required for IE gameplay.
+- SkyrimNet Relationships (2.1 or later) and SkyrimNet Kinship (1.10 or later) — read through their own interfaces for who someone is to you (bond, romance, your children). IntelEngine keeps its own reading of how people stand with you without them.
 
 ---
 

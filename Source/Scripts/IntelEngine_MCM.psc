@@ -63,6 +63,7 @@ Int OID_CancelAllSchedules
 Int OID_DebugMode
 Int OID_MaxTasks
 Int OID_DefaultWaitHours
+Int OID_AnswerWindowsBy
 Int OID_ConfirmGoToLocation
 Int OID_ConfirmDeliverMessage
 Int OID_ConfirmFetchPerson
@@ -106,6 +107,9 @@ Int OID_LWLifeDays
 Int OID_LWSkippedTime
 Int OID_LWTitleStories
 Int OID_LWGreetings
+Int OID_LWHomedStay
+Int OID_LWRetainersStay
+Int OID_LWRealDeaths
 Int OID_HomeAllowAll
 Int OID_HomeBlockCivilians
 Int OID_HomeFollowersOnly
@@ -662,6 +666,7 @@ Function ShowSettingsPage()
     AddHeaderOption("$IntelEngine_AskBeforeStarting")
     ; 0=Disabled, 1=Followers only, 2=Everyone
     If Core != None && Core.StoryEngine != None
+        OID_AnswerWindowsBy = AddTextOption("$IntelEngine_AnswerWindowsBy", AnswerByLabel(Core.StoryEngine.ChoiceAnswerMode))
         OID_ConfirmGoToLocation = AddTextOption("$IntelEngine_GoSomewhere", ConfirmModeLabel(Core.StoryEngine.ConfirmGoToLocation))
         OID_ConfirmFetchPerson = AddTextOption("$IntelEngine_FetchSomeone", ConfirmModeLabel(Core.StoryEngine.ConfirmFetchPerson))
         OID_ConfirmDeliverMessage = AddTextOption("$IntelEngine_DeliverMessage", ConfirmModeLabel(Core.StoryEngine.ConfirmDeliverMessage))
@@ -718,6 +723,9 @@ Function ShowSettingsPage()
         OID_LWSkippedTime = AddToggleOption("$IntelEngine_SkippedTime", Core.StoryEngine.LivingWorldSkippedTime)
         OID_LWTitleStories = AddToggleOption("$IntelEngine_TitleStories", Core.StoryEngine.LivingWorldTitleStories)
         OID_LWGreetings = AddToggleOption("$IntelEngine_Greetings", !Core.StoryEngine.LivingWorldNoGreetings)
+        OID_LWHomedStay = AddToggleOption("$IntelEngine_HomedStay", Core.StoryEngine.LivingWorldHomedStay)
+        OID_LWRetainersStay = AddToggleOption("$IntelEngine_RetainersStay", Core.StoryEngine.LivingWorldRetainersStay)
+        OID_LWRealDeaths = AddToggleOption("$IntelEngine_RealDeaths", !Core.StoryEngine.LivingWorldNoRealDeaths)
         OID_LWWaitDays = AddSliderOption("$IntelEngine_WaitDays", Core.StoryEngine.LivingWorldWaitDays, "{0}")
         OID_LWLifeDays = AddSliderOption("$IntelEngine_LifeDays", Core.StoryEngine.LivingWorldLifeDays, "{0}")
     EndIf
@@ -1029,6 +1037,14 @@ Function CycleLivingWorld(Int optionId)
     SetTextOptionValue(optionId, LivingWorldLabel(which, value))
 EndFunction
 
+String Function AnswerByLabel(Int mode)
+    {The two ways a window is answered, as on SkyrimNet's settings page.}
+    If mode == 1
+        Return "$IntelEngine_PausingTheGame"
+    EndIf
+    Return "$IntelEngine_HoldingAKey"
+EndFunction
+
 String Function ConfirmModeLabel(Int mode)
     If mode == 0
         return "$IntelEngine_Disabled"
@@ -1254,6 +1270,34 @@ Event OnOptionSelect(Int optionId)
         EndIf
         Core.StoryEngine.SetLivingWorldSetting("livingWorldGreetings", greet)
         SetToggleOptionValue(OID_LWGreetings, !Core.StoryEngine.LivingWorldNoGreetings)
+    ElseIf optionId == OID_LWHomedStay && Core != None && Core.StoryEngine != None
+        Float stay = 1.0
+        If Core.StoryEngine.LivingWorldHomedStay
+            stay = 0.0
+        EndIf
+        Core.StoryEngine.SetLivingWorldSetting("livingWorldHomedStay", stay)
+        SetToggleOptionValue(OID_LWHomedStay, Core.StoryEngine.LivingWorldHomedStay)
+    ElseIf optionId == OID_LWRetainersStay && Core != None && Core.StoryEngine != None
+        Float atWork = 1.0
+        If Core.StoryEngine.LivingWorldRetainersStay
+            atWork = 0.0
+        EndIf
+        Core.StoryEngine.SetLivingWorldSetting("livingWorldRetainersStay", atWork)
+        SetToggleOptionValue(OID_LWRetainersStay, Core.StoryEngine.LivingWorldRetainersStay)
+    ElseIf optionId == OID_LWRealDeaths && Core != None && Core.StoryEngine != None
+        Float real = 1.0
+        If !Core.StoryEngine.LivingWorldNoRealDeaths
+            real = 0.0
+        EndIf
+        Core.StoryEngine.SetLivingWorldSetting("livingWorldRealDeaths", real)
+        SetToggleOptionValue(OID_LWRealDeaths, !Core.StoryEngine.LivingWorldNoRealDeaths)
+    ElseIf optionId == OID_AnswerWindowsBy && Core != None && Core.StoryEngine != None
+        Int answerBy = 0
+        If Core.StoryEngine.ChoiceAnswerMode == 0
+            answerBy = 1
+        EndIf
+        Core.StoryEngine.ChoiceAnswerMode = answerBy
+        SetTextOptionValue(optionId, AnswerByLabel(answerBy))
     ElseIf optionId == OID_ConfirmGoToLocation
         CycleConfirmMode(optionId, "GoToLocation")
     ElseIf optionId == OID_ConfirmDeliverMessage
@@ -1639,6 +1683,12 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_TitleStories_Info")
     ElseIf optionId == OID_LWGreetings
         SetInfoText("$IntelEngine_Greetings_Info")
+    ElseIf optionId == OID_LWHomedStay
+        SetInfoText("$IntelEngine_HomedStay_Info")
+    ElseIf optionId == OID_LWRetainersStay
+        SetInfoText("$IntelEngine_RetainersStay_Info")
+    ElseIf optionId == OID_LWRealDeaths
+        SetInfoText("$IntelEngine_RealDeaths_Info")
     ElseIf optionId == OID_LWWaitDays
         SetInfoText("$IntelEngine_WaitDays_Info")
     ElseIf optionId == OID_LWLifeDays
@@ -1651,6 +1701,8 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_DefaultWait_Info")
     ElseIf optionId == OID_ResetAllTasks
         SetInfoText("$IntelEngine_ResetAllTasks_Info")
+    ElseIf optionId == OID_AnswerWindowsBy
+        SetInfoText("$IntelEngine_AnswerWindowsBy_Info")
     ElseIf optionId == OID_ConfirmGoToLocation || optionId == OID_ConfirmDeliverMessage || \
            optionId == OID_ConfirmFetchPerson || optionId == OID_ConfirmEscortTarget || \
            optionId == OID_ConfirmSearchForActor || optionId == OID_ConfirmScheduleFetch || \
@@ -1784,7 +1836,8 @@ Bool Function IsScheduleCancelOption(Int optionId)
             If display != "Empty"
                 Bool confirm = ShowMessage(ScheduleRow(display, true), true, "$Yes", "$No")
                 If confirm
-                    Core.Schedule.ClearScheduleSlot(i)
+                    ; B3: ends the wait of one who waits at that meeting without a task slot too.
+                    Core.Schedule.CancelRow(i)
                     ForcePageReset()
                 EndIf
             EndIf

@@ -1150,13 +1150,18 @@ Function HailPlayer(Actor caller)
     String body = IntelEngine.BattleSay("choice_body", theirs, others, caller.GetDisplayName())
     String choice = ""
     If othersWouldHave
-        choice = Core.ShowChoice(caller.GetDisplayName(), "Battle", body, joinTheirs, joinOthers, stayOut, 30.0)
+        choice = Core.ShowChoice(caller.GetDisplayName(), "Battle", body, joinTheirs, joinOthers, stayOut, 30.0, caller)
     Else
-        choice = Core.ShowChoice(caller.GetDisplayName(), "Battle", body, joinTheirs, stayOut, "", 30.0)
+        choice = Core.ShowChoice(caller.GetDisplayName(), "Battle", body, joinTheirs, stayOut, "", 30.0, caller)
     EndIf
     caller.ClearLookAt()
     If !IntelEngine.IsBattleActive() || PlayerBattleSide != ""
         Return          ; it is over, or they took a side by word in the meantime
+    EndIf
+    If choice == "TIMED_OUT"
+        ; No answer: nobody was turned down; the player may still take a side by word (JoinBattleByWord).
+        Core.DebugMsg("Battle: no answer to the call to arms")
+        Return
     EndIf
     If choice == joinTheirs
         JoinBattleSide(theirs)
@@ -1381,6 +1386,12 @@ EndFunction
 
 Int Function GetWaveSoldierCount(Int waveNum)
     ; Battlefield::WaveSize: 8+5+4+3+2 = 22 a side, the lines that draw up being the bigger part.
+    ; A6: scaled in the DLL by "Soldiers per side at most" (Battlefield::ScaledWave); the numbers below are the
+    ; full waves, for a DLL that does not answer.
+    Int scaled = IntelEngine_Speech.BattleWaveSize(waveNum)
+    If scaled > 0 || waveNum > 2
+        return scaled
+    EndIf
     If waveNum == 1
         return 8
     ElseIf waveNum == 2

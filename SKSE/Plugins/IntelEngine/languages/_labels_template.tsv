@@ -68,13 +68,19 @@ label	Battle	Battle
 label	The field is yours, though none of your side is left standing to share it.	The field is yours, though none of your side is left standing to share it.
 label	You stand alone among the fallen.	You stand alone among the fallen.
 label	Allow	Allow
+label	Arrows and Enter to answer. Esc to keep playing.	Arrows and Enter to answer. Esc to keep playing.
 label	Deny	Deny
 label	Deny (Silent)	Deny (Silent)
+label	Hold the arrow shown on your answer, or answer them in your own words.	Hold the arrow shown on your answer, or answer them in your own words.
+label	Hold the arrow shown on your answer.	Hold the arrow shown on your answer.
 label	Informant dispatch refused: {1}.	Informant dispatch refused: {1}.
+label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.
 label	IntelEngine: All tasks reset	IntelEngine: All tasks reset
 label	IntelEngine: Resetting all tasks...	IntelEngine: Resetting all tasks...
 label	Political event refused: {1} between {2} and {3}. The reason is in the IntelEngine log.	Political event refused: {1} between {2} and {3}. The reason is in the IntelEngine log.
 label	Political event: {1} between {2} and {3}.	Political event: {1} between {2} and {3}.
+label	Press {1} to answer, or just say it.	Press {1} to answer, or just say it.
+label	Press {1} to answer.	Press {1} to answer.
 label	Quest dispatch refused: {1}.	Quest dispatch refused: {1}.
 label	Social dispatch refused: missing narration, invalid type, identical NPCs, or unavailable StoryEngine.	Social dispatch refused: missing narration, invalid type, identical NPCs, or unavailable StoryEngine.
 label	Social replacement refused: active trip changed; refresh and confirm replacement.	Social replacement refused: active trip changed; refresh and confirm replacement.
@@ -99,6 +105,7 @@ label	{1}: {2} failed.	{1}: {2} failed.
 label	{1}: {2} started.	{1}: {2} started.
 label	IntelEngine: Slot {1} cleared	IntelEngine: Slot {1} cleared
 label	{1} arrived - {2} is still on the way	{1} arrived - {2} is still on the way
+label	{1} brought you to {2}	{1} brought you to {2}
 label	{1} brought {2}	{1} brought {2}
 label	{1} cannot deliver a message to themselves.	{1} cannot deliver a message to themselves.
 label	{1} cannot deliver a message to {2}, who is dead.	{1} cannot deliver a message to {2}, who is dead.
@@ -111,17 +118,20 @@ label	{1} delivered a message to {2} and is heading back	{1} delivered a message
 label	{1} delivered the message	{1} delivered the message
 label	{1} escorted {2} to {3}	{1} escorted {2} to {3}
 label	{1} found {2}	{1} found {2}
+label	{1} gave up leading the way to {2}	{1} gave up leading the way to {2}
 label	{1} gave up the search for {2}	{1} gave up the search for {2}
 label	{1} is already right here; no delivery task started.	{1} is already right here; no delivery task started.
 label	{1} is escorting {2} to {3}	{1} is escorting {2} to {3}
 label	{1} is going to escort {2} to {3}	{1} is going to escort {2} to {3}
 label	{1} is going to search for {2}	{1} is going to search for {2}
+label	{1} is leading the way to {2}	{1} is leading the way to {2}
 label	{1} lost their escort target	{1} lost their escort target
 label	{1} returned from delivering message to {2}	{1} returned from delivering message to {2}
 label	{1} wants to deliver a message to {2}.	{1} wants to deliver a message to {2}.
 label	{1} wants to escort {2} to {3}.	{1} wants to escort {2} to {3}.
 label	{1} wants to go fetch {2}.	{1} wants to go fetch {2}.
 label	{1} wants to help search for {2}.	{1} wants to help search for {2}.
+label	{1} wants to lead you to {2}.	{1} wants to lead you to {2}.
 label	{1} went to deliver a message to {2}	{1} went to deliver a message to {2}
 label	{1} went to find {2}	{1} went to find {2}
 label	{1}: {2} refused - {3}	{1}: {2} refused - {3}
@@ -130,6 +140,13 @@ label	Give the {1} back to {2}?	Give the {1} back to {2}?
 label	I'll come along	I'll come along
 label	Not this time	Not this time
 label	Your share of the spoils: {1} gold.	Your share of the spoils: {1} gold.
+label	{1} asks you to come for a drink with them at the inn.	{1} asks you to come for a drink with them at the inn.
+label	{1} asks you to come for a drink with them at {2}.	{1} asks you to come for a drink with them at {2}.
+label	{1} asks you to go hunting with them.	{1} asks you to go hunting with them.
+label	{1} asks you to go round the market in {2} with them.	{1} asks you to go round the market in {2} with them.
+label	{1} asks you to share a meal with them at the inn.	{1} asks you to share a meal with them at the inn.
+label	{1} asks you to share a meal with them at {2}.	{1} asks you to share a meal with them at {2}.
+label	{1} asks you to take a walk with them.	{1} asks you to take a walk with them.
 label	All scheduled tasks cancelled	All scheduled tasks cancelled
 label	at {1}	at {1}
 label	in {1} days at {2}	in {1} days at {2}
@@ -153,7 +170,6 @@ label	{1} will meet {2}	{1} will meet {2}
 label	At the door	At the door
 label	I'll check it out	I'll check it out
 label	I'll go alone	I'll go alone
-label	Ignore	Ignore
 label	Lead the way	Lead the way
 label	Let them in	Let them in
 label	Not interested	Not interested
@@ -193,14 +209,18 @@ label	{1} needs it within half a day now.	{1} needs it within half a day now.
 label	{1} no longer needs your help with it.	{1} no longer needs your help with it.
 label	{1} will come with you to see {2} once done here.	{1} will come with you to see {2} once done here.
 label	{1} will give you {2} gold for it.	{1} will give you {2} gold for it.
+label	Go well	Go well
+label	Stay a while longer	Stay a while longer
+label	Taking leave	Taking leave
 label	{1} arrived at {2}	{1} arrived at {2}
 label	{1} arrived late to {2} and eventually gave up waiting for you	{1} arrived late to {2} and eventually gave up waiting for you
-label	{1} arrived too late for the meeting at {2}	{1} arrived too late for the meeting at {2}
 label	{1} could not come to the meeting at {2}. It is off.	{1} could not come to the meeting at {2}. It is off.
 label	{1} got tired of waiting for you at {2}	{1} got tired of waiting for you at {2}
 label	{1} headed off after the meeting	{1} headed off after the meeting
 label	{1} headed off to {2}	{1} headed off to {2}
+label	{1} is about to head back.	{1} is about to head back.
 label	{1} left {2}	{1} left {2}
 label	{1} met you at {2}	{1} met you at {2}
 label	{1} never made it to the meeting at {2}	{1} never made it to the meeting at {2}
+label	{1} wants to travel to {2}, then meet you at {3}.	{1} wants to travel to {2}, then meet you at {3}.
 label	{1} wants to travel to {2}.	{1} wants to travel to {2}.

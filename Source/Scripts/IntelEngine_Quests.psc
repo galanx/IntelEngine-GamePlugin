@@ -10,6 +10,7 @@ Int Property SLOTS = 6 AutoReadOnly
 Int Property TPL_KEEPSAKE = 1 AutoReadOnly
 Int Property TPL_BOUNTY = 2 AutoReadOnly
 Int Property TPL_VENTURE = 3 AutoReadOnly
+Int Property OUTING_ID = -7 AutoReadOnly   ; an outing's follower mark (Intel_VentureFollower): no quest of the book
 Int Property TRUTH_THIEF_DEAD = 2 AutoReadOnly
 Int Property PHASE_PLANNED = 0 AutoReadOnly
 Int Property ENDING_DONE = 10 AutoReadOnly
@@ -112,6 +113,10 @@ Function Begin()
     RegisterForModEvent("IntelEngine_QuestOffer", "OnQuestOffer")
     RegisterForModEvent("IntelEngine_QuestGiverArrived", "OnGiverArrived")
     RegisterForModEvent("IntelEngine_QuestCompanionSpeaks", "OnCompanionSpeaks")
+    RegisterForModEvent("IntelEngine_OutingOffer", "OnOutingOffer")
+    RegisterForModEvent("IntelEngine_LeftBehind", "OnLeftBehind")
+    ; Overrides persist in the save. Check the independent ownership list even if the outing was interrupted.
+    CheckOutingFollows(!Enabled())
     RegisterForSingleUpdate(WATCH_SECONDS)
 EndFunction
 
@@ -805,15 +810,26 @@ Function InviteAlong(Actor akNPC)
             WaitForTheirSay(other, 6.0, 4.0)
         EndIf
     EndIf
-    String choice = Core().ShowChoice(akNPC.GetDisplayName(), "Come along", IntelEngine.QuestText(id, "prompt"), "I'll come along", "Not this time")
+    String choice = Core().ShowChoice(akNPC.GetDisplayName(), "Come along", IntelEngine.QuestText(id, "prompt"), "I'll come along", "Not this time", "", 0.0, akNPC)
     If IntelEngine.QuestField(id, "phase") != PHASE_PLANNED
+        Return
+    EndIf
+    If choice == "TIMED_OUT"
+        ; No answer (or a window that could not be shown) is no refusal: the invitation stands, and the player may
+        ; still ask to come along (TakePlayerAlong); it lapses by itself if never taken up.
+        Core().InjectFact(akNPC, "asked " + player.GetDisplayName() + " to come along to " + IntelEngine.QuestText(id, "place") + " and has had no answer yet")
+        Core().DebugMsg("Quests: #" + id + " the invitation along had no answer; it stays open")
         Return
     EndIf
     If choice == "I'll come along"
         JoinNow(id, akNPC, "hears that " + player.GetDisplayName() + " will come along to " + IntelEngine.QuestText(id, "place") + ", and now travels with " + player.GetDisplayName() + " as a companion")
     Else
         IntelEngine.QuestEndPlanned(id, ENDING_DECLINED)
-        Core().SendTaskNarration(akNPC, "hears that " + player.GetDisplayName() + " will not come along", player)
+        If choice == "TIMED_OUT"
+            Core().SendTaskNarration(akNPC, "has no answer from " + player.GetDisplayName() + " and goes on alone", player)
+        Else
+            Core().SendTaskNarration(akNPC, "hears that " + player.GetDisplayName() + " will not come along", player)
+        EndIf
         RoadVenture = id
         RoadState = ROAD_LEAVING
         RoadSetOff = false
@@ -909,14 +925,11 @@ Function WalkOn(Actor npc, IntelEngine_Core c)
         Utility.Wait(0.5)
         waited += 1
     EndWhile
-    If c.IsFollowingPlayer(npc) || c.FindSlotByAgent(npc) >= 0
+    If c.IsFollowingPlayer(npc) || c.FindSlotByAgent(npc) >= 0 || c.WaitsWithoutSlot(npc)
         c.DebugMsg("Quests: " + npc.GetDisplayName() + " is not walked home: still following (" + c.IsFollowingPlayer(npc) + ") or on a task")
         Return
     EndIf
-    ObjectReference home = IntelEngine.ResolveAnyDestination(npc, "home")
-    If home == None
-        home = IntelEngine.GetEditorLocationRef(npc)
-    EndIf
+    ObjectReference home = HomeOf(npc)
     If home == None
         c.DebugMsg("Quests: " + npc.GetDisplayName() + " has no home to walk to")
         Return
@@ -929,6 +942,68 @@ Function WalkOn(Actor npc, IntelEngine_Core c)
     npc.EvaluatePackage()
     c.DebugMsg("Quests: " + npc.GetDisplayName() + " walks home to " + home.GetFormID() + " (" + (npc.GetDistance(home) as Int) + " units)")
 EndFunction
+
+ObjectReference Function HomeOf(Actor npc)
+    {Where they live: the home the player gave them, else their own, else where their mod put them.}
+    ObjectReference home = IntelEngine_Speech.GivenHome(npc)
+    If home == None
+        home = IntelEngine.ResolveAnyDestination(npc, "home")
+    EndIf
+    If home == None
+        home = IntelEngine.GetEditorLocationRef(npc)
+    EndIf
+    Return home
+EndFunction
+
+Event OnLeftBehind(String eventName, String strArg, Float numArg, Form akWho)
+    {The user, 2026-12-12: "if their house isn't set specifically to my house, they should walk to their own home".
+    Somebody who stops following in the player's own house stayed there for good (Heidi, Tundra Homestead: her own
+    packages keep her where she stands, and nothing sent her home). The DLL says so the moment the living world sees
+    them left behind: not after an errand, and not when they were told to wait.}
+    Actor npc = akWho as Actor
+    IntelEngine_Core c = Core()
+    Actor player = Game.GetPlayer()
+    If npc == None || c == None || npc.IsDead() || !npc.Is3DLoaded() || !IntelEngine.IsPlayerInOwnHome()
+        Return
+    EndIf
+    Cell house = player.GetParentCell()
+    If house == None || npc.GetParentCell() != house
+        Return
+    EndIf
+    ObjectReference home = HomeOf(npc)
+    Int homeCell = IntelEngine.GetLastResolvedHomeCellId()   ; (0 when the home was not looked up by its house)
+    If home == None || home.GetParentCell() == house || (homeCell != 0 && homeCell == house.GetFormID())
+        c.DebugMsg("Left behind: " + npc.GetDisplayName() + " stays: this house is their home, or they have none")
+        Return
+    EndIf
+    ; Not the very moment they said it, and never in the middle of a talk.
+    Utility.Wait(8.0)
+    Float waited = 0.0
+    While waited < 600.0 && npc.Is3DLoaded() && InTalk(npc, c)
+        Utility.Wait(5.0)
+        waited += 5.0
+    EndWhile
+    If npc.IsDead() || c.IsFollowingPlayer(npc) || c.FindSlotByAgent(npc) >= 0 || c.TakenOverElsewhere(npc) || c.InAPrivateScene(npc) \
+        || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) != 0 || StorageUtil.FormListFind(c, "Intel_WalkHomeActors", npc) >= 0
+        Return   ; with the player again, on a task, held by a visit, called to a scene, or walking home already
+    EndIf
+    If !npc.Is3DLoaded()
+        ; Nobody is watching any more: they are home (as a walk home ends out of sight, Core.CheckWalkHomeActors).
+        ObjectReference given = IntelEngine_Speech.GivenHome(npc)
+        If given != None
+            npc.MoveTo(given)
+        Else
+            npc.MoveToMyEditorLocation()
+        EndIf
+        IntelEngine_Speech.HomeReached(npc)
+        Return
+    EndIf
+    If npc.GetParentCell() != house
+        Return   ; they have left the house by themselves
+    EndIf
+    c.DebugMsg("Left behind: " + npc.GetDisplayName() + " stopped following in the player's house and walks home")
+    WalkOn(npc, c)
+EndEvent
 
 String Function CompanionNarration(Int id, Actor companion)
     {What drives the companion to speak when the two stop: an old friend glad to see the player, or someone who has
@@ -1154,8 +1229,14 @@ Event OnGiverArrived(Form giverForm, Int id)
         Return
     EndIf
     String prompt = IntelEngine.QuestText(id, "prompt")
-    String choice = Core().ShowChoice(giver.GetDisplayName(), "Quest offer", prompt, "I'll do it", "Not now")
+    String choice = Core().ShowChoice(giver.GetDisplayName(), "Quest offer", prompt, "I'll do it", "Not now", "", 0.0, giver)
     If IntelEngine.QuestField(id, "phase") != PHASE_PLANNED
+        Return
+    EndIf
+    If choice == "TIMED_OUT"
+        ; No answer is no refusal: the offer stays as it is and lapses by itself if it is never taken up.
+        Core().InjectFact(giver, "asked " + player.GetDisplayName() + " for help and has had no answer yet")
+        Core().DebugMsg("Quests: #" + id + " the offer had no answer; it stays open")
         Return
     EndIf
     If choice == "I'll do it" && IntelEngine.QuestAccept(id)
@@ -1390,6 +1471,8 @@ EndFunction
 Event OnUpdate()
     If Enabled()
         Watch()
+    ElseIf StorageUtil.FormListCount(self, "Intel_OutingFollows") > 0
+        CheckOutingFollows(true)
     EndIf
     RegisterForSingleUpdate(WATCH_SECONDS)
 EndEvent
@@ -1397,6 +1480,7 @@ EndEvent
 Function Watch()
     RecordTrail()
     WatchRoad()
+    WatchOutings()
     ; (A time saved in a longer session lies ahead of this one's clock, which starts over at each launch: tried now.)
     If PendingVenture > 0 && (Utility.GetCurrentRealTime() - PendingTriedAt >= 20.0 || PendingTriedAt > Utility.GetCurrentRealTime())
         PendingTriedAt = Utility.GetCurrentRealTime()
@@ -1483,7 +1567,7 @@ Function OfferHandOver(Int id, Quest jq)
         Return
     EndIf
     WaitForSilence(giver, 15.0)
-    String choice = Core().ShowChoice(giver.GetDisplayName(), "Hand over", "Give the " + IntelEngine.QuestText(id, "itembase") + " back to " + giver.GetDisplayName() + "?", "Hand it over", "Not yet")
+    String choice = Core().ShowChoice(giver.GetDisplayName(), "Hand over", "Give the " + IntelEngine.QuestText(id, "itembase") + " back to " + giver.GetDisplayName() + "?", "Hand it over", "Not yet", "", 0.0, giver)
     If choice != "Hand it over" || !IntelEngine.QuestHandOver(id)
         Return
     EndIf
@@ -1538,4 +1622,415 @@ Function Ended(Int id, Int ending, Quest jq)
         stories.ThankWith(IntelEngine.QuestField(id, "reward"), IntelEngine.QuestField(id, "rewardwhat"), giver, "Quests: #" + id)
         stories.LearnFrom(IntelEngine.QuestText(id, "xp"), "Quests: #" + id)
     EndIf
+EndFunction
+
+; ----------------------------------------------------------------------------------------------- something to do together
+
+Int OutingLook = 0
+
+Event OnOutingOffer(Form akWho, String outing)
+    {H3 (2026-12-08): somebody who missed the player, or came on their invitation, asked them to do something together
+    (a drink, a meal, the market, a walk, a hunt). Once their say is over, the player answers in their own words.}
+    Actor npc = akWho as Actor
+    IntelEngine_Core c = Core()
+    If npc == None || c == None || npc.IsDead() || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) != 0
+        Return
+    EndIf
+    String[] parts = StringUtil.Split(outing, "|")
+    If parts.Length < 1 || parts[0] == ""
+        Return
+    EndIf
+    String kind = parts[0]
+    String place = ""
+    Int placeId = 0
+    If parts.Length > 1 && parts[1] != "-"
+        place = parts[1]
+    EndIf
+    If parts.Length > 2
+        placeId = parts[2] as Int
+    EndIf
+    Utility.Wait(2.0)
+    WaitForTheirSay(npc, 30.0)
+    Actor player = Game.GetPlayer()
+    If npc.IsDead() || npc.IsInCombat() || !npc.Is3DLoaded() || npc.GetDistance(player) > 1500.0 || player.IsInCombat()
+        Return
+    EndIf
+    String choice = c.ShowChoice(npc.GetDisplayName(), "Come along", OutingAsk(npc.GetDisplayName(), kind, place), \
+        "I'll come along", "Not this time", "", 0.0, npc)
+    If choice != "I'll come along"
+        If choice != "TIMED_OUT"   ; (no answer is no word of the player's: nothing is put in their mouth)
+            c.InjectFact(npc, player.GetDisplayName() + " could not come along this time; another day, perhaps.")
+        EndIf
+        c.DebugMsg("Outing: " + npc.GetDisplayName() + "'s " + kind + " was not taken up (" + choice + ")")
+        Return
+    EndIf
+    ; The offer waits for dialogue. A task or a different venture may have taken over meanwhile.
+    If npc.IsDead() || npc.IsDisabled() || c.FindSlotByAgent(npc) >= 0 || !Enabled() || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) != 0 || StorageUtil.GetIntValue(npc, "Intel_VentureFollower", 0) != 0
+        Return
+    EndIf
+    ; An old visit must not put its idle or walk home over the new follow when the two leave the room.
+    c.StoryEngine.ForgetLingerActor(npc)
+    StorageUtil.SetStringValue(npc, "Intel_OutingKind", kind)
+    StorageUtil.SetStringValue(npc, "Intel_OutingPlaceName", place)
+    StorageUtil.SetIntValue(npc, "Intel_OutingPlace", placeId)
+    StorageUtil.SetFloatValue(npc, "Intel_OutingSince", Utility.GetCurrentGameTime())
+    StorageUtil.SetFloatValue(npc, "Intel_OutingThere", -1.0)
+    StorageUtil.SetIntValue(npc, "Intel_OutingLost", 0)
+    ; Where they agreed: a walk or a hunt takes its time from when the two have set out from here (WatchOutings).
+    StorageUtil.SetIntValue(npc, "Intel_OutingOut", 0)
+    StorageUtil.SetFormValue(npc, "Intel_OutingFromCell", player.GetParentCell())
+    StorageUtil.SetFloatValue(npc, "Intel_OutingFromX", player.GetPositionX())
+    StorageUtil.SetFloatValue(npc, "Intel_OutingFromY", player.GetPositionY())
+    StorageUtil.SetIntValue(npc, "Intel_Outing", 1)
+    StorageUtil.FormListAdd(self, "Intel_Outings", npc, false)
+    If !StartOutingFollow(npc, c)
+        TaskTakesOver(npc)
+        Return
+    EndIf
+    c.InjectFact(npc, player.GetDisplayName() + " said yes: the two are going " + OutingGo(kind, place) + " together now.")
+    c.DebugMsg("Outing: " + npc.GetDisplayName() + " and the player set out (" + kind + " " + place + ")")
+EndEvent
+
+String Function OutingAsk(String name, String kind, String place)
+    {The window's sentence, whole for each kind so that every language pack has it as one sentence (translated here,
+    IntelEngine.L): "Lydia asks you to come for a drink with them at the Bannered Mare."}
+    If kind == "drink" && place != ""
+        Return IntelEngine.L(name + " asks you to come for a drink with them at " + place + ".")
+    ElseIf kind == "drink"
+        Return IntelEngine.L(name + " asks you to come for a drink with them at the inn.")
+    ElseIf kind == "meal" && place != ""
+        Return IntelEngine.L(name + " asks you to share a meal with them at " + place + ".")
+    ElseIf kind == "meal"
+        Return IntelEngine.L(name + " asks you to share a meal with them at the inn.")
+    ElseIf kind == "market" && place != ""
+        Return IntelEngine.L(name + " asks you to go round the market in " + place + " with them.")
+    ElseIf kind == "hunt"
+        Return IntelEngine.L(name + " asks you to go hunting with them.")
+    EndIf
+    Return IntelEngine.L(name + " asks you to take a walk with them.")
+EndFunction
+
+String Function OutingGo(String kind, String place)
+    If place == ""
+        place = "the inn"
+    EndIf
+    If kind == "drink"
+        Return "for a drink at " + place
+    ElseIf kind == "meal"
+        Return "to share a meal at " + place
+    ElseIf kind == "market"
+        Return "round the market in " + place
+    ElseIf kind == "hunt"
+        Return "hunting"
+    EndIf
+    Return "for a walk"
+EndFunction
+
+String Function OutingMemory(String kind, String place, String player)
+    {What they remember of it, first person.}
+    If kind == "drink"
+        Return player + " and I had a drink together at " + place + ", and a good long talk."
+    ElseIf kind == "meal"
+        Return player + " and I shared a meal at " + place + "."
+    ElseIf kind == "market"
+        Return player + " and I went round the market in " + place + " together."
+    ElseIf kind == "hunt"
+        Return player + " and I went hunting together."
+    EndIf
+    Return player + " and I took a long walk together."
+EndFunction
+
+; A SeverActions custom follower is tracked there, but their own mod controls recruitment. Simply registering
+; them can be followed by an automatic dismissal when dialogue ends (Anja, 2026-12-16). For an outing only,
+; borrow our existing follow package. No registration, faction edits, teammate flag, or dismissal on return.
+Bool Function StartOutingFollow(Actor npc, IntelEngine_Core c)
+    If c.FindSlotByAgent(npc) >= 0 || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0
+        Return false
+    EndIf
+    If c.IsFollowingPlayer(npc) || SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1
+        Return true   ; never take ownership of an existing companion
+    EndIf
+    Keyword customFollowerKW = None
+    If Game.IsPluginInstalled("SeverActions.esp")
+        customFollowerKW = Game.GetFormFromFile(0x13C78B, "SeverActions.esp") as Keyword
+    EndIf
+    If customFollowerKW == None || !npc.HasKeyword(customFollowerKW)
+        JoinPlayer(OUTING_ID, npc, c)
+        Return true
+    EndIf
+    Package followPackage = Game.GetFormFromFile(0x001836, "IntelEngine.esp") as Package
+    If followPackage == None || OtherFollowOwner(npc, c) || npc.GetCurrentPackage() == followPackage
+        Return false
+    EndIf
+    Release(npc, c)
+    ; Write ownership before AddPackageOverride. The list survives a lost outing row, even for an unloaded NPC.
+    StorageUtil.FormListAdd(self, "Intel_OutingFollows", npc, false)
+    StorageUtil.SetFormValue(npc, "Intel_OutingPackage", followPackage)
+    If c.FindSlotByAgent(npc) >= 0 || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0 || c.IsFollowingPlayer(npc) \
+        || StorageUtil.FormListFind(self, "Intel_OutingFollows", npc) < 0 || StorageUtil.GetFormValue(npc, "Intel_OutingPackage") != followPackage
+        StopOutingFollow(npc)
+        Return false
+    EndIf
+    ActorUtil.AddPackageOverride(npc, followPackage, 100, 1)
+    ; A simultaneous reset may already have removed the bookkeeping while the native call yielded.
+    If StorageUtil.GetFormValue(npc, "Intel_OutingPackage") != followPackage
+        If !OtherFollowOwner(npc, c)
+            ActorUtil.RemovePackageOverride(npc, followPackage)
+            npc.EvaluatePackage()
+        EndIf
+        Return false
+    EndIf
+    npc.EvaluatePackage()
+    c.DebugMsg("Outing: temporary follow for " + npc.GetDisplayName())
+    Return true
+EndFunction
+
+Bool Function OtherFollowOwner(Actor npc, IntelEngine_Core c)
+    ; 0x1836 is also used for escorts, people who agree to come along in a story, and soldiers.
+    If c != None && c.Battle && c.Battle.HoldsActor(npc)
+        Return true
+    EndIf
+    Int id = IntelEngine.StorylineOpenIdFor(npc)
+    If id > 0 && IntelEngine.StorylineField(id, "request") == 4   ; Threads.REQ_ESCORT
+        Return true
+    EndIf
+    id = IntelEngine.StorylineAboutId(npc)
+    Return id > 0 && IntelEngine.StorylineField(id, "comes") == 1
+EndFunction
+
+Bool Function StopOutingFollow(Actor npc)
+    If npc == None
+        Return false
+    EndIf
+    Package owned = StorageUtil.GetFormValue(npc, "Intel_OutingPackage") as Package
+    If owned == None && StorageUtil.FormListFind(self, "Intel_OutingFollows", npc) < 0
+        Return false
+    EndIf
+    Package followPackage = Game.GetFormFromFile(0x001836, "IntelEngine.esp") as Package
+    If followPackage != None && !OtherFollowOwner(npc, Core())
+        ; Remove by actor AND exact package even if another package is currently on top.
+        Bool removed = ActorUtil.RemovePackageOverride(npc, followPackage)
+        If !npc.IsDead() && !npc.IsDisabled()
+            npc.EvaluatePackage()
+            If !removed && npc.GetCurrentPackage() == followPackage
+                ; Not found is normal when another system already removed it. If it is still running,
+                ; retain the record for the next outing check, even after its outing row goes away.
+                StorageUtil.FormListAdd(self, "Intel_OutingFollows", npc, false)
+                Return true
+            EndIf
+        EndIf
+    EndIf
+    StorageUtil.UnsetFormValue(npc, "Intel_OutingPackage")
+    StorageUtil.FormListRemove(self, "Intel_OutingFollows", npc, true)
+    Return true
+EndFunction
+
+Function CheckOutingFollows(Bool cancel)
+    ; Only actors lent a follow by an outing, never a scan of the loaded world.
+    Int i = StorageUtil.FormListCount(self, "Intel_OutingFollows") - 1
+    While i >= 0
+        Actor npc = StorageUtil.FormListGet(self, "Intel_OutingFollows", i) as Actor
+        If npc == None
+            StorageUtil.FormListRemoveAt(self, "Intel_OutingFollows", i)
+        ElseIf cancel || npc.IsDead() || npc.IsDisabled() || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0 \
+            || StorageUtil.FormListFind(self, "Intel_Outings", npc) < 0 || StorageUtil.GetFormValue(npc, "Intel_OutingPackage") == None \
+            || !StorageUtil.HasFloatValue(npc, "Intel_OutingSince") \
+            || Core().FindSlotByAgent(npc) >= 0 || Core().IsFollowingPlayer(npc) || SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1 || OtherFollowOwner(npc, Core())
+            TaskTakesOver(npc)
+        EndIf
+        i -= 1
+    EndWhile
+EndFunction
+
+Function WatchOutings()
+    {Every twenty seconds: an outing ends once the two have been at its place a while (or, for a walk or a hunt, once
+    the time together is spent), or when it came to nothing (never got there, or they lost each other).}
+    If StorageUtil.FormListCount(self, "Intel_Outings") == 0 && StorageUtil.FormListCount(self, "Intel_OutingFollows") == 0
+        Return
+    EndIf
+    OutingLook += 1
+    If OutingLook < 10
+        Return
+    EndIf
+    OutingLook = 0
+    CheckOutingFollows(false)
+    Int i = StorageUtil.FormListCount(self, "Intel_Outings") - 1
+    Actor player = Game.GetPlayer()
+    Float now = Utility.GetCurrentGameTime()
+    IntelEngine_Core c = Core()
+    While i >= 0
+        Actor npc = StorageUtil.FormListGet(self, "Intel_Outings", i) as Actor
+        If npc == None
+            StorageUtil.FormListRemoveAt(self, "Intel_Outings", i)
+        ElseIf npc.IsDead() || npc.IsDisabled()
+            TaskTakesOver(npc)
+        ElseIf c != None && c.FindSlotByAgent(npc) >= 0
+            TaskTakesOver(npc)   ; a task of their own leads them now: over without a word
+        Else
+            String kind = StorageUtil.GetStringValue(npc, "Intel_OutingKind", "walk")
+            Int placeId = StorageUtil.GetIntValue(npc, "Intel_OutingPlace", 0)
+            Float since = StorageUtil.GetFloatValue(npc, "Intel_OutingSince", now)
+            Float there = StorageUtil.GetFloatValue(npc, "Intel_OutingThere", -1.0)
+            Location loc = None
+            If placeId != 0
+                loc = Game.GetFormEx(placeId) as Location
+            EndIf
+            Bool near = npc.Is3DLoaded() && npc.GetDistance(player) < 2500.0
+            Float hours = (now - since) * 24.0
+            Int ended = 0   ; 1 done, 2 came to nothing
+            If loc != None
+                Bool atPlace = player.IsInLocation(loc)
+                If atPlace && near && there < 0.0
+                    there = now
+                    StorageUtil.SetFloatValue(npc, "Intel_OutingThere", now)
+                EndIf
+                If there >= 0.0
+                    Float stayed = (now - there) * 24.0
+                    Float enough = 1.5
+                    If kind == "market"
+                        enough = 1.0
+                    EndIf
+                    If stayed >= enough || (!atPlace && stayed >= 0.3)
+                        ended = 1
+                    EndIf
+                ElseIf hours >= 6.0
+                    ended = 2
+                EndIf
+            ElseIf StorageUtil.GetIntValue(npc, "Intel_OutingOut", 0) == 0
+                ; A walk, a hunt: the time together counts from when the two set out. It counted from the player's
+                ; yes: said in the player's house and talked on for two hours of the game, "their time together"
+                ; was over before a step was taken, and they took their leave and went home (Ciri, 2026-12-12).
+                If near && HasSetOut(npc, player)
+                    StorageUtil.SetIntValue(npc, "Intel_OutingOut", 1)
+                    StorageUtil.SetFloatValue(npc, "Intel_OutingSince", now)
+                ElseIf hours >= 4.0
+                    ended = 2   ; they never set out
+                EndIf
+            ElseIf hours >= 2.0
+                ended = 1
+            EndIf
+            ; SkyrimNet can leave the player as the dialogue target long after the last line.
+            ; Wait for actual dialogue, speech in progress or a recent exchange before parting.
+            If ended > 0 && near && c != None && (c.IsHeldByTalk(npc) || RecentExchange(npc))
+                ended = 0   ; never in the middle of a talk: looked at again at the next look
+            EndIf
+            If ended == 0
+                If near
+                    StorageUtil.SetIntValue(npc, "Intel_OutingLost", 0)
+                ElseIf StorageUtil.AdjustIntValue(npc, "Intel_OutingLost", 1) >= 6
+                    ended = 2
+                EndIf
+            EndIf
+            If ended > 0
+                EndOuting(npc, i, ended == 1)
+            EndIf
+        EndIf
+        i -= 1
+    EndWhile
+EndFunction
+
+Function EndOuting(Actor npc, Int i, Bool done)
+    {It is over: what they remember of it, a word of parting where the player can hear it, and they walk home.}
+    IntelEngine_Core c = Core()
+    Actor player = Game.GetPlayer()
+    String kind = StorageUtil.GetStringValue(npc, "Intel_OutingKind", "walk")
+    String place = StorageUtil.GetStringValue(npc, "Intel_OutingPlaceName", "")
+    If done
+        IntelEngine_Speech.RememberOuting(npc, OutingMemory(kind, place, player.GetDisplayName()), place)
+        If c != None && npc.Is3DLoaded() && npc.GetDistance(player) < 1500.0
+            c.SendTaskNarration(npc, "takes their leave of " + player.GetDisplayName() + " warmly now that their time together is over, and heads home.", player)
+        EndIf
+    EndIf
+    If c != None
+        c.DebugMsg("Outing: " + npc.GetDisplayName() + "'s " + kind + " with the player is over (" + done + ")")
+    EndIf
+    ; Let custom AI resume immediately. Do not replace the borrowed follow with a walk-home override.
+    Bool borrowed = StopOutingFollow(npc)
+    ForgetOuting(npc, i)
+    If !borrowed
+        LeavePlayer(OUTING_ID, npc)
+    EndIf
+EndFunction
+
+Function ForgetOuting(Actor npc, Int i)
+    StorageUtil.UnsetIntValue(npc, "Intel_Outing")
+    StorageUtil.UnsetStringValue(npc, "Intel_OutingKind")
+    StorageUtil.UnsetStringValue(npc, "Intel_OutingPlaceName")
+    StorageUtil.UnsetIntValue(npc, "Intel_OutingPlace")
+    StorageUtil.UnsetFloatValue(npc, "Intel_OutingSince")
+    StorageUtil.UnsetFloatValue(npc, "Intel_OutingThere")
+    StorageUtil.UnsetIntValue(npc, "Intel_OutingLost")
+    StorageUtil.UnsetIntValue(npc, "Intel_OutingOut")
+    StorageUtil.UnsetFormValue(npc, "Intel_OutingFromCell")
+    StorageUtil.UnsetFloatValue(npc, "Intel_OutingFromX")
+    StorageUtil.UnsetFloatValue(npc, "Intel_OutingFromY")
+    ; Dialogue, dismissal and other task callbacks can change the list while we are here.
+    StorageUtil.FormListRemove(self, "Intel_Outings", npc, true)
+EndFunction
+
+Bool Function HasSetOut(Actor npc, Actor player)
+    {Have the two left the spot where they agreed to go: another cell, or a good stretch from it.}
+    Form fromCell = StorageUtil.GetFormValue(npc, "Intel_OutingFromCell")
+    If fromCell == None
+        Return true   ; (agreed before this was kept: as it was)
+    EndIf
+    If player.GetParentCell() != fromCell as Cell
+        Return true
+    EndIf
+    Float dx = player.GetPositionX() - StorageUtil.GetFloatValue(npc, "Intel_OutingFromX", 0.0)
+    Float dy = player.GetPositionY() - StorageUtil.GetFloatValue(npc, "Intel_OutingFromY", 0.0)
+    Return dx * dx + dy * dy > 1500.0 * 1500.0
+EndFunction
+
+Bool Function InTalk(Actor npc, IntelEngine_Core c)
+    {Are the two in a talk right now: they are speaking or have a line on its way, or both have spoken within the last
+    minute or so. (SkyrimNet's talk has no dialogue target of the game's to ask.)}
+    If c.IsTalkingWithPlayer(npc) || IntelEngine.IsNPCSpeechPending(npc)
+        Return true
+    EndIf
+    Return RecentExchange(npc)
+EndFunction
+
+Bool Function RecentExchange(Actor npc)
+    Float theirs = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+    Float players = IntelEngine.GetSecondsSincePlayerSpoke()
+    Return theirs >= 0.0 && theirs < 45.0 && players >= 0.0 && players < 90.0
+EndFunction
+
+Bool Function TaskTakesOver(Actor npc)
+    {A task of their own starts (they go somewhere, lead the way, fetch somebody): an outing with the player is over
+    without a word of parting and without a walk home, and the follow it gave them ends with it (true then): off
+    SeverActions' roster again, where they would have stayed as the player's companion for good, or IntelEngine's own
+    follow package off, which ranks with a task's walk and is none of the packages a task takes off.}
+    If npc == None
+        Return false
+    EndIf
+    Bool borrowed = StopOutingFollow(npc)
+    If !borrowed && StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0
+        Return false
+    EndIf
+    ForgetOuting(npc, -1)
+    If borrowed
+        ; A real recruitment during the walk belongs to the player. Preserve it through the next task.
+        Return !Core().IsFollowingPlayer(npc)
+    EndIf
+    Bool followed = StorageUtil.GetIntValue(npc, "Intel_VentureFollower", 0) == OUTING_ID
+    If followed
+        String how = StorageUtil.GetStringValue(npc, "Intel_VentureFollowerHow", "")
+        StorageUtil.UnsetIntValue(npc, "Intel_VentureFollower")
+        StorageUtil.UnsetStringValue(npc, "Intel_VentureFollowerHow")
+        If how == "IntelEngine"
+            IntelEngine_Threads t = Threads()
+            If t != None
+                t.Follow(npc, false)
+            EndIf
+        ElseIf !npc.IsDead()
+            IntelEngine.QuestFollower(npc, false)
+        EndIf
+    EndIf
+    IntelEngine_Core c = Core()
+    If c != None
+        c.DebugMsg("Outing: " + npc.GetDisplayName() + " has a task of their own now: the outing is over without a word")
+    EndIf
+    Return followed
 EndFunction

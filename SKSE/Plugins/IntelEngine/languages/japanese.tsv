@@ -256,7 +256,7 @@ label	{1}'s task was cancelled	{1}の任務は取り消された
 label	{1}: conduct reported.	{1}：行いを報告した。
 label	{1}: {2} failed.	{1}：{2}は失敗。
 label	{1}: {2} started.	{1}：{2}を開始。
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1}は今ロードされていない（自宅の近くにしか存在しない）ため、ここからは送り出せない。
+label	{1} isn't loaded right now, so they can't be sent from here.	{1}は今ロードされていないため、ここからは送り出せない。
 label	Couldn't find NPC '{1}' (no unique match).	NPC「{1}」が見つからない（一致が一つに絞れない）。
 label	{1} arrived - {2} is still on the way	{1}が到着 - {2}はまだ向かっている
 label	{1} brought {2}	{1}が{2}を連れてきた
@@ -353,6 +353,10 @@ label	{1} arrived too late for the meeting at {2}	{1}は{2}での待ち合わせ
 label	{1} could not come to the meeting at {2}. It is off.	{1}は{2}での待ち合わせに来られなかった。約束は取り消しだ。
 label	{1} got tired of waiting for you at {2}	{1}は{2}であなたを待ちくたびれた
 label	{1} headed off after the meeting	{1}は待ち合わせの後、立ち去った
+label	Taking leave	別れ際
+label	{1} is about to head back.	{1}は帰ろうとしている。
+label	Stay a while longer	もう少しいてくれ
+label	Go well	気をつけて
 label	{1} headed off to {2}	{1}が{2}へ向かった
 label	{1} left {2}	{1}が{2}を後にした
 label	{1} met you at {2}	{1}と{2}で落ち合った
@@ -402,3 +406,21 @@ label	The letter has been folded and unfolded so often that the creases have wor
 label	Dates, names and sums run down every page in a cramped hand. Some rows have been scratched out and written over.	日付、名前、金額が、窮屈な筆跡でどのページにもびっしりと書き込まれている。いくつかの行は線で消され、上から書き直されている。
 label	Page after page in the same hand: some entries a line long, some running on for pages.	同じ筆跡でページが続いている。一行だけの記述もあれば、何ページにもわたる記述もある。
 label	A few lines, written in haste.	急いで書かれた数行。
+label	Press {1} to answer, or just say it.	{1}を押して答えるか、そのまま言葉で答えてください。
+label	Press {1} to answer.	{1}を押して答えてください。
+label	Arrows and Enter to answer. Esc to keep playing.	矢印キーとEnterで答えます。Escでゲームに戻ります。
+label	Hold the arrow shown on your answer, or answer them in your own words.	答えに表示された矢印を長押しするか、自分の言葉で相手に答えます。
+label	Hold the arrow shown on your answer.	答えに表示された矢印を長押しします。
+label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngineのウィンドウにはMagelight UI 1.7.1以降が必要です。IntelEngineのインストーラーに同梱されています。
+label	{1} wants to travel to {2}, then meet you at {3}.	{1}は{2}へ向かい、その後{3}であなたと落ち合いたい。
+label	{1} wants to lead you to {2}.	{1}があなたを{2}へ案内したがっている。
+label	{1} is leading the way to {2}	{1}が{2}へ案内している
+label	{1} brought you to {2}	{1}があなたを{2}へ案内した
+label	{1} gave up leading the way to {2}	{1}は{2}への案内を諦めた
+label	{1} asks you to come for a drink with them at {2}.	{1}が{2}で一杯やろうと誘っている。
+label	{1} asks you to come for a drink with them at the inn.	{1}が宿屋で一杯やろうと誘っている。
+label	{1} asks you to share a meal with them at {2}.	{1}が{2}で一緒に食事をしようと誘っている。
+label	{1} asks you to share a meal with them at the inn.	{1}が宿屋で一緒に食事をしようと誘っている。
+label	{1} asks you to go round the market in {2} with them.	{1}が{2}の市場を一緒に見て回ろうと誘っている。
+label	{1} asks you to go hunting with them.	{1}が一緒に狩りに行こうと誘っている。
+label	{1} asks you to take a walk with them.	{1}が一緒に散歩しようと誘っている。

@@ -195,6 +195,7 @@ Function Maintenance(Bool isFirstLoad = false)
         isFirstLoad = false on subsequent loads (OnPlayerLoadGame on alias)
     }
     RegisterDashboardEvents()
+    ForgetOpenChoice()
 
     Float now = Utility.GetCurrentRealTime()
     ; GetCurrentRealTime() resets each Skyrim launch, but LastMaintenanceRealTime
@@ -854,9 +855,10 @@ Event OnSkyrimNetPackageRemoved(String eventName, String strArg, Float numArg, F
     If parts.Length < 3 || parts[0] != SN_TASK_ROW || parts[2] != SN_PKG_OWNER
         Return
     EndIf
-    If FindSlotByAgent(npc) < 0
+    If FindSlotByAgent(npc) < 0 && !WaitsWithoutSlot(npc)
         ; No task of their own: the one fetched or escorted in somebody else's, or packages left on them with no
-        ; slot at all. Removed all the same, instead of the row coming straight back.
+        ; slot at all. Removed all the same, instead of the row coming straight back. (Waiting at a meeting without a
+        ; slot, B3, is a task of their own: cancelled below, like one in a slot.)
         Int theirs = FindSlotByActor(npc)
         If theirs >= 0
             ClearSlot(theirs)
@@ -881,6 +883,7 @@ Function ReleaseAgent(Actor agent, Int slot)
         Return
     EndIf
     Bool wasFollower = StorageUtil.GetIntValue(agent, "Intel_WasFollower") as Bool
+    EndAwayOnErrand(agent)   ; (H39: no longer "told to wait" for the game)
     If slot >= 0
         ; Save to task history before clearing
         String histType = SlotTaskTypes[slot]
@@ -962,6 +965,7 @@ Function ReleaseAgent(Actor agent, Int slot)
 
     ; Clear current meeting flag (always — this task is done)
     StorageUtil.UnsetIntValue(agent, "Intel_IsScheduledMeeting")
+    StorageUtil.UnsetIntValue(agent, "Intel_LeadPlace")   ; A3: a lead to a place is over with its task
 
     ; Only clear schedule arrays + keys if the NPC has no FUTURE schedule.
     ; A new schedule (e.g., "meet me tomorrow" during linger) must survive.
@@ -990,6 +994,8 @@ Function ReleaseAgent(Actor agent, Int slot)
     StorageUtil.UnsetFloatValue(agent, "Intel_LingerLastDist")
     StorageUtil.UnsetIntValue(agent, "Intel_SocSceneHold")
     StorageUtil.UnsetFloatValue(agent, "Intel_MeetingLingerCap")
+    StorageUtil.UnsetIntValue(agent, "Intel_LingerLeave")
+    StorageUtil.UnsetFloatValue(agent, "Intel_LingerLeaveAt")
     StorageUtil.UnsetFloatValue(agent, "Intel_ApproachStartX")
     StorageUtil.UnsetFloatValue(agent, "Intel_ApproachStartY")
     StorageUtil.UnsetIntValue(agent, "Intel_ApproachTick")
@@ -1091,7 +1097,9 @@ Bool Function CancelCurrentTask(Actor akNPC, Bool force = false)
         Return false
     EndIf
     Int slot = FindSlotByAgent(akNPC)
-    If slot < 0
+    ; B3: waiting at their meeting without a slot is a task too; the same rules end it.
+    Bool parked = slot < 0 && WaitsWithoutSlot(akNPC)
+    If slot < 0 && !parked
         Return false
     EndIf
 
@@ -1134,7 +1142,11 @@ Bool Function CancelCurrentTask(Actor akNPC, Bool force = false)
     EndIf
 
     StorageUtil.SetStringValue(akNPC, "Intel_Result", "cancelled")
-    ClearSlotRestoreFollower(slot, akNPC)
+    If parked
+        Travel.EndWaitWithoutSlot(akNPC)
+    Else
+        ClearSlotRestoreFollower(slot, akNPC)
+    EndIf
     If StoryEngine && StoryEngine.IsActive && StoryEngine.ActiveStoryNPC == akNPC
         If StoryEngine.ActiveNarration != ""
             InjectFact(akNPC, "stopped before finishing: " + StoryEngine.ActiveNarration)
@@ -1238,6 +1250,37 @@ Function SetSlotDeadline(Int slot, Float deadline)
             StorageUtil.SetFloatValue(agent, "Intel_Deadline", deadline)
         EndIf
     EndIf
+EndFunction
+
+Bool Function HandOverSlot(Int slot, Actor akAgent)
+    {B3 (Travel.ParkWaiter): one who has arrived at their meeting gives up their slot for a meeting that is due, and goes
+    on waiting without it. Only the slot is freed (its arrays, the alias, the DLL's per-slot state and trackers): unlike
+    ClearSlot nothing of the NPC is touched (packages, linked refs, faction, keys, the schedule's row), and no history is
+    written (that comes when the wait ends: Travel.EndWaitWithoutSlot).}
+    If !SlotHolds(slot, akAgent) || SlotStates[slot] != 2
+        Return false
+    EndIf
+    ; State 0 with the agent still in the alias first ("being finished": not handed out, SlotIsVacant), then the alias.
+    SlotStates[slot] = 0
+    SlotTaskTypes[slot] = ""
+    SlotTargetNames[slot] = ""
+    SlotDeadlines[slot] = 0.0
+    SlotSpeeds[slot] = 0
+    StorageUtil.UnsetIntValue(akAgent, "Intel_Slot")
+    GetAgentAlias(slot).Clear()
+    ; The trip's per-slot trackers (idle since the arrival) and the DLL's copy of the slot.
+    IntelEngine.ResetDepartureSlot(slot, None)
+    IntelEngine.ResetOffScreenSlot(slot)
+    IntelEngine.DisarmProximityArrival(slot)
+    IntelEngine.ClearSlotState(slot)
+    DebugMsg("Slot " + slot + " handed over: " + akAgent.GetDisplayName() + " waits on without it")
+    PushDashboardState()
+    Return true
+EndFunction
+
+Bool Function WaitsWithoutSlot(Actor npc)
+    {B3: waits at their meeting without a task slot (Travel.HoldsActor): as busy with their task as one in a slot.}
+    Return Travel && Travel.HoldsActor(npc)
 EndFunction
 
 Function ClearSlotRestoreFollower(Int slot, Actor akAgent)
@@ -1359,6 +1402,21 @@ Bool Function ShouldReleaseLinger(Actor npc)
     return npc.GetParentCell() != player.GetParentCell()
 EndFunction
 
+Bool Function GoingToAPrivateScene(Actor npc)
+    {OStimNet has sent them to the bed (or the chair) of a scene: its own mark on the person, read softly (None
+    without that mod). Its walk there ranks 60; every stay and every walk of ours ranks 90 or 100 and won: Ysolda, at
+    the end of a visit, asked for a scene and could not take a step toward the bed (2026-12-12). So ours ends at once.}
+    Return npc != None && StorageUtil.GetFormValue(npc, "TTON_WalkToFurniture") != None
+EndFunction
+
+Bool Function InAPrivateScene(Actor npc)
+    {On the way to such a scene, or in one with the player (OStim's own events; whoever is right beside them).}
+    If GoingToAPrivateScene(npc)
+        Return true
+    EndIf
+    Return npc != None && IntelEngine_Speech.SceneWithPlayerNow() && npc.Is3DLoaded() && npc.GetDistance(Game.GetPlayer()) < 300.0
+EndFunction
+
 Bool Function FollowOrderedWhileLingering(Actor npc)
     {Was this lingering NPC told to follow the player since the linger began? SeverActions' follow (by its action or
     its hotkey), a follower framework or the game's own "follow me" give a follow package, and the linger's sandbox
@@ -1370,6 +1428,10 @@ Bool Function FollowOrderedWhileLingering(Actor npc)
     follow since (sticky until released, so a watcher that does not release on it cannot lose it).}
     If npc == None
         Return false
+    EndIf
+    If GoingToAPrivateScene(npc)
+        ; Called away by another mod's scene: every kind of linger asks here, and it ends the same way.
+        Return true
     EndIf
     Int seen = StorageUtil.GetIntValue(npc, "Intel_LingerFollowSeen", -1)
     Bool following = IsFollowingPlayer(npc)
@@ -1406,11 +1468,21 @@ Function ReleaseLinger(Actor npc)
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalPurpose")
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalTopic")
     StorageUtil.UnsetIntValue(npc, "Intel_LingerFollowSeen")
+    ; One who came to speak with the player stood where they arrived (StoryEngine.StandAt): by the walk package, pointed
+    ; at a marker at their feet. It comes off with the visit. It used to stay on when the visit ended before they were
+    ; "at ease", with nothing left to walk to and nothing that took it off again for an hour or two: they stood rooted to
+    ; the spot, and no other mod's package could move them (Ysolda, 2026-12-12).
+    If StorageUtil.GetIntValue(npc, "Intel_VisitStands") == 1 && FindSlotByActor(npc) < 0 && !WaitsWithoutSlot(npc)
+        ActorUtil.RemovePackageOverride(npc, TravelPackage_Walk)
+        DebugMsg("Linger release: " + npc.GetDisplayName() + " no longer stands where they arrived")
+    EndIf
+    StorageUtil.UnsetIntValue(npc, "Intel_VisitStands")
+    StorageUtil.UnsetFloatValue(npc, "Intel_VisitStoodTalking")
     DebugMsg("Linger release START: " + npc.GetDisplayName() + " [formID=" + npc.GetFormID() + ", 3Dloaded=" + npc.Is3DLoaded() + ", isTeammate=" + npc.IsPlayerTeammate() + "]")
-    If FindSlotByActor(npc) >= 0
-        ; A new IntelEngine task holds them, as its agent or as the person being fetched or escorted. Its
-        ; packages and its travel target are in place; the sandbox of that task may be this same package.
-        ; Nothing of theirs is touched: only the old linger is forgotten.
+    If FindSlotByActor(npc) >= 0 || WaitsWithoutSlot(npc)
+        ; A new IntelEngine task holds them, as its agent or as the person being fetched or escorted (or waiting at
+        ; their meeting without a slot, B3). Its packages and its travel target are in place; the sandbox of that
+        ; task may be this same package. Nothing of theirs is touched: only the old linger is forgotten.
         DebugMsg("Linger release: " + npc.GetDisplayName() + " has a new task -> left to it")
         StorageUtil.UnsetIntValue(npc, "Intel_MeetingLingerApproaching")
         StorageUtil.UnsetIntValue(npc, "Intel_LingerFarTicks")
@@ -1432,19 +1504,28 @@ Function ReleaseLinger(Actor npc)
     If npc.IsPlayerTeammate()
         PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
         DebugMsg("Linger release: " + npc.GetDisplayName() + " is teammate -> cleared linked ref")
-    ElseIf IsFollowingPlayer(npc)
+    ElseIf IsFollowingPlayer(npc) || IntelEngine.StoryPartyHeld(npc) || StorageUtil.GetFormValue(npc, "Intel_OutingPackage") != None
+        ; (Or of the player's party by the living world's own reading: one who waits on the player's word.)
         ; Recruited through a follow system that does not set the teammate flag (SeverActions' casual follow,
         ; a follower framework). Sending them home here put a priority-100 walk override on top of the follow
         ; package: they walked off instead of following, and nothing ever took that override away again.
         PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
         DebugMsg("Linger release: " + npc.GetDisplayName() + " is following the player -> cleared linked ref")
-    ElseIf IntelEngine.HasNonSandboxAI(npc)
+    ElseIf IntelEngine.HasNonSandboxAI(npc) && !IntelEngine_Speech.OnceFollowed(npc)
+        ; (Not for someone who once followed the player. A follower mod gives its people a round of "stay where you
+        ; are": Heidi, come to the player at the Riverwood Trader with a story, stood there for good afterwards,
+        ; her own packages being a sleep and a sandbox at wherever she is, which the test above takes for a daily
+        ; round as it takes nearly every package. They are walked home, below.)
         PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
         DebugMsg("Linger release: " + npc.GetDisplayName() + " has schedule AI -> relying on base packages")
     Else
         ; Sandbox-only or no AI: send them back where they belong.
         ; If player can't see them, teleport instantly. Otherwise walk naturally.
-        ObjectReference destRef = IntelEngine.ResolveAnyDestination(npc, "home")
+        ; A home the player gave them (SeverActions) is where they live now, not the inn they were hired at.
+        ObjectReference destRef = IntelEngine_Speech.GivenHome(npc)
+        If destRef == None
+            destRef = IntelEngine.ResolveAnyDestination(npc, "home")
+        EndIf
         If destRef == None
             destRef = IntelEngine.GetEditorLocationRef(npc)
         EndIf
@@ -1457,7 +1538,13 @@ Function ReleaseLinger(Actor npc)
             Else
                 ; Player can see: walk naturally
                 PO3_SKSEFunctions.SetLinkedRef(npc, destRef, IntelEngine_TravelTarget)
-                ActorUtil.AddPackageOverride(npc, TravelPackage_Walk, PRIORITY_TRAVEL, 1)
+                If InAPrivateScene(npc)
+                    ; Not now: the walk home is remembered and begins a while after the scene (CheckWalkHomeActors).
+                    StorageUtil.SetFloatValue(npc, "Intel_WalkHomeFrom", Utility.GetCurrentGameTime() + SCENE_REST_HOURS / 24.0)
+                    DebugMsg("Linger release: " + npc.GetDisplayName() + " is called to a private scene -> the walk home waits")
+                Else
+                    ActorUtil.AddPackageOverride(npc, TravelPackage_Walk, PRIORITY_TRAVEL, 1)
+                EndIf
                 ; This override belongs to no task slot, so remember it: SweepStalePackages takes it off again
                 ; once they are home, out of sight, recruited, or WALK_HOME_MAX_HOURS have passed.
                 TrackWalkHome(npc)
@@ -1493,6 +1580,15 @@ Bool Function IsDuplicateTask(Actor npc, String taskType, String target)
     If !npc.IsInFaction(IntelEngine_TaskFaction)
         Return false
     EndIf
+    ; B3: waiting at their meeting without a slot. As for one in a slot (below): no other task replaces the meeting
+    ; until they have met the player.
+    If WaitsWithoutSlot(npc)
+        If StorageUtil.GetIntValue(npc, "Intel_MeetingLingering") != 1
+            DebugMsg("New " + taskType + " task ignored: " + npc.GetDisplayName() + " is on a scheduled meeting (waiting without a slot)")
+            Return true
+        EndIf
+        Return false
+    EndIf
     ; Flagged as on a task, but in no slot: a task that never got going. Its fields are left over, and the same
     ; request was refused for good ("Duplicate task ignored") although nobody was doing it.
     If FindSlotByAgent(npc) < 0
@@ -1525,6 +1621,10 @@ Function OverrideExistingTask(Actor npc)
         If existingSlot >= 0
             DebugMsg(npc.GetDisplayName() + " overriding active task in slot " + existingSlot)
             ClearSlot(existingSlot, true)
+        ElseIf WaitsWithoutSlot(npc)
+            ; B3: the same for a wait at a meeting without a slot (ClearSlot would have ended it in one).
+            DebugMsg(npc.GetDisplayName() + " overriding their wait at a meeting without a slot")
+            Travel.EndWaitWithoutSlot(npc)
         EndIf
     EndIf
     ReleaseStoryClaims(npc)
@@ -1564,7 +1664,7 @@ EndFunction
 
 Float Property WALK_HOME_MAX_HOURS = 3.0 AutoReadOnly
 ; How long the "X wants to ..." choice waits before it counts as Deny (Silent) (real seconds, Magelight page only).
-Float Property PROMPT_SECONDS_TASK = 20.0 AutoReadOnly
+Float Property PROMPT_SECONDS_TASK = 30.0 AutoReadOnly   ; 4.2: time to say it aloud too (the bar does not pause the game)
 Faction _carriageSystemFaction
 Faction _currentFollowerFaction
 Faction _severFollowingFaction
@@ -1644,7 +1744,8 @@ Bool Function IsUnsuitableTaskAgent(Actor npc)
 EndFunction
 
 Bool Function HeldByTheGame(Actor npc)
-    {Held by the game right now: in a scene of a real quest, or a quest of the player's whose shown objective points at
+    {Held by the game right now: in a scene of a real quest, on a package of a quest the player is on (the quest moves
+    them: Delphine on her way to Kynesgrove, 2026-12-08), or a quest of the player's whose shown objective points at
     them. A package put on them then stalls that quest ("Neloth disappeared and the quest stalled": a travel task the
     dialogue model had given him in the middle of The Path of Knowledge). A scene of the background (the bard's songs,
     two people chatting at an inn: a quest with no type and nothing in the journal) holds nobody (the DLL tells them
@@ -1663,7 +1764,7 @@ Bool Function RefusesTask(Actor npc, String caller)
         Return true
     EndIf
     If HeldByTheGame(npc)
-        DebugMsg(caller + ": " + npc.GetDisplayName() + " is held by a quest of the game right now (its scene, or an objective of the player's) - not sent")
+        DebugMsg(caller + ": " + npc.GetDisplayName() + " is held by a quest of the game right now (its scene, its package, or an objective of the player's) - not sent")
         TellFailure(npc, npc.GetDisplayName() + " cannot leave what is going on here right now: nothing was set in motion.")
         Return true
     EndIf
@@ -1738,14 +1839,25 @@ Function LetFinishSpeaking(Actor npc)
     EndIf
     ; A line the engine hears is waited for SPEECH_GRACE_SECONDS at most; one SkyrimNet reports, which includes
     ; the seconds before the voice starts and the sentences still to come, a little longer.
-    Bool talking = IntelEngine.IsActorTalking(npc)
+    Bool talking = StillTalking(npc)
     Bool pending = IntelEngine.IsNPCSpeechPending(npc)
     While npc.Is3DLoaded() && ((talking && waited < SPEECH_GRACE_SECONDS) || (pending && waited < SPEECH_PENDING_MAX_SECONDS))
         Utility.Wait(0.4)
         waited += 0.4
-        talking = IntelEngine.IsActorTalking(npc)
+        talking = StillTalking(npc)
         pending = IntelEngine.IsNPCSpeechPending(npc)
     EndWhile
+EndFunction
+
+Bool Function StillTalking(Actor npc)
+    {The engine's own "is talking", unless SkyrimNet says their line is over: its sound has ended a second ago or more
+    and nothing of theirs is on its way. The engine's mark stays on for seconds after a SkyrimNet line: twelve seconds
+    after Ciri's last word a trip still waited its full seven seconds for her to finish (2026-12-12). Somebody
+    SkyrimNet has never voiced is judged by the engine alone, as before.}
+    If !IntelEngine.IsActorTalking(npc)
+        Return False
+    EndIf
+    Return IntelEngine.IsNPCSpeechPending(npc) || IntelEngine.GetSecondsSinceNPCSpoke(npc) < 1.0
 EndFunction
 
 Function RememberWhereFrom(Actor npc)
@@ -1769,6 +1881,12 @@ Function WalkBack(Actor npc)
     If npc == None || npc.IsDead() || !npc.Is3DLoaded() || npc.IsInCombat() || npc.IsPlayerTeammate() || IsFollowingPlayer(npc)
         Return
     EndIf
+    ; Nor anyone else of the player's party (one who waits on the player's word carries neither mark): the same test
+    ; that lets them say a story's word where they stand (StoryEngine.DispatchArcOffer) keeps them from being walked
+    ; off afterwards.
+    If IntelEngine.StoryPartyHeld(npc)
+        Return
+    EndIf
     If FindSlotByActor(npc) >= 0 || TakenOverElsewhere(npc) || StorageUtil.FormListFind(self, "Intel_WalkHomeActors", npc as Form) >= 0
         Return
     EndIf
@@ -1780,7 +1898,11 @@ Function WalkBack(Actor npc)
         EndIf
     EndIf
     If dest == None
-        dest = IntelEngine.ResolveAnyDestination(npc, "home")
+        ; A home the player gave them (SeverActions) before the home the game has for them, as in ReleaseLinger.
+        dest = IntelEngine_Speech.GivenHome(npc)
+        If dest == None
+            dest = IntelEngine.ResolveAnyDestination(npc, "home")
+        EndIf
         If dest == None
             dest = IntelEngine.GetEditorLocationRef(npc)
         EndIf
@@ -1826,7 +1948,43 @@ Function EndWalkHome(Actor npc, Bool removeOverride)
     EndIf
     StorageUtil.UnsetFloatValue(npc, "Intel_WalkHomeUntil")
     StorageUtil.UnsetFormValue(npc, "Intel_WalkHomeRef")
+    StorageUtil.UnsetFormValue(npc, "Intel_WalkHomeDoor")
+    StorageUtil.UnsetFloatValue(npc, "Intel_WalkHomeFrom")
     StorageUtil.FormListRemove(self, "Intel_WalkHomeActors", npc as Form, true)
+EndFunction
+
+Float Property SCENE_REST_HOURS = 1.0 AutoReadOnly
+{After a private scene a walk home waits this many game hours more.}
+
+Bool Function WalkHomeWaits(Actor npc, Float now)
+    {A walk home (or back) stands aside for a private scene of another mod: its package comes off so that they can go
+    where the scene wants them, and it goes on again a while after the scene, never in the middle of a talk. True while
+    it waits.}
+    Float from = StorageUtil.GetFloatValue(npc, "Intel_WalkHomeFrom", 0.0)
+    If InAPrivateScene(npc)
+        If from <= 0.0
+            ActorUtil.RemovePackageOverride(npc, TravelPackage_Walk)
+            npc.EvaluatePackage()
+            DebugMsg("Walk home: " + npc.GetDisplayName() + " is called to a private scene: the walk waits")
+        EndIf
+        StorageUtil.SetFloatValue(npc, "Intel_WalkHomeFrom", now + SCENE_REST_HOURS / 24.0)
+        StorageUtil.SetFloatValue(npc, "Intel_WalkHomeUntil", now + (SCENE_REST_HOURS + WALK_HOME_MAX_HOURS) / 24.0)
+        Return true
+    EndIf
+    If from <= 0.0
+        Return false
+    EndIf
+    If npc.Is3DLoaded() && !IsFollowingPlayer(npc) && (now < from || IsTalkingWithPlayer(npc))
+        Return true
+    EndIf
+    StorageUtil.UnsetFloatValue(npc, "Intel_WalkHomeFrom")
+    If npc.Is3DLoaded() && !IsFollowingPlayer(npc)
+        StorageUtil.SetFloatValue(npc, "Intel_WalkHomeUntil", now + WALK_HOME_MAX_HOURS / 24.0)
+        ActorUtil.AddPackageOverride(npc, TravelPackage_Walk, PRIORITY_TRAVEL, 1)
+        npc.EvaluatePackage()
+        DebugMsg("Walk home: " + npc.GetDisplayName() + " sets off now")
+    EndIf
+    Return false
 EndFunction
 
 Bool Function WalkHomePending()
@@ -1848,23 +2006,79 @@ Function CheckWalkHomeActors()
             ; A task (as agent or target), a story or a linger owns them now: its own package and linked ref
             ; are in place, leave both alone.
             EndWalkHome(npc, false)
-        Else
+        ElseIf !WalkHomeWaits(npc, now)
             ObjectReference home = StorageUtil.GetFormValue(npc, "Intel_WalkHomeRef") as ObjectReference
             If home == None
                 home = npc.GetLinkedRef(IntelEngine_TravelTarget)       ; tracked by an earlier version
             EndIf
             Bool done = home == None || !npc.Is3DLoaded() || IsFollowingPlayer(npc)
             If !done && now >= StorageUtil.GetFloatValue(npc, "Intel_WalkHomeUntil", 0.0)
-                done = true
+                If IntelEngine_Speech.OnceFollowed(npc)
+                    ; Someone whose own packages only keep them where they stand (once of the player's party, not
+                    ; now) is not left there because the walk ran out in the player's sight: it stays on, and
+                    ; out of sight they are home (below). (Heidi, 2026-12-10: told to walk home from the Riverwood
+                    ; Trader, she had not set off when the limit came, and would have stood there for good.)
+                    StorageUtil.SetFloatValue(npc, "Intel_WalkHomeUntil", now + WALK_HOME_MAX_HOURS / 24.0)
+                Else
+                    done = true
+                EndIf
             EndIf
             If !done && npc.GetParentCell() == home.GetParentCell() && npc.GetDistance(home) < 400.0
                 done = true
             EndIf
+            If !done
+                ; The way there, a door at a time. The walk's package moved nobody toward a place inside another
+                ; building (Heidi ran it for three sessions without a step, nothing holding her: the DLL's look,
+                ; 2026-12-10). So: to the way out of the room they are in; at that door, through it; out of doors,
+                ; to the front door of home; at that door, inside; then to the place itself.
+                ObjectReference want = home
+                ObjectReference wayOut = IntelEngine_Speech.WalkDoor(npc, home, 0)
+                If wayOut != None
+                    want = wayOut
+                    If IntelEngine_Speech.AtDoor(npc, wayOut)
+                        ObjectReference beyond = IntelEngine_Speech.WalkDoor(npc, home, 1)
+                        If beyond != None
+                            npc.MoveTo(beyond)
+                            want = home   ; (the next look names the next door, if there is one)
+                            DebugMsg("Walk home: " + npc.GetDisplayName() + " goes through a door")
+                        EndIf
+                    EndIf
+                EndIf
+                ; Pointed there when the walk has no target, or one of its own (home, or the door before). A target
+                ; that is somebody else's (a story's linger, a quest, a battle, a life: all write the same link)
+                ; is theirs and is left alone.
+                ObjectReference has = npc.GetLinkedRef(IntelEngine_TravelTarget)
+                If has != want && (has == None || has == home || has == StorageUtil.GetFormValue(npc, "Intel_WalkHomeDoor") as ObjectReference)
+                    PO3_SKSEFunctions.SetLinkedRef(npc, want, IntelEngine_TravelTarget)
+                    If want == home
+                        StorageUtil.UnsetFormValue(npc, "Intel_WalkHomeDoor")
+                    Else
+                        StorageUtil.SetFormValue(npc, "Intel_WalkHomeDoor", want)
+                    EndIf
+                    npc.EvaluatePackage()
+                EndIf
+            EndIf
+            If !done && IntelEngine_Speech.WalkLook(npc, home, IntelEngine_TravelTarget, TravelPackage_Walk) == "still"
+                ; Our walk runs, it has a target, nothing holds them, and they have not taken a step (the DLL wrote
+                ; what it saw to the log). The package is put on afresh, as a story's walker that stalls gets it.
+                ActorUtil.RemovePackageOverride(npc, TravelPackage_Walk)
+                ActorUtil.AddPackageOverride(npc, TravelPackage_Walk, PRIORITY_TRAVEL, 1)
+                npc.EvaluatePackage()
+            EndIf
             If done
                 If !npc.Is3DLoaded() && !IsFollowingPlayer(npc)
                     ; Nobody is watching: finish the walk where they belong. "Home" can be a location's map
-                    ; marker when nothing better was known; their own editor spot is the real place.
-                    npc.MoveToMyEditorLocation()
+                    ; marker when nothing better was known; their own editor spot is the real place, or the home
+                    ; the player gave them (SeverActions).
+                    ObjectReference given = IntelEngine_Speech.GivenHome(npc)
+                    If given != None
+                        npc.MoveTo(given)
+                    Else
+                        npc.MoveToMyEditorLocation()
+                    EndIf
+                EndIf
+                If !IsFollowingPlayer(npc)
+                    IntelEngine_Speech.HomeReached(npc)   ; (where the player "left" them is where they are now)
                 EndIf
                 DebugMsg("Walk home finished: " + npc.GetDisplayName())
                 EndWalkHome(npc, true)
@@ -1882,12 +2096,20 @@ Bool Function TakenOverElsewhere(Actor npc)
     If NPCTasks && NPCTasks.HoldsActor(npc)
         Return true
     EndIf
+    ; B3: waiting at their meeting without a slot.
+    If Travel && Travel.HoldsActor(npc)
+        Return true
+    EndIf
     Return false
 EndFunction
 
 Bool Function OwnsPackagesOf(Actor npc)
     {Does any live IntelEngine state account for this NPC running one of our packages?}
     If FindSlotByActor(npc) >= 0
+        Return true
+    EndIf
+    ; B3: one who waits at their meeting without a slot keeps the package of the trip's wait (Travel.ParkWaiter).
+    If Travel && Travel.HoldsActor(npc)
         Return true
     EndIf
     If StorageUtil.FormListFind(self, "Intel_WalkHomeActors", npc as Form) >= 0
@@ -2380,6 +2602,13 @@ Function DismissFollowerForTask(Actor npc)
     ; anything of IntelEngine's still on them. Every other mod's package overrides stay where they are. All of them
     ; used to be wiped here (ActorUtil.ClearPackageOverride), which cost other mods their own data: Nether's Follower
     ; Framework lost the "home base" it keeps as such an override (GitHub #38).
+    ; Somebody on an outing with the player (Quests.OnOutingOffer) is the player's follower for its length only: the
+    ; outing ends here without a word, and they are not given back to the player as a follower when the task is over.
+    Bool outingGuest = False
+    IntelEngine_Quests keeper = Quest.GetQuest("IntelEngine_QuestKeeper") as IntelEngine_Quests
+    If keeper != None
+        outingGuest = keeper.TaskTakesOver(npc)
+    EndIf
     If SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1
         SkyrimNetApi.UnregisterPackage(npc, "FollowPlayer")
         StorageUtil.SetIntValue(npc, "Intel_WasAccompanying", 1)
@@ -2388,11 +2617,73 @@ Function DismissFollowerForTask(Actor npc)
     IntelEngine.StopCasualFollow(npc)
     RemoveIntelPackages(npc, false)
 
+    ; H39: for the game they are told to wait until the errand is over (MarkAwayOnErrand). Before the flag goes:
+    ; the mark asks it.
+    MarkAwayOnErrand(npc)
+
     ; Also clear vanilla follower state so the engine doesn't re-apply follow AI
     If npc.IsPlayerTeammate()
-        StorageUtil.SetIntValue(npc, "Intel_WasFollower", 1)
+        If !outingGuest
+            StorageUtil.SetIntValue(npc, "Intel_WasFollower", 1)
+        EndIf
         npc.SetPlayerTeammate(false)
         DebugMsg("Dismissed follower: " + npc.GetDisplayName())
+    EndIf
+EndFunction
+
+Function MarkAwayOnErrand(Actor npc)
+    {H39. A follower sent on an errand is, for the game, told to wait until the errand is over: the game's own value
+    WaitingForPlayer is 1 for its length. Follower mods keep their own watch on a follower who has fallen behind and
+    set them down beside the player: The Iceheart Sisters every ten seconds, for whoever is in the follower faction,
+    more than 3500 units off and not told to wait (CSV_Anja_StayClose: MoveTo the player). Anja, sent to the gates,
+    went out of the inn's door and stood beside the player again eight seconds later, twice (the user, 2026-12-14:
+    "why did Anja when she wanted to travel to whiterun, keep teleporting behind the player again?"). Taking the
+    teammate flag off told such a watch nothing. "Told to wait" is the game's own word for a follower who is not
+    to be fetched, and every such watch asks it. Only for a follower of the player (the flag, or the game's follower
+    faction), and only where the value is 0: somebody the player told to wait is left as they are, now and after.
+    Taken back in ReleaseAgent, where every task ends. (The living world reads the value too; for somebody on a
+    task of ours it counts as 0 there: LivingWorldLives.cpp ReadPartyOrder.)}
+    If npc == None || StorageUtil.GetIntValue(npc, "Intel_ErrandWait") == 1
+        Return
+    EndIf
+    If !_softFormsResolved
+        ResolveSoftForms()
+    EndIf
+    ; (No variable here is called like the alias asked for below: the compiler keeps one spelling of a word for the
+    ; whole script, and a variable's would become the alias name's.)
+    Bool ofTheParty = npc.IsPlayerTeammate()
+    If !ofTheParty && _currentFollowerFaction
+        ofTheParty = npc.GetFactionRank(_currentFollowerFaction) >= 0
+    EndIf
+    If !ofTheParty || npc.GetActorValue("WaitingForPlayer") != 0.0
+        Return
+    EndIf
+    ; The game's own follower: a wait order of earlier days leaves a timer on their alias (DialogueFollowerScript
+    ; FollowerWait: every 72 game hours) that "follow me" does not stop. It stops itself when it next fires and finds
+    ; them following; finding the value at 1 it sends them away as tired of waiting (FollowerAliasScript). They are
+    ; following now (the value is 0), so a timer still running is that leftover: it is stopped here, before our mark
+    ; could meet it. A wait order given later starts its own.
+    Quest gameFollowers = Game.GetFormFromFile(0x000750BA, "Skyrim.esm") as Quest   ; DialogueFollower
+    If gameFollowers
+        ReferenceAlias theirs = gameFollowers.GetAliasByName("Follower") as ReferenceAlias
+        If theirs && theirs.GetActorReference() == npc
+            theirs.UnregisterForUpdateGameTime()
+        EndIf
+    EndIf
+    npc.SetActorValue("WaitingForPlayer", 1.0)
+    StorageUtil.SetIntValue(npc, "Intel_ErrandWait", 1)
+    DebugMsg(npc.GetDisplayName() + " is told to wait, for the game, while the errand lasts (no follower mod fetches them back)")
+EndFunction
+
+Function EndAwayOnErrand(Actor npc)
+    {H39: the errand is over: whoever MarkAwayOnErrand told to wait follows again. Somebody told to wait by the
+    player before the errand never got the mark and stays as they were.}
+    If npc == None || StorageUtil.GetIntValue(npc, "Intel_ErrandWait") != 1
+        Return
+    EndIf
+    StorageUtil.UnsetIntValue(npc, "Intel_ErrandWait")
+    If npc.GetActorValue("WaitingForPlayer") == 1.0
+        npc.SetActorValue("WaitingForPlayer", 0.0)
     EndIf
 EndFunction
 
@@ -2438,8 +2729,8 @@ Int Function ShowTaskConfirmationForAction(Actor npc, String promptText, String 
         Return 0
     EndIf
 
-    If taskOrigin == "Director"
-        Return 0  ; Director-dispatched actions skip the confirmation prompt
+    If taskOrigin == "Director" || taskOrigin == "Second leg"
+        Return 0  ; Director-dispatched actions skip the confirmation prompt; so does a trip's second leg (its window named both)
     EndIf
 
     Int mode = 0
@@ -2469,6 +2760,22 @@ Int Function ShowTaskConfirmationForAction(Actor npc, String promptText, String 
         EndIf
     EndIf
 
+    ; Prepared for SkyrimNet's Actions V2 (announced, not released as of 4.2). With it SkyrimNet checks by itself, before
+    ; an action reaches this script, that the NPC really agreed to act (a model step the player never sees; its own
+    ; confirmation window is switched off in IntelEngine's V2 files, so nobody is ever asked twice). "Everyone" became
+    ; the default in 4.2 to stop tasks started by mistake, which is what that check is for: so for the tasks whose V2
+    ; description says "only because {player} asked", the question steps back to followers, as it was up to 4.1.1.
+    ; Not for going somewhere (an NPC may set off there on their own idea, and that is what the question is for), and
+    ; not for a meeting (asked about everyone before 4.2 too). IntelEngine.ini AskAfterActionCheck=always keeps every
+    ; question as set. Nothing changes on a SkyrimNet without Actions V2 (the native is false there).
+    If mode == 2 && taskOrigin == "SkyrimNet dialogue action" && !npc.IsPlayerTeammate() \
+        && (actionName == "DeliverMessage" || actionName == "FetchPerson" || actionName == "EscortTarget" || actionName == "SearchForActor" \
+            || actionName == "ScheduleFetch" || actionName == "ScheduleDelivery") \
+        && IntelEngine_Speech.ActionCheckStandsIn()
+        DebugMsg("Task permission: " + actionName + " of " + npc.GetDisplayName() + " is not asked about (SkyrimNet's own check passed it; AskAfterActionCheck=auto)")
+        Return 0
+    EndIf
+
     If mode == 0
         Return 0  ; disabled
     EndIf
@@ -2482,7 +2789,16 @@ Int Function ShowTaskConfirmationForAction(Actor npc, String promptText, String 
 
     ; mode 1 (follower matched) or mode 2 (everyone) — show prompt
     ; Unanswered, the request counts as Deny (Silent) once the time is up, so it never holds up the game.
-    String result = ShowChoice(npc.GetDisplayName(), "Task permission", promptText, "Allow", "Deny", "Deny (Silent)", PROMPT_SECONDS_TASK)
+    If !ChoiceHostReady()
+        ; No window can be shown (no Magelight UI 1.7.1 or newer): the task goes ahead, as tasks did without a window
+        ; before; a silent "no" here stopped every task of everyone, the defaults being "Everyone" now.
+        If !_mlMissingTold
+            _mlMissingTold = True
+            NotifyPlayer("IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.")
+        EndIf
+        Return 0
+    EndIf
+    String result = ShowChoice(npc.GetDisplayName(), "Task permission", promptText, "Allow", "Deny", "Deny (Silent)", PROMPT_SECONDS_TASK, npc)
     If result == "Deny"
         Return 1
     ElseIf result == "Allow"
@@ -2609,6 +2925,16 @@ Bool Function HandleOffScreenTravel(Int slot, Actor npc, ObjectReference dest)
             npc.EvaluatePackage()
             Return false
         EndIf
+        If dest == (Game.GetPlayer() as ObjectReference)
+            ; No way in was found for somebody whose goal is the player: never onto the spot the player stands on.
+            ; A few steps behind what the player is looking at, and they walk the rest (TeleportBehindPlayer).
+            TeleportBehindPlayer(npc, 300.0)
+            InitOffScreenTracking(slot, npc, dest)
+            If npc.Is3DLoaded()
+                npc.EvaluatePackage()
+            EndIf
+            Return false
+        EndIf
         npc.MoveTo(dest)
         Utility.Wait(0.3)
         ; Only someone who is loaded is evaluated. An NPC out of sight who is evaluated goes to their own
@@ -2650,8 +2976,48 @@ Bool Function PlaceForUnseenArrival(Actor npc, ObjectReference dest)
     If dest != (player as ObjectReference) && player.GetDistance(dest) > 3000.0
         Return false
     EndIf
-    TeleportBehindPlayer(npc, 2500.0)
+    ; (H36: from the side they come from, where a walker would come into sight; behind the player's view only when
+    ; that side is not known.)
+    If SetDownOnTheirWay(npc) < 0.0
+        TeleportBehindPlayer(npc, 2500.0)
+    EndIf
     Return true
+EndFunction
+
+Float Function SetDownOnTheirWay(Actor npc)
+    {H36. Somebody who has come to the player unseen is set down where a walker would come into the player's
+    surroundings: at their own door or the town's gate when that is near, else far out (6500 units) on the side
+    they come from, to walk the rest in the open. They were set down a little way behind the player wherever they
+    came from (the user, 2026-12-14: "otherwise they can creep up behind the player"). Returns how far from the
+    player that is, or -1 when their side is not known (or the player is in a room): the caller keeps its own way.}
+    Float[] at = IntelEngine_Speech.ComesFrom(npc)
+    If at.Length >= 4 && at[3] == 3.0
+        ; Far out on the ground: its height is looked at by the game's own thread in its next frame. Nothing waits
+        ; for that inside a frame (H40): this script steps aside for a moment and asks again.
+        Utility.Wait(0.1)
+        If FindSlotByAgent(npc) < 0 && !WaitsWithoutSlot(npc)
+            Return 0.0      ; called off meanwhile: nobody is moved
+        EndIf
+        at = IntelEngine_Speech.ComesFrom(npc)
+        If at.Length >= 4 && at[3] == 3.0
+            Utility.Wait(0.3)
+            If FindSlotByAgent(npc) < 0 && !WaitsWithoutSlot(npc)
+                Return 0.0
+            EndIf
+            at = IntelEngine_Speech.ComesFrom(npc)
+        EndIf
+    EndIf
+    If at.Length < 4 || at[3] == 3.0
+        Return -1.0         ; not known, or the ground was not read (a menu, a load): the caller's own way
+    EndIf
+    npc.MoveTo(Game.GetPlayer(), at[0], at[1], at[2], false)
+    Float off = Math.Sqrt(at[0] * at[0] + at[1] * at[1])
+    If at[3] == 1.0
+        DebugMsg(npc.GetDisplayName() + " comes through a door on their way, " + off + " units from the player")
+    Else
+        DebugMsg(npc.GetDisplayName() + " comes into the player's surroundings from their own side, " + off + " units off")
+    EndIf
+    Return off
 EndFunction
 
 Bool Function PlayerCanSee(Actor npc)
@@ -3007,7 +3373,8 @@ Function ClearLinkedRefs(Actor akActor)
 EndFunction
 
 Function TeleportBehindPlayer(Actor npc, Float distance = 2000.0)
-    {Teleport an NPC behind the player's camera so they don't pop into view.
+    {Teleport an NPC behind the player's camera so they don't pop into view (IntelEngine.GetOffsetBehind goes by
+    where the camera is, not by where the body faces: Approach::BehindTheView).
     Used by stuck recovery fallbacks in Travel and NPCTasks.
     Distance can be reduced on retry if the NPC lands behind a wall.}
     Actor player = Game.GetPlayer()
@@ -3290,6 +3657,34 @@ Function SendPersistentMemory(Actor akOriginator, Actor akTarget, String msgText
     ; Writes to both in-memory cache (NPC dialogue prompts) and event DB
     ; (queryable by GetRecentEventsForActor, visible to Story DM).
     SkyrimNetApi.RegisterPersistentEvent(msgText, akOriginator, akTarget)
+    ; SkyrimNet keeps an event only when its originator is near the player (within twice its interaction distance;
+    ; its log says "beyond 2* the interaction distance. Skipping event." and it still reports success). What
+    ; happened between two people out of the player's sight was remembered by neither of them: a message carried
+    ; to somebody while the player was in another town (the user, 2026-12-14: "Amira didn't deliver the message to
+    ; Jinx"). Out of the player's sight it goes into the memories of the two it happened between.
+    If OutOfThePlayersHearing(akOriginator)
+        IntelEngine_Speech.RememberApart(akOriginator, msgText)
+        If akTarget != None && akTarget != akOriginator && akTarget != Game.GetPlayer()
+            IntelEngine_Speech.RememberApart(akTarget, msgText)
+        EndIf
+    EndIf
+EndFunction
+
+Bool Function OutOfThePlayersHearing(Actor who)
+    {Farther from the player than SkyrimNet keeps an event for: not loaded, in another space, or more than 3200
+    units off (twice the interaction distance SkyrimNet comes with, 1600).}
+    Actor player = Game.GetPlayer()
+    If who == None || who == player
+        Return false
+    EndIf
+    If !who.Is3DLoaded() || !player.Is3DLoaded()
+        Return true
+    EndIf
+    Float away = who.GetDistance(player)
+    If away <= 0.0
+        Return who.GetParentCell() != player.GetParentCell()
+    EndIf
+    Return away > 3200.0
 EndFunction
 
 Function SendTransientEvent(Actor akOriginator, Actor akTarget, String msgText)
@@ -3352,17 +3747,25 @@ EndFunction
 ; Gossip renders in its own bio section (0195_intel_gossip.prompt), separate from facts.
 ; =============================================================================
 
-Function InjectGossip(Actor akGiver, Actor akReceiver, String gossipText)
+Bool Function InjectGossip(Actor akGiver, Actor akReceiver, String gossipText, Bool abRemember = true)
     {Inject a gossip rumor between two NPCs.
     gossipText: Past-tense verb phrase, e.g., "heard that the Jarl is raising taxes"
     Both NPCs track who told/received the gossip (5-entry rolling cap).
-    Renders in "Rumors I've Heard" bio section, separate from personal facts.}
+    Renders in "Rumors I've Heard" bio section, separate from personal facts.
+    abRemember: also kept as a SkyrimNet memory of each (the telling the story director made; not the hops after it).
+    False when it was not told.}
     If akGiver == None || akReceiver == None || gossipText == ""
-        Return
+        Return false
     EndIf
     ; The dead neither tell nor hear ("three long-dead followers" kept turning up in gossip).
     If akGiver.IsDead() || akReceiver.IsDead()
-        Return
+        Return false
+    EndIf
+    ; Nobody is told what goes round about themselves (C9: Aurvandil was told the rumor of his own sale, Faustus,
+    ; 2026-12-08).
+    If IntelEngine_Speech.NamedIn(akReceiver, gossipText)
+        DebugMsg("Gossip: " + akReceiver.GetDisplayName() + " is not told what goes round about them: " + gossipText)
+        Return false
     EndIf
 
     Float currentTime = Utility.GetCurrentGameTime()
@@ -3422,8 +3825,11 @@ Function InjectGossip(Actor akGiver, Actor akReceiver, String gossipText)
     SendStoryEvent("intel_social", akGiver, akReceiver, giverName + " told " + receiverName + " a rumor: " + gossipText)
     ; And a memory of each of them, of low weight: the list above keeps the last five, a memory stays and is recalled
     ; when it fits (within a daily limit, so a rumor running through a town does not fill everyone's memory).
-    String kept = giverName + " told " + receiverName + " what was going round: " + gossipText
-    IntelEngine_Speech.RememberBetween(akGiver, akReceiver, kept, kept, true)
+    If abRemember
+        String kept = giverName + " told " + receiverName + " what was going round: " + gossipText
+        IntelEngine_Speech.RememberBetween(akGiver, akReceiver, kept, kept, true)
+    EndIf
+    Return true
 EndFunction
 
 Function CleanExpiredFacts(Actor akNPC)
@@ -3454,7 +3860,7 @@ Function CleanExpiredFactsGlobal()
     Int i = count - 1
     While i >= 0
         Int formId = StorageUtil.IntListGet(player, "Intel_FactNPCs", i)
-        Actor npc = Game.GetForm(formId) as Actor
+        Actor npc = Game.GetFormEx(formId) as Actor
         If npc != None
             CleanExpiredFacts(npc)
         Else
@@ -3785,6 +4191,16 @@ Function ForceResetAllSlots()
         ClearSlot(i, true)
         i += 1
     EndWhile
+    ; B3: and every wait at a meeting without a task slot (the sweep below would leave them be: OwnsPackagesOf).
+    If Travel
+        Travel.EndAllWaitsWithoutSlot()
+    EndIf
+
+    ; An outing can own a follow without a task slot, including when unloaded or behind a higher priority package.
+    IntelEngine_Quests keeper = Quest.GetQuest("IntelEngine_QuestKeeper") as IntelEngine_Quests
+    If keeper != None
+        keeper.CheckOutingFollows(true)
+    EndIf
 
     ; This is what a player reaches for when an NPC is stuck, and clearing the task slots did nothing for an
     ; NPC that no slot knew about any more. Every IntelEngine package that nothing accounts for comes off
@@ -3794,28 +4210,43 @@ Function ForceResetAllSlots()
     NotifyPlayer("IntelEngine: All tasks reset")
 EndFunction
 
-; ===== CHOICE POPUP (Magelight page, SkyMessage fallback) =====
+; ===== CHOICE WINDOW (a Magelight bar that leaves the game running) =====
 ; Page: Data/Magelight/IntelEngineChoice/choice/. Not modId "IntelEngine": the C++ dashboard owns it and Magelight refuses a script RegisterMod of it.
+; A1 (GitHub #55; the user, 2026-12-09: "the reason we should stop freezing is VR players. It gets unimmersive for
+; them"): the window is a bar at the bottom of the screen and the game goes on. The player answers it in talk with the
+; person it is about (read for the window's own buttons, any language), or with the keys: the bar takes them the moment
+; it appears (arrows and Enter, the mouse, a pad; still no pause), as SeverActions' prompts do (the user, 2026-12-10:
+; "pressing home to answer, not sure if that is good UX wise"), Escape gives the game back and ChoiceKey (Home by
+; default) takes the bar again. With ChoiceFocus=0 the bar waits for its key. Or
+; the player lets it be: it slides away unanswered after its time (TIMED_OUT, each
+; caller's "no answer"). Magelight is its only host ("so that it is the only popup and we don't have other popups that
+; freeze the game"): the game's message box that paused everything is gone. IntelEngine.ini ChoicePause=1 brings back
+; the pausing window, only as a way back. The dashboard still pauses the game (the user).
+
+Float Property CHOICE_SECONDS = 60.0 AutoReadOnly   ; how long a window waits when its caller names no time
 
 String _mlRequest = ""
 String _mlResult = ""
+String _mlLoadedOver = ""   ; the window that was up when the game was last loaded (ForgetOpenChoice)
 Int _mlView = 0
 Int _mlCount = 0
 Bool _mlTimed = False
 Bool _mlDomReady = False
 Bool _mlEntered = False
+Bool _mlPaused = False
+Bool _mlAside = False       ; the bar is hidden while IntelEngine's dashboard is open (OnDashboardOpened)
+Bool _mlMissingTold = False
 
-; Returns the clicked button label (like SkyMessage.Show), or "TIMED_OUT".
-; Magelight page when available; otherwise (or if it fails before the player saw it) SkyMessage with the same buttons.
-String Function ShowChoice(String asTitle, String asKind, String asBody, String asB1, String asB2, String asB3 = "", Float afTimeoutSecs = 0.0)
+; Returns the clicked or spoken button's label (the English one the callers compare with), or "TIMED_OUT".
+; akWith: the person the window is about, whose talk with the player may answer it (None: keys only).
+String Function ShowChoice(String asTitle, String asKind, String asBody, String asB1, String asB2, String asB3 = "", Float afTimeoutSecs = 0.0, Actor akWith = None)
     Int n = 2
     If asB3 != ""
         n = 3
     EndIf
-    ; Never over a menu or a text box the player is in (the inventory, the map, SkyrimNet's chat box): the window's
-    ; keys are 1 to 3, the arrows, Enter and Escape, and whatever was being typed or picked there would answer it
-    ; (a line typed to an NPC declined that NPC's offer, 2026-11-22). It waits until the game runs again, a minute at
-    ; the most, and then opens anyway rather than be lost.
+    ; Never over a menu or a text box the player is in (the inventory, the map, SkyrimNet's chat box): what was being
+    ; typed or picked there would answer it (a line typed to an NPC declined that NPC's offer, 2026-11-22). It waits
+    ; until the game runs again, a minute at the most, and then opens anyway rather than be lost.
     Float heldByMenu = 0.0
     While Utility.IsInMenuMode() && heldByMenu < 60.0
         Utility.WaitMenuMode(0.25)
@@ -3832,23 +4263,20 @@ String Function ShowChoice(String asTitle, String asKind, String asBody, String 
     If asB3 != ""
         shown3 = IntelEngine.L(asB3)
     EndIf
-    String code = ShowMagelightChoice(asTitle, IntelEngine.L(asKind), shownBody, shown1, shown2, shown3, n, afTimeoutSecs)
+    ; Every window has a time now: a bar the game runs on behind cannot wait for ever.
+    Float secs = afTimeoutSecs
+    If secs <= 0.0
+        secs = CHOICE_SECONDS
+    EndIf
+    String code = ShowMagelightChoice(asTitle, IntelEngine.L(asKind), shownBody, shown1, shown2, shown3, n, secs, akWith)
     String r = ""
-    String path = "magelight"
-    If code == ""
-        path = "fallback"
-        ; No time limit on the classic box: it cannot take itself off the screen, so after a timeout it stayed
-        ; up with buttons that no longer did anything. It waits for the player instead.
-        r = SkyMessage.Show(shownBody, shown1, shown2, shown3)
-        If r == shown1
-            r = asB1
-        ElseIf r == shown2
-            r = asB2
-        ElseIf asB3 != "" && r == shown3
-            r = asB3
-        EndIf
-    ElseIf code == "t"
+    If code == "" || code == "t" || code == "F"
         r = "TIMED_OUT"
+        If code != "t" && !_mlMissingTold
+            ; No window could be shown (Magelight missing, too old, or failing): nothing is asked, nothing freezes.
+            _mlMissingTold = True
+            NotifyPlayer("IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.")
+        EndIf
     ElseIf code == "0"
         r = asB1
     ElseIf code == "1"
@@ -3856,41 +4284,82 @@ String Function ShowChoice(String asTitle, String asKind, String asBody, String 
     Else
         r = asB3
     EndIf
-    DebugMsg("ShowChoice (" + path + "): '" + asKind + "' -> " + r)
+    DebugMsg("ShowChoice: '" + asKind + "' -> " + r)
     Return r
 EndFunction
 
-; Returns "0".."2" (button index), "t" (timer ran out) or "" (Magelight unusable before the player saw it).
-String Function ShowMagelightChoice(String asTitle, String asKind, String asBody, String asB1, String asB2, String asB3, Int aiCount, Float afTimeoutSecs)
-    If SKSE.GetPluginVersion("Magelight") <= 0 || Magelight.GetVersion() == 0
+; The key's name for the hint under the buttons (DirectInput codes; others by number).
+String Function ChoiceKeyName(Int code)
+    {The key's name as the hint shows it, in brackets. Not the bare word: a script's texts are kept without regard to
+    capitals, the first spelling winning, and this script says "home" (where somebody lives) long before it says
+    "Home" (the key): the hint read "Press home to answer" (found 2026-12-10, the same trap as the window's TRUE).}
+    If code == 199
+        Return "[Home]"
+    ElseIf code == 207
+        Return "[End]"
+    ElseIf code == 210
+        Return "[Insert]"
+    ElseIf code == 211
+        Return "[Delete]"
+    ElseIf code == 209
+        Return "[Page Down]"
+    ElseIf code >= 59 && code <= 68
+        Return "[F" + (code - 58) + "]"
+    EndIf
+    Return "[#" + code + "]"
+EndFunction
+
+; Returns "0".."2" (button index), "t" (no answer in time) or "" (no window could be shown).
+Bool Function ChoiceHostReady()
+    {Can a window be shown at all (Magelight UI 1.7.1 or newer)?}
+    Return SKSE.GetPluginVersion("Magelight") > 0 && Magelight.GetVersion() >= 10701
+EndFunction
+
+String Function ShowMagelightChoice(String asTitle, String asKind, String asBody, String asB1, String asB2, String asB3, Int aiCount, Float afTimeoutSecs, Actor akWith = None)
+    If !ChoiceHostReady()
+        DebugMsg("ShowChoice: no usable Magelight (1.7.1 or newer): nothing is asked")
         Return ""
     EndIf
     String token = "r" + Utility.RandomInt(1, 2147483647)
-    ; Wait our turn instead of falling back: another IE choice is open, or any Magelight window
-    ; (e.g. the IE dashboard) holds UI mode. No external call between the check and the claim.
-    ; Both waits are bounded: a request left behind by an interrupted popup, or a window somebody keeps open,
-    ; must not hold every later prompt (and the task behind it) for ever. After two minutes the message box is used.
+    ; One window at a time. The one before is waited for, a little: with the game running, a question asked a minute
+    ; ago may no longer fit what is going on, so after half a minute this one is not asked (the caller's no-answer).
     Float waitedForTurn = 0.0
-    While _mlRequest != "" && waitedForTurn < 120.0
+    While _mlRequest != "" && waitedForTurn < CHOICE_SECONDS + 15.0   ; as long as the window before can be up
         Utility.WaitMenuMode(0.25)
         waitedForTurn += 0.25
+        If _mlRequest != "" && _mlRequest == _mlLoadedOver && waitedForTurn >= 3.0
+            ; The window that was up when the game was loaded: its caller ends it within a moment of the load
+            ; (ForgetOpenChoice). Still here three seconds on, that caller did not come back with the save (its
+            ; stack was lost), and nobody would ever end it: every window after it went unasked for good.
+            DebugMsg("ShowChoice: the window of the save before had nobody left to end it: cleared")
+            _mlRequest = ""
+        EndIf
     EndWhile
     If _mlRequest != ""
-        DebugMsg("ShowChoice: an earlier popup is still open -> message box")
-        Return ""
+        DebugMsg("ShowChoice: an earlier window is still open: not asked")
+        Return "t"
     EndIf
     _mlRequest = token
-    While Magelight.IsReady() && Magelight.IsUIModeActive() && waitedForTurn < 120.0
-        Utility.WaitMenuMode(0.25)
-        waitedForTurn += 0.25
-    EndWhile
-    If Magelight.IsReady() && Magelight.IsUIModeActive()
-        Return EndML(token, "")
-    EndIf
     If !Magelight.IsReady()
         Return EndML(token, "")
     EndIf
     _mlResult = ""
+    ; The setting "Answer windows by": holding a key while the game goes on (0), or pausing the game, the window
+    ; taking the keys and the mouse (1). (IntelEngine.ini ChoicePause=1 pauses whatever the setting says.)
+    _mlPaused = IntelEngine_Speech.ChoicePauses() || (StoryEngine != None && StoryEngine.ChoiceAnswerMode == 1)
+    If _mlPaused
+        ; (The way back: the old window that pauses, over any other page that holds the keys only once it lets go.)
+        While _mlResult == "" && Magelight.IsReady() && Magelight.IsUIModeActive() && waitedForTurn < 120.0
+            Utility.WaitMenuMode(0.25)
+            waitedForTurn += 0.25
+        EndWhile
+        If _mlResult != ""
+            Return EndML(token, "t")   ; a load came meanwhile (ForgetOpenChoice): not asked in the game after it
+        EndIf
+        If Magelight.IsUIModeActive()
+            Return EndML(token, "")
+        EndIf
+    EndIf
     _mlCount = aiCount
     _mlTimed = afTimeoutSecs > 0.0
     _mlDomReady = False
@@ -3898,9 +4367,8 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     RegisterForModEvent("Magelight_ViewDomReady", "OnMLDomReady")
     RegisterForModEvent("Magelight_UIModeEntered", "OnMLEntered")
     RegisterForModEvent("Magelight_JS_ieChoice", "OnMLChoice")
+    RegisterForModEvent("IntelEngine_ChoiceHeld", "OnMLChoice")   ; an answer held for its time, straight from the DLL (the same "token|index")
     RegisterForModEvent("Magelight_UIModeExited", "OnMLFailure")
-    ; RequestUIMode only queues the entry; a lost race is reported with this event. Without it the popup
-    ; sat on screen, dead, for the five seconds of the wait below before the message box came.
     RegisterForModEvent("Magelight_UIModeRefused", "OnMLFailure")
     RegisterForModEvent("Magelight_ViewLoadFailed", "OnMLFailure")
     RegisterForModEvent("Magelight_ViewDestroyed", "OnMLFailure")
@@ -3920,8 +4388,8 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
             Utility.WaitMenuMode(0.1)
         EndWhile
         If !_mlDomReady || _mlResult == "F"
-            ; The page did not load (file missing or broken). The view is thrown away: kept, the next prompt
-            ; found it, skipped this check and paused the game on a blank page.
+            ; The page did not load (file missing or broken). The view is thrown away: kept, the next window found it,
+            ; skipped this check and showed a blank page.
             Magelight.DestroyView(_mlView)
             _mlView = 0
             Return EndML(token, "")
@@ -3930,10 +4398,10 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
     If !Magelight.RegisterListener(_mlView, "ieChoice")
         Return EndML(token, "")
     EndIf
-    ; The page answers to keys; with this a pad answers too (kept by the host across reloads, harmless to repeat).
+    ; The page answers to keys; with this a pad answers too once the bar has the keys (kept by the host, harmless to repeat).
     Int padKeys = IntelEngine.EnableMagelightGamepadKeys(_mlView)
     If padKeys != 1
-        DebugMsg("ShowChoice: no pad for the popup (" + padKeys + ": 0 = no gamepad layer, -1 = refused)")
+        DebugMsg("ShowChoice: no pad for the window (" + padKeys + ": 0 = no gamepad layer, -1 = refused)")
     EndIf
 
     String buttons = "\"" + EscapeJson(asB1) + "\",\"" + EscapeJson(asB2) + "\""
@@ -3941,30 +4409,161 @@ String Function ShowMagelightChoice(String asTitle, String asKind, String asBody
         buttons += ",\"" + EscapeJson(asB3) + "\""
     EndIf
     Int timeoutMs = (afTimeoutSecs * 1000.0) as Int
-    Magelight.Call(_mlView, "ieChoiceShow", "{\"token\":\"" + token + "\",\"title\":\"" + EscapeJson(asTitle) + "\",\"kind\":\"" + EscapeJson(asKind) + "\",\"body\":\"" + EscapeJson(asBody) + "\",\"buttons\":[" + buttons + "],\"timeoutMs\":" + timeoutMs + "}")
-    Magelight.ShowView(_mlView, True)
-    If !Magelight.RequestUIMode(_mlView, True)          ; True = pause the game, like the message box
-        Return EndML(token, "")
+    Int answerKey = IntelEngine_Speech.ChoiceKey()
+    ; Answered by holding a key while the game goes on (the user, 2026-12-12: "require to hold a specific button ...
+    ; so it doesn't break gameplay"): the DLL reads three keys of the keyboard and three buttons of a pad and keeps
+    ; them from the game and from other mods while the bar is up (ChoiceHoldInput). 0 where that cannot be (a
+    ; headset with no buttons set, keys the player uses in play): then the bar takes the keys itself, as before.
+    Int holdMs = 0
+    If !_mlPaused
+        holdMs = IntelEngine_Speech.ChoiceHoldArm(_mlView, aiCount, token)
     EndIf
-    Float enterDeadline = Utility.GetCurrentRealTime() + 5.0
-    While _mlRequest == token && _mlResult == "" && !_mlEntered && Utility.GetCurrentRealTime() < enterDeadline
-        Utility.WaitMenuMode(0.1)
-    EndWhile
-    If _mlResult == "F" || (!_mlEntered && _mlResult == "")
-        Return EndML(token, "")
+    String hint = ""
+    If !_mlPaused && holdMs > 0
+        hint = IntelEngine.L("Hold the arrow shown on your answer, or answer them in your own words.")
+        If akWith == None
+            hint = IntelEngine.L("Hold the arrow shown on your answer.")
+        EndIf
+    ElseIf !_mlPaused
+        hint = IntelEngine.L("Press " + ChoiceKeyName(answerKey) + " to answer, or just say it.")
+        If akWith == None
+            hint = IntelEngine.L("Press " + ChoiceKeyName(answerKey) + " to answer.")
+        EndIf
+    EndIf
+    ; A number, never the words true and false: the game hands a script every text in the spelling it met first,
+    ; whatever its case, and on a large load order "true" came out as TRUE. The page read no JSON and showed
+    ; nothing: every window of an evening timed out unseen, tasks were refused without a word and stories stood
+    ; still (2026-12-10).
+    Int bar = 1
+    If _mlPaused
+        bar = 0
+    EndIf
+    Magelight.Call(_mlView, "ieChoiceShow", "{\"token\":\"" + token + "\",\"title\":\"" + EscapeJson(asTitle) + "\",\"kind\":\"" + EscapeJson(asKind) + "\",\"body\":\"" + EscapeJson(asBody) + "\",\"buttons\":[" + buttons + "],\"timeoutMs\":" + timeoutMs + ",\"bar\":" + bar + ",\"hold\":" + holdMs + ",\"hint\":\"" + EscapeJson(hint) + "\"}")
+    Magelight.ShowView(_mlView, True)
+    Float openedAt = Utility.GetCurrentRealTime()
+    Float hardDeadline = openedAt + afTimeoutSecs + 3.0   ; the page owns the timer; this is for a page that died silently
+
+    If _mlPaused
+        If !Magelight.RequestUIMode(_mlView, True)
+            Return EndML(token, "")
+        EndIf
+        Float enterDeadline = Utility.GetCurrentRealTime() + 5.0
+        While _mlRequest == token && _mlResult == "" && !_mlEntered && Utility.GetCurrentRealTime() < enterDeadline
+            Utility.WaitMenuMode(0.1)
+        EndWhile
+        If _mlResult == "F" || (!_mlEntered && _mlResult == "")
+            Return EndML(token, "")
+        EndIf
+        While _mlRequest == token && _mlResult == ""
+            Utility.WaitMenuMode(0.1)
+            If _mlResult == "" && (!Magelight.IsReady() || !Magelight.IsUIModeActive() || Magelight.GetUIModeView() != _mlView)
+                _mlResult = (aiCount - 1) as String   ; closed (PageUp, host loss): the caller's do-nothing answer
+            ElseIf _mlResult == "" && Utility.GetCurrentRealTime() > hardDeadline
+                _mlResult = "t"
+            EndIf
+        EndWhile
+        Return EndML(token, _mlResult)
     EndIf
 
-    ; The page owns the timer; this only fires if the page dies silently.
-    Float hardDeadline = 0.0
-    If _mlTimed
-        hardDeadline = Utility.GetCurrentRealTime() + afTimeoutSecs + 3.0
+    ; The bar. Its key hands it the keys (UI mode without a pause) and takes them back; Escape gives them back too.
+    If answerKey > 0 && !Magelight.BindHotkey(_mlView, answerKey, 1)
+        DebugMsg("ShowChoice: the answer key " + answerKey + " could not be bound (" + Magelight.GetLastError("IntelEngineChoice") + ")")
     EndIf
+    ; It takes the keys by itself (see the head of this section), wherever the player is and in VR too. Refused by
+    ; the host (another window has them): it waits for its key, as when the player gives the game back with Escape.
+    String keysHint = IntelEngine.L("Arrows and Enter to answer. Esc to keep playing.")
+    Bool wantsKeys = holdMs <= 0 && IntelEngine_Speech.ChoiceTakesKeys()   ; (held answers need no keys: the game keeps them)
+    Bool askedForKeys = False
+    Float askedAt = openedAt
+    If wantsKeys
+        askedForKeys = Magelight.RequestUIMode(_mlView, False)
+    EndIf
+    Bool hasKeys = False
+    Bool hadKeys = False    ; it has had the keys once: given back by the player, it does not take them again by itself
+    Float heard = -1.0      ; real seconds: the player's line that was last given to the reader
+    Bool reading = False
+    Bool heldForMenu = False   ; H42: its clock stands, the game is paused by a menu of the game's
+    Float heldSeconds = 0.0    ; ... for so long in all (ten minutes at the most: then it runs on, come what may)
+    Float polledAt = openedAt
     While _mlRequest == token && _mlResult == ""
-        Utility.WaitMenuMode(0.1)
-        If _mlResult == "" && (!Magelight.IsReady() || !Magelight.IsUIModeActive() || Magelight.GetUIModeView() != _mlView)
-            _mlResult = (aiCount - 1) as String           ; closed (PageUp, host loss): the caller's do-nothing answer
-        ElseIf _mlResult == "" && hardDeadline > 0.0 && Utility.GetCurrentRealTime() > hardDeadline
-            _mlResult = "t"
+        ; (Real time, whatever the game is doing meanwhile: the bar holds the player's keys, and nothing that stops
+        ; the game's own clock may keep it from giving them back.)
+        Utility.WaitMenuMode(0.2)
+        Float now = Utility.GetCurrentRealTime()
+        ; Who has the keys, told to the page whenever it changes: it says how to answer right now and highlights
+        ; the first answer.
+        Bool keysNow = Magelight.IsUIModeActive() && Magelight.GetUIModeView() == _mlView
+        If keysNow != hasKeys
+            hasKeys = keysNow
+            If !keysNow
+                Magelight.Call(_mlView, "ieChoiceKeys", "none|" + hint)
+            ElseIf askedForKeys
+                Magelight.Call(_mlView, "ieChoiceKeys", "auto|" + keysHint)
+            Else
+                Magelight.Call(_mlView, "ieChoiceKeys", "key|" + keysHint)
+            EndIf
+            askedForKeys = False
+        EndIf
+        ; H42 (the user, 2026-12-14: "The time shouldn't count while the game is paused"): a menu of the game's that
+        ; the player opened over the bar (the map, the inventory, the game's own menu) pauses the game, and the
+        ; bar's clock ran on: a visitor's knock went unanswered while the player looked at the map. Its clock stands
+        ; meanwhile, as it does for the dashboard, and goes on with the time it had left. Never while the bar itself
+        ; has the keys: then the player is at the bar, and nothing may keep it from giving them back. And for ten
+        ; minutes in all, no longer: a pause that never ends must not hold a visitor at the door for ever.
+        Bool inMenu = !keysNow && !_mlAside && heldSeconds < 600.0 && IntelEngine_Speech.GamePaused()
+        If inMenu && heldForMenu
+            heldSeconds += now - polledAt
+        EndIf
+        polledAt = now
+        If inMenu != heldForMenu
+            heldForMenu = inMenu
+            If inMenu
+                Magelight.Call(_mlView, "ieChoiceHold", "1")
+            ElseIf !_mlAside
+                hardDeadline = now + afTimeoutSecs + 3.0
+                Magelight.Call(_mlView, "ieChoiceHold", "0")
+            EndIf
+        EndIf
+        If keysNow
+            hadKeys = True
+        ElseIf wantsKeys && !hadKeys && !_mlAside && !heldForMenu && now - askedAt >= 1.0
+            ; Every bar takes the keys (the user, 2026-12-12: "each popup menu should behave the same, not some
+            ; requiring to press home and some not"). Refused at first (another window had them, a menu was just
+            ; closing), it asks again until it has had them once.
+            askedAt = now
+            askedForKeys = Magelight.RequestUIMode(_mlView, False)
+        EndIf
+        If _mlAside
+            ; Stepped aside for the dashboard (OnDashboardOpened): its clock stands still. Back once that is closed,
+            ; with the time the page's own clock had left (at most the whole time: the safety net below starts anew).
+            If !IntelEngine.IsDashboardOpen()
+                _mlAside = False
+                hardDeadline = now + afTimeoutSecs + 3.0
+                Magelight.ShowView(_mlView, True)
+                Magelight.Call(_mlView, "ieChoiceHold", "0")
+            EndIf
+        ElseIf _mlResult == "" && (!Magelight.IsReady() || (!heldForMenu && now > hardDeadline) || now < openedAt)
+            _mlResult = "t"   ; the host went away, the page died, or a load reset the clock
+        ElseIf _mlResult == "" && akWith != None
+            ; An answer in talk: one reading for each new line of the player's since the bar came up, once both the
+            ; player and the person have gone quiet a moment (never a reading per poll).
+            If reading
+                Int spoken = IntelEngine_Speech.WindowAnswer(akWith)
+                If spoken >= 1 && spoken <= aiCount
+                    Magelight.Call(_mlView, "ieChoicePick", (spoken - 1) as String)   ; the page shows it, then answers
+                    hardDeadline = now + 5.0
+                    reading = False
+                ElseIf spoken != -1
+                    reading = False
+                EndIf
+            Else
+                Float since = IntelEngine.GetSecondsSincePlayerSpoke()
+                If since >= 1.5 && since < now - openedAt && now - since > heard + 0.5 && !IntelEngine.IsNPCSpeechPending(akWith)
+                    heard = now - since
+                    IntelEngine_Speech.ReadWindowAnswer(akWith, asBody, asB1, asB2, asB3, now - openedAt + 5.0)
+                    reading = True
+                EndIf
+            EndIf
         EndIf
     EndWhile
     Return EndML(token, _mlResult)
@@ -3974,7 +4573,12 @@ String Function EndML(String token, String result)
     If _mlRequest != token
         Return result
     EndIf
+    _mlAside = False
     If _mlView != 0
+        If !_mlPaused
+            Magelight.BindHotkey(_mlView, IntelEngine_Speech.ChoiceKey(), 0)
+        EndIf
+        IntelEngine_Speech.ChoiceHoldDisarm()
         If Magelight.IsUIModeActive() && Magelight.GetUIModeView() == _mlView
             Magelight.ReleaseUIMode("IntelEngineChoice")
         EndIf
@@ -3982,6 +4586,18 @@ String Function EndML(String token, String result)
     EndIf
     _mlRequest = ""
     Return result
+EndFunction
+
+Function ForgetOpenChoice()
+    {At a load: a window that was up when the game was saved is not there any more (Magelight's views and events
+    belong to the session). Its caller, waiting in a saved stack, gets no answer. The notice that Magelight is
+    missing may be given again (once a load: it was once a save, for ever).}
+    _mlMissingTold = False
+    _mlLoadedOver = _mlRequest   ; (ShowMagelightChoice clears it when nobody is left to end it)
+    If _mlRequest != ""
+        _mlResult = "t"
+    EndIf
+    _mlView = 0
 EndFunction
 
 Event OnMLDomReady(String eventName, String strArg, Float numArg, Form sender)
@@ -3995,8 +4611,7 @@ Event OnMLEntered(String eventName, String strArg, Float numArg, Form sender)
     If _mlRequest != "" && numArg as Int == _mlView && StringUtil.Substring(strArg, 0, 17) == "IntelEngineChoice"
         _mlEntered = True
     ElseIf _mlRequest == "" && _mlView != 0 && numArg as Int == _mlView && StringUtil.Substring(strArg, 0, 17) == "IntelEngineChoice"
-        ; The entry was queued but came after we stopped waiting for it (the message box has been used
-        ; instead). Nobody would release it: the game stayed paused on a hidden page until Page Up.
+        ; An entry that came after the window was over (its key pressed late): nobody would release it.
         Magelight.ReleaseUIMode("IntelEngineChoice")
         Magelight.ShowView(_mlView, False)
     EndIf
@@ -4016,16 +4631,30 @@ Event OnMLChoice(String eventName, String strArg, Float numArg, Form sender)
     ElseIf (tail == "0" || tail == "1" || tail == "2") && (tail as Int) < _mlCount
         _mlResult = tail
     EndIf
+    ; An answer is in: the keys go back to the game this moment, from here, not only when the window's own loop
+    ; comes round to it (EndML). A bar whose page had gone with the answer kept the keys for ten more seconds,
+    ; the player unable to move with nothing on screen, until they pressed the bar's key (2026-12-12).
+    If _mlResult != "" && !_mlPaused && Magelight.IsUIModeActive() && Magelight.GetUIModeView() == _mlView
+        Magelight.ReleaseUIMode("IntelEngineChoice")
+    EndIf
 EndEvent
 
 Event OnMLFailure(String eventName, String strArg, Float numArg, Form sender)
     If _mlRequest == "" || _mlResult != "" || (numArg as Int != _mlView && eventName != "Magelight_RenderDead")
         Return
     EndIf
+    If !_mlPaused
+        ; The bar: the player giving the keys back (Escape, its key) or a refused hand-over is no answer; the bar stays.
+        If eventName == "Magelight_UIModeExited" || eventName == "Magelight_UIModeRefused"
+            Return
+        EndIf
+        _mlResult = "t"   ; the page or the host is gone: no answer
+        Return
+    EndIf
     If _mlEntered
         _mlResult = (_mlCount - 1) as String   ; seen and closed: the caller's do-nothing answer
     ElseIf eventName != "Magelight_UIModeExited"   ; an exit before entry may be the previous holder's
-        _mlResult = "F"                            ; failed before the player saw it: fall back
+        _mlResult = "F"                            ; failed before the player saw it
     EndIf
 EndEvent
 
@@ -4085,6 +4714,14 @@ Event OnAutoBioUpdate(String eventName, String strArg, Float numArg, Form sender
 EndEvent
 
 Event OnDashboardOpened(String eventName, String strArg, Float numArg, Form sender)
+    ; A window bar that is up steps aside: its view lies above the dashboard's and took every click meant for the
+    ; dashboard ("I just couldn't click", 2026-12-10). It comes back, with the time it had left, when the dashboard
+    ; is closed (ShowMagelightChoice's own loop, which stands still while the game is paused).
+    If _mlRequest != "" && _mlView != 0 && !_mlPaused && !_mlAside
+        _mlAside = True
+        Magelight.Call(_mlView, "ieChoiceHold", "1")
+        Magelight.ShowView(_mlView, False)
+    EndIf
     PushDashboardState()
 EndEvent
 
@@ -4132,9 +4769,14 @@ Event OnDashboardRemovePackages(String eventName, String strArg, Float numArg, F
     If formId == 0
         Return
     EndIf
-    Actor npc = Game.GetForm(formId) as Actor
+    Actor npc = Game.GetFormEx(formId) as Actor
     If npc != None
         DebugMsg("Dashboard: Removing packages from " + npc.GetDisplayName())
+        ; A temporary outing follow has no travel slot. End only the follow we lent this actor.
+        IntelEngine_Quests keeper = Quest.GetQuest("IntelEngine_QuestKeeper") as IntelEngine_Quests
+        If keeper != None && (StorageUtil.GetFormValue(npc, "Intel_OutingPackage") != None || StorageUtil.FormListFind(keeper, "Intel_OutingFollows", npc) >= 0)
+            keeper.TaskTakesOver(npc)
+        EndIf
         ; Clear the slot they are in: their own, or, for the one who is fetched or escorted, their agent's (as long
         ; as that task lives its handler puts the package back on them, and the row stayed at "Removing..." for good).
         Int slot = FindSlotByAgent(npc)
@@ -4165,7 +4807,12 @@ EndEvent
 Event OnDashboardCancelSchedule(String eventName, String strArg, Float numArg, Form sender)
     Int slot = numArg as Int
     If Schedule
-        Schedule.ClearScheduleSlot(slot)
+        ; B3: one who waits at their meeting without a task slot has no row among the tasks: their meeting's row is
+        ; where the player calls them off, so cancelling it ends the wait too (Schedule.CancelRow).
+        Actor waiting = Schedule.GetScheduleActor(slot)
+        If Schedule.CancelRow(slot) && waiting != None
+            NotifyPlayer(waiting.GetDisplayName() + "'s task cancelled.")
+        EndIf
         DebugMsg("Dashboard: Cancelled scheduled task in slot " + slot)
         PushDashboardState()
     EndIf
@@ -4220,7 +4867,8 @@ Event OnDashboardSetting(String eventName, String strArg, Float numArg, Form sen
         SetReleaseDistance(numArg)
     ElseIf strArg == "livingWorldLevel" || strArg == "livingWorldInterruptions" || strArg == "livingWorldQuestNpcs" || \
            strArg == "livingWorldPacing" || strArg == "livingWorldWaitDays" || strArg == "livingWorldLifeDays" || \
-           strArg == "livingWorldSkippedTime" || strArg == "livingWorldTitleStories" || strArg == "livingWorldGreetings"
+           strArg == "livingWorldSkippedTime" || strArg == "livingWorldTitleStories" || strArg == "livingWorldGreetings" || \
+           strArg == "livingWorldHomedStay" || strArg == "livingWorldRealDeaths" || strArg == "livingWorldRetainersStay"
         If StoryEngine
             StoryEngine.SetLivingWorldSetting(strArg, numArg)
         EndIf
@@ -4235,6 +4883,14 @@ Event OnDashboardSetting(String eventName, String strArg, Float numArg, Form sen
     ElseIf strArg == "allowStuckTeleport"
         If StoryEngine
             StoryEngine.AllowStuckTeleport = numArg > 0.5
+        EndIf
+    ElseIf strArg == "choiceAnswerMode"
+        If StoryEngine
+            Int answerBy = numArg as Int
+            If answerBy != 1
+                answerBy = 0
+            EndIf
+            StoryEngine.ChoiceAnswerMode = answerBy
         EndIf
     ElseIf strArg == "dangerZonePolicy"
         SetDangerZonePolicy(numArg as Int)
@@ -4872,7 +5528,7 @@ Event OnDashboardExecuteAction(String eventName, String strArg, Float numArg, Fo
     If formId == 0
         Return
     EndIf
-    Actor npc = Game.GetForm(formId) as Actor
+    Actor npc = Game.GetFormEx(formId) as Actor
 
     If !npc || npc.IsDead()
         DebugMsg("Director: Invalid or dead NPC for action execution")
@@ -5249,9 +5905,13 @@ String Function BuildConfigJson()
         json += ",\"livingWorldSkippedTime\":" + BoolToJson(StoryEngine.LivingWorldSkippedTime)
         json += ",\"livingWorldTitleStories\":" + BoolToJson(StoryEngine.LivingWorldTitleStories)
         json += ",\"livingWorldGreetings\":" + BoolToJson(!StoryEngine.LivingWorldNoGreetings)
+        json += ",\"livingWorldHomedStay\":" + BoolToJson(StoryEngine.LivingWorldHomedStay)
+        json += ",\"livingWorldRetainersStay\":" + BoolToJson(StoryEngine.LivingWorldRetainersStay)
+        json += ",\"livingWorldRealDeaths\":" + BoolToJson(!StoryEngine.LivingWorldNoRealDeaths)
         json += ",\"maxTravelDays\":" + StoryEngine.MaxTravelDaysConfig
         json += ",\"allowStuckTeleport\":" + BoolToJson(StoryEngine.AllowStuckTeleport)
         json += ",\"dangerZonePolicy\":" + StoryEngine.DangerZonePolicy
+        json += ",\"choiceAnswerMode\":" + StoryEngine.ChoiceAnswerMode
         json += ",\"playerHomePolicy\":" + StoryEngine.PlayerHomePolicy
         json += ",\"holdPolicySeekPlayer\":" + StoryEngine.HoldPolicySeekPlayer
         json += ",\"holdPolicyInformant\":" + StoryEngine.HoldPolicyInformant
@@ -5304,12 +5964,12 @@ String Function BuildConfigJson()
     Else
         json += ",\"longAbsenceDays\":3,\"maxTravelDays\":1,\"allowStuckTeleport\":true"
         json += ",\"livingWorldLevel\":2,\"livingWorldInterruptions\":1,\"livingWorldQuestNpcs\":1,\"livingWorldPacing\":1"
-        json += ",\"livingWorldWaitDays\":30,\"livingWorldLifeDays\":7,\"livingWorldSkippedTime\":false,\"livingWorldTitleStories\":false,\"livingWorldGreetings\":true"
-        json += ",\"dangerZonePolicy\":1,\"playerHomePolicy\":0"
+        json += ",\"livingWorldWaitDays\":30,\"livingWorldLifeDays\":7,\"livingWorldSkippedTime\":false,\"livingWorldTitleStories\":false,\"livingWorldGreetings\":true,\"livingWorldHomedStay\":false,\"livingWorldRetainersStay\":false,\"livingWorldRealDeaths\":true"
+        json += ",\"dangerZonePolicy\":1,\"playerHomePolicy\":0,\"choiceAnswerMode\":0"
         json += ",\"holdPolicySeekPlayer\":1,\"holdPolicyInformant\":6,\"holdPolicyRoadEncounter\":0"
         json += ",\"holdPolicyAmbush\":1,\"holdPolicyStalker\":1,\"holdPolicyMessage\":2,\"holdPolicyQuest\":0"
-        json += ",\"confirmGoToLocation\":1,\"confirmDeliverMessage\":1,\"confirmFetchPerson\":1,\"confirmEscortTarget\":1"
-        json += ",\"confirmSearchForActor\":1,\"confirmScheduleMeeting\":2,\"confirmScheduleFetch\":1,\"confirmScheduleDelivery\":1"
+        json += ",\"confirmGoToLocation\":2,\"confirmDeliverMessage\":2,\"confirmFetchPerson\":2,\"confirmEscortTarget\":2"
+        json += ",\"confirmSearchForActor\":2,\"confirmScheduleMeeting\":2,\"confirmScheduleFetch\":2,\"confirmScheduleDelivery\":2"
         json += ",\"skipFollowerGoToLocation\":false,\"skipFollowerDeliverMessage\":false,\"skipFollowerFetchPerson\":false,\"skipFollowerEscortTarget\":false"
         json += ",\"skipFollowerSearchForActor\":false,\"skipFollowerScheduleFetch\":false,\"skipFollowerScheduleDelivery\":false,\"skipFollowerScheduleMeeting\":false"
         json += ",\"autoBioEnabled\":false,\"autoBioThreshold\":20"

@@ -16,7 +16,7 @@ People you know get on with their lives while you are away and come to you when 
 
 ### What do I need?
 
-SkyrimNet Beta 27 or newer. For the dashboard and choice windows: Magelight UI 1.7.1+ (PrismaUI still works as a fallback); without Magelight, Papyrus MessageBox for the choice windows. SeverActions, SkyrimNet Relationships, Kinship and Fertility Mode are read when present.
+SkyrimNet 1.3.1 or newer (since 4.2). For the dashboard and the windows: Magelight UI 1.7.1+, which comes with IntelEngine's installer (the dashboard still opens in PrismaUI as a fallback; the windows need Magelight). SeverActions, SkyrimNet Relationships, Kinship and Fertility Mode are read when present.
 
 ### Where are the settings?
 

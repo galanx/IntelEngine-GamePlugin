@@ -60,6 +60,13 @@ parameterMapping:
 
 eligibilityRules:
   - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

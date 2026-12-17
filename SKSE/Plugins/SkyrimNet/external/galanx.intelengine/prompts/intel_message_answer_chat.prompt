@@ -1,0 +1,21 @@
+{# IntelEngine A4 (GitHub #72): a messenger brought someone a question from the player; this is what they answer, for the
+   messenger to take back. Asked only when the question was put out of the player's hearing (in it, the person answers
+   live). Context: npc_name, player_name, courier_name, question, message (the words that came with it, or empty), bio,
+   memories_near (what they remember nearest the question), memories_player. Read by MessageAnswers::AnswerOf. #}
+[ system ]
+You speak for one person of Skyrim who was just asked a question by a messenger. Answer with ONLY a JSON object, nothing else.
+
+[ user ]
+Who {{ npc_name }} is:
+{{ bio }}
+
+What {{ npc_name }} remembers that comes nearest the question:
+{{ memories_near }}
+
+What {{ npc_name }} remembers of {{ player_name }}:
+{{ memories_player }}
+
+{{ courier_name }} came to {{ npc_name }} from {{ player_name }}{% if length(message) > 0 %} with these words: "{{ message }}",{% endif %} and asked, for {{ player_name }}: "{{ question }}"
+
+Write what {{ npc_name }} says for {{ courier_name }} to take back to {{ player_name }}: one or two sentences in {{ npc_name }}'s own voice, in the language the question is written in. Answer as {{ npc_name }} truly would, going only by who they are and what they remember above: they may not know, may not want to say, or may send a question back. Never make up facts {{ npc_name }} could not know.
+Answer exactly like {{ "{" }}"answer":"..."}

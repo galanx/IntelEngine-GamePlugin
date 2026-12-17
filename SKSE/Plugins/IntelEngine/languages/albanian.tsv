@@ -256,7 +256,7 @@ label	{1}'s task was cancelled	Puna e {1} u anulue
 label	{1}: conduct reported.	{1}: sjellja u raportue.
 label	{1}: {2} failed.	{1}: {2} dështoi.
 label	{1}: {2} started.	{1}: {2} filloi.
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1} s'asht në lojë tash (gjindet veç afër shpisë së vet), prandaj s'mundet me u çue prej ktu.
+label	{1} isn't loaded right now, so they can't be sent from here.	{1} s'asht në lojë tash, prandaj s'mundet me u çue prej ktu.
 label	Couldn't find NPC '{1}' (no unique match).	NPC '{1}' s'u gjet (asnji përputhje e vetme).
 label	{1} arrived - {2} is still on the way	{1} arriti - {2} hala asht rrugës
 label	{1} brought {2}	{1} e solli {2}
@@ -353,6 +353,10 @@ label	{1} arrived too late for the meeting at {2}	{1} arriti tepër vonë për t
 label	{1} could not come to the meeting at {2}. It is off.	{1} s'mujti me ardhë në takimin te {2}. Takimi u anulue.
 label	{1} got tired of waiting for you at {2}	{1} u lodh tue të pritë te {2}
 label	{1} headed off after the meeting	{1} u largue mbas takimit
+label	Taking leave	Lamtumira
+label	{1} is about to head back.	{1} asht gati me u kthye.
+label	Stay a while longer	Rri edhe pak
+label	Go well	Rrugë e mbarë
 label	{1} headed off to {2}	{1} u nis për në {2}
 label	{1} left {2}	{1} u largue prej {2}
 label	{1} met you at {2}	{1} u takue me ty te {2}
@@ -402,3 +406,21 @@ label	The letter has been folded and unfolded so often that the creases have wor
 label	Dates, names and sums run down every page in a cramped hand. Some rows have been scratched out and written over.	Data, emna e shuma mbushin çdo faqe me nji shkrim të ngjeshun. Disa rreshta janë fshi e rishkrue.
 label	Page after page in the same hand: some entries a line long, some running on for pages.	Faqe mbas faqeje me të njajtin shkrim dore: disa shënime sa nji rresht, disa vazhdojnë faqe të tana.
 label	A few lines, written in haste.	Disa rreshta, të shkruem me ngut.
+label	Press {1} to answer, or just say it.	Shtyp {1} me u përgjigjë, ose thuej veç me fjalë.
+label	Press {1} to answer.	Shtyp {1} me u përgjigjë.
+label	Arrows and Enter to answer. Esc to keep playing.	Shigjetat dhe Enter me u përgjigjë. Esc me vazhdue lojën.
+label	Hold the arrow shown on your answer, or answer them in your own words.	Mbaje shtypun shigjetën e përgjigjes sate, ose përgjigju me fjalët e tua.
+label	Hold the arrow shown on your answer.	Mbaje shtypun shigjetën e përgjigjes sate.
+label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Dritaret e IntelEngine-it lypin Magelight UI 1.7.1 a ma të ri: vjen bashkë me instaluesin e IntelEngine-it.
+label	{1} wants to travel to {2}, then meet you at {3}.	{1} don me shku në {2}, mandej me të taku në {3}.
+label	{1} wants to lead you to {2}.	{1} don me t'çue deri te {2}.
+label	{1} is leading the way to {2}	{1} po t'prin deri te {2}
+label	{1} brought you to {2}	{1} të çoi deri te {2}
+label	{1} gave up leading the way to {2}	{1} hoqi dorë prej rrugës deri te {2}
+label	{1} asks you to come for a drink with them at {2}.	{1} të fton me pi një gotë bashkë te {2}.
+label	{1} asks you to come for a drink with them at the inn.	{1} të fton me pi një gotë bashkë në han.
+label	{1} asks you to share a meal with them at {2}.	{1} të fton me hangër bukë bashkë te {2}.
+label	{1} asks you to share a meal with them at the inn.	{1} të fton me hangër bukë bashkë në han.
+label	{1} asks you to go round the market in {2} with them.	{1} të fton me u endë bashkë nëpër tregun e {2}.
+label	{1} asks you to go hunting with them.	{1} të fton me dalë bashkë për gjah.
+label	{1} asks you to take a walk with them.	{1} të fton me dalë bashkë për shëtitje.

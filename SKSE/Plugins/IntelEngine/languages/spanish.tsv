@@ -257,7 +257,7 @@ label	{1}'s task was cancelled	Tarea de {1} cancelada
 label	{1}: conduct reported.	{1}: conducta comunicada.
 label	{1}: {2} failed.	{1}: {2} ha fallado.
 label	{1}: {2} started.	{1}: {2} iniciado.
-label	{1} isn't loaded right now (they only exist near their home), so they can't be sent from here.	{1} no está en el juego ahora mismo (solo existe cerca de su casa), así que no se le puede enviar desde aquí.
+label	{1} isn't loaded right now, so they can't be sent from here.	{1} no está en el juego ahora mismo, así que no se le puede enviar desde aquí.
 label	Couldn't find NPC '{1}' (no unique match).	No se ha encontrado al PNJ '{1}' (sin coincidencia única).
 label	{1} arrived - {2} is still on the way	{1} ya está aquí - {2} sigue de camino
 label	{1} brought {2}	{1} ha traído a {2}
@@ -354,6 +354,10 @@ label	{1} arrived too late for the meeting at {2}	{1} llegó demasiado tarde al 
 label	{1} could not come to the meeting at {2}. It is off.	{1} no ha podido acudir al encuentro en {2}. Queda cancelado.
 label	{1} got tired of waiting for you at {2}	{1} se cansó de esperarte en {2}
 label	{1} headed off after the meeting	{1} se ha marchado tras el encuentro
+label	Taking leave	La despedida
+label	{1} is about to head back.	{1} está a punto de marcharse.
+label	Stay a while longer	Quédate un poco más
+label	Go well	Buen camino
 label	{1} headed off to {2}	{1} ha partido hacia {2}
 label	{1} left {2}	{1} ha dejado {2}
 label	{1} met you at {2}	{1} se ha reunido contigo en {2}
@@ -403,3 +407,21 @@ label	The letter has been folded and unfolded so often that the creases have wor
 label	Dates, names and sums run down every page in a cramped hand. Some rows have been scratched out and written over.	Fechas, nombres y sumas llenan cada página con una letra apretada. Algunas filas están tachadas y reescritas.
 label	Page after page in the same hand: some entries a line long, some running on for pages.	Página tras página con la misma letra: algunas entradas de una sola línea, otras que se alargan durante páginas.
 label	A few lines, written in haste.	Unas pocas líneas, escritas con prisa.
+label	Press {1} to answer, or just say it.	Pulsa {1} para responder, o simplemente dilo.
+label	Press {1} to answer.	Pulsa {1} para responder.
+label	Arrows and Enter to answer. Esc to keep playing.	Flechas e Intro para responder. Esc para seguir jugando.
+label	Hold the arrow shown on your answer, or answer them in your own words.	Mantener pulsada la flecha que aparece en la respuesta, o responder con tus propias palabras.
+label	Hold the arrow shown on your answer.	Mantener pulsada la flecha que aparece en la respuesta.
+label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Las ventanas de IntelEngine necesitan Magelight UI 1.7.1 o posterior: viene con el instalador de IntelEngine.
+label	{1} wants to travel to {2}, then meet you at {3}.	{1} quiere ir a {2} y luego reunirse contigo en {3}.
+label	{1} wants to lead you to {2}.	{1} quiere llevarte a {2}.
+label	{1} is leading the way to {2}	{1} te guía hasta {2}
+label	{1} brought you to {2}	{1} te ha llevado a {2}
+label	{1} gave up leading the way to {2}	{1} ha dejado de guiarte hasta {2}
+label	{1} asks you to come for a drink with them at {2}.	{1} te invita a tomar algo juntos en {2}.
+label	{1} asks you to come for a drink with them at the inn.	{1} te invita a tomar algo juntos en la posada.
+label	{1} asks you to share a meal with them at {2}.	{1} te invita a compartir una comida en {2}.
+label	{1} asks you to share a meal with them at the inn.	{1} te invita a compartir una comida en la posada.
+label	{1} asks you to go round the market in {2} with them.	{1} te invita a recorrer juntos el mercado de {2}.
+label	{1} asks you to go hunting with them.	{1} te invita a ir de caza juntos.
+label	{1} asks you to take a walk with them.	{1} te invita a dar un paseo juntos.
