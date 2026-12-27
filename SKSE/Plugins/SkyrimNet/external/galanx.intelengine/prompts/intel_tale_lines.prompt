@@ -1,0 +1,68 @@
+{# IntelEngine tales: the player's own words for one talk or one decision, written by somebody who is told what the player knows there
+   and nothing else (TaleVoice.h, the last look at a new story in TaleAuthor.cpp). The lines the story's author wrote are not shown:
+   whoever saw them wrote them down again, with all in them that nobody had told the player (24 Dec 2026). What is to be asked or told
+   stands in the journal's line, and what is decided in what the journal keeps of each way.
+   Context: player_name, asker_name, asker_work, ask (the offer as it was made), asked / asked_why (when it was asked for in talk),
+   people (name, sex, work, to: whose what they are to npc_name): everybody named here,
+   known (how: told, answered, said, has, read, gave, came, seen; who; thing; text), holds (what the player has in their hands by then, by name), spent (what they had found, and may have given away since), npc_name, npc_work, npc_asked (this is the one
+   who asked), kind (talk, tell, answer, choose; either: another language, where the goal's first word does not tell whether they ask or tell),
+   goal (the journal's line), unheard (where it was written too early: the words of it that nobody has said to the player yet), question (kind choose: what is to be decided), lines (open: the engine's own open question; way: how the
+   other takes it; of a decision: after: what the journal keeps of it, gives: what goes into their hands with it, gets: what they hand over, goes and goes_to: what the player
+   has in their hands and takes to somebody else afterwards, was: the
+   author's words, only where the journal says too little), then (a decision they answer to: the question after it is asked for as well),
+   comes (kind tell: what they say to it in the end), text_language. #}
+[ system ]
+You write what one person says in a Skyrim story: {{ player_name }}. You know what {{ player_name }} knows, and nothing else. Answer with ONLY one raw JSON object.
+
+[ user ]
+# What {{ player_name }} knows by now, in the order it came
+- {{ asker_name }}, {{ asker_work }}, {% if exists("asked") %}asked {{ player_name }} {{ asked }}.{% if asked_why != "" %} The reason they gave: "{{ asked_why }}"{% endif %}{% else %}asked {{ player_name }} for help: "{{ ask }}"{% endif %}
+{% for f in known %}{% if f.how == "told" %}- {{ f.who }} told {{ player_name }}: {{ f.text }}
+{% else if f.how == "answered" %}- {{ f.who }} answered: {{ f.text }}
+{% else if f.how == "said" %}- {{ player_name }} decided, and said to {{ f.who }}: "{{ f.text }}"
+{% else if f.how == "has" %}- {{ player_name }} has this now: {{ f.thing }}
+{% else if f.how == "read" %}- {{ player_name }} has read what stands in it ({{ f.thing }}): "{{ f.text }}"
+{% else if f.how == "gave" %}- {{ player_name }} gave this to {{ f.who }}: {{ f.thing }}
+{% else if f.how == "came" %}- {{ f.text }}
+{% else %}- From {{ player_name }}'s journal: {{ f.text }}
+{% endif %}{% endfor %}That is all of it. Who did something, why, and what has become of it, {{ player_name }} knows only where it stands there.{% if holds != "" %} In {{ player_name }}'s own hands by now: {{ holds }}. Nobody else has that any more, and nobody is asked to hand it over or to return it.{% endif %}{% if spent != "" %} {{ player_name }} found this, and does not have it any more: {{ spent }}. No line says "I have it" of that, nor where it is now.{% endif %}
+
+# Who they are
+{% for p in people %}- {{ p.name }}, a {{ p.sex }}, {{ p.work }}{% if p.to != "" %}; speaking to {{ npc_name }}, {{ player_name }} calls them "your {{ p.to }}"{% endif %}
+{% endfor %}
+# Now
+{{ player_name }} stands before {{ npc_name }}, {{ npc_work }}{% if npc_asked %}, who asked for this{% endif %}. {% if kind == "answer" %}{{ npc_name }} has not answered yet to what {{ player_name }} has just decided and said.{% else if kind == "choose" %}Now {{ player_name }} decides, and says so to {{ npc_name }}: {{ question }}{% else %}The journal says: "{{ goal }}"{% if exists("unheard") and unheard != "" %} That was written too early: nobody has said a word of {{ unheard }} to {{ player_name }} yet. The goal and the lines get to it without naming it, by way of the person or thing in the list that it must have to do with, just as the list has it.{% endif %}{% endif %}
+
+{% if kind == "answer" %}Write {{ length(lines) }} short {% if length(lines) == 1 %}line{% else %}lines{% endif %} with which {{ player_name }} asks what {{ npc_name }} will do about it now, naming the very thing it is about. What is decided is decided: it is not asked again, and nobody is scolded or told to be content.
+{% else if kind == "choose" %}There {% if length(lines) == 1 %}is one way{% else %}are {{ length(lines) }} ways{% endif %} to decide it. What {{ player_name }} writes in the journal afterwards:
+{% for l in lines %}{{ loop.index1 }}. {% if l.after != "" %}{{ l.after }}{% else %}{{ player_name }} said: "{{ l.was }}"{% endif %}{% if l.gives != "" %} (while saying it, {{ player_name }} hands over what is spoken of: {{ l.gives }}){% endif %}{% if l.gets != "" %} (at these words {{ npc_name }} hands it over, and {{ player_name }} has it from then on: {{ l.gets }}){% endif %}{% if l.goes != "" %} (still in {{ player_name }}'s hands at these words, and taken to {{ l.goes_to }} afterwards: {{ l.goes }}){% endif %}
+{% endfor %}
+Write what {{ player_name }} says to {{ npc_name }} in each: the very words the journal speaks of, before {{ npc_name }} has answered anything.
+- Who did what, who said, wants or feels what, and why, is in a line as the list has it, and no more than the list has.
+- What nobody in the list has done or agreed to yet, {{ player_name }} proposes, asks for or promises.
+{% if npc_asked %}- {% if exists("asked") %}{{ npc_name }} asked {{ player_name }} {{ asked }}. That is what they hear{% else %}{{ npc_name }} hears what they asked about{% endif %}, by name, with what the list has of it. Only where the journal says that it was kept from them, they hear that {{ player_name }} knows and will not say it, with no name and nothing to guess by; and only where it says that they were lied to, a lie.
+{% else %}- What the journal says is to stay a secret from somebody, {{ player_name }} says to nobody else than {{ npc_name }}.
+{% endif %}- The {% if length(lines) == 1 %}line sounds{% else %}lines sound{% endif %} like somebody who has made up their mind, in plain words and with feeling.
+- "question": what {{ player_name }} is asked at this moment, written anew: one question to {{ player_name }} by name, at most 120 characters, that names what lies on either side as {{ player_name }} knows it by now, so that {% if length(lines) == 1 %}the line is an answer to it{% else %}every one of the lines answers it{% endif %} ("Will Rowan tell Hulda who took the purse, or keep Mikael's secret?"). It never asks who or what where the lines say what is to be done, and has nothing in it that the list does not have.
+{% else if kind == "tell" %}{{ player_name }} has come to say how it stands. In the end {{ npc_name }} says this to it: {{ comes }}
+Write {{ length(lines) }} short {% if length(lines) == 1 %}line{% else %}lines{% endif %} with which {{ player_name }} says it:
+{% for l in lines %}{{ loop.index1 }}. {% if l.open %}an open question of their own, which takes nothing for granted{% else %}{% if loop.index1 == 1 %}straight out{% else %}another way to put it{% endif %}{% if l.way != "" %} ({{ npc_name }} then {{ l.way }}){% endif %}{% endif %}
+{% endfor %}
+What {{ player_name }} has decided to keep quiet, or to put otherwise, stays so here: {{ npc_name }} hears no more than their last words above answer to.{% if npc_asked %} Else {{ npc_name }} hears the answer to what they asked{% if exists("asked") %} ({{ asked }}){% endif %}, as the list has it: the name, the reason, the thing itself.{% endif %}
+{% else if kind == "either" %}{{ player_name }} has come to {{ npc_name }} for what the journal says there: to hear of it, or to say how it stands. Write {{ length(lines) }} short {% if length(lines) == 1 %}line{% else %}lines{% endif %} for just that:
+{% for l in lines %}{{ loop.index1 }}. {% if l.open %}an open question of their own, which takes nothing for granted{% else %}{% if loop.index1 == 1 %}the thing itself, straight out{% else %}by way of something {{ player_name }} was told, has seen, has read or holds in their hands{% endif %}{% if l.way != "" %} ({{ npc_name }} then {{ l.way }}){% endif %}{% endif %}
+{% endfor %}
+They go right to the matter: no word of having come. What stands in the list, {{ player_name }} can say, and from whom they have it. What does not stand there, they can only ask. What {{ player_name }} has decided to keep quiet, or to put otherwise, stays so here. Nobody is said to have told, seen or meant more than the list has them say, and who owes, took or did something stays exactly as it is there.
+{% else %}{{ npc_name }} knows something that is not in the list, and {{ player_name }} has come to hear it. Write {{ length(lines) }} short {% if length(lines) == 1 %}line{% else %}lines{% endif %} with which {{ player_name }} gets them to speak of it:
+{% for l in lines %}{{ loop.index1 }}. {% if l.open %}an open question of their own, asked kindly, which takes nothing for granted{% else %}{% if loop.index1 == 1 %}the question the journal names, put bluntly, about that very thing or deed{% else %}one thing {{ player_name }} was told, has seen, has read or holds in their hands, just as the list has it, and the question it leaves open{% endif %}{% if l.way != "" %} ({{ npc_name }} then {{ l.way }}){% endif %}{% endif %}
+{% endfor %}
+They go right to the matter: no word of having come to ask. What stands in the list, {{ player_name }} can say, and from whom they have it. What does not stand there, they can only ask. Nobody is said to have told, seen or meant more than the list has them say, and who owes, took or did something stays exactly as it is there.
+{% endif %}
+- "say": {% if length(lines) == 1 %}that one line{% else %}all {{ length(lines) }} of them, one line for each, in the same order{% endif %}: spoken words to {{ npc_name }}'s face ("you"), a whole sentence or two, at most 120 characters. No "Ask him ...", no "Tell her ...", no narration.
+{% if kind != "choose" %}- They sound like somebody who wants to know, not like a form: with the one detail from the list that {{ npc_name }} has to answer to. Each line is plainly another way to go at it.
+{% endif %}{% if then %}- "then": one short question for each way, in the same order, with which {{ player_name }} leaves the word to {{ npc_name }} right after that line, to their face ("you"): what they will do now about the very person or thing it spoke of, by name. What they will answer {{ player_name }} does not know, and does not put into their mouth. What is decided is decided: it is not asked again, and nobody is scolded. What {{ player_name }} has by then is not asked for. What was kept from them, or put otherwise, stays so.
+{% endif %}{% if kind == "talk" or kind == "tell" %}- "goal": the journal's line for this talk, at most 90 characters, beginning with "Ask {speaker}" or "Tell {speaker}". {% if exists("unheard") and unheard != "" %}Keep of the one above all that the list has too; in the place of {{ unheard }} stands the person, the thing or the deed in the list that it must have to do with.{% else %}Keep the one above word for word where it says nothing beyond the list; else put it in words from the list.{% endif %}
+{% endif %}
+Answer exactly like {% if kind == "choose" %}{"question":"...","say":["..."{% else if kind == "either" %}{"say":["..."{% else %}{"goal":"{% if kind == "tell" %}Tell{% else %}Ask{% endif %} {speaker} ...","say":["..."{% endif %}{% if length(lines) > 1 %},"..."{% endif %}{% if length(lines) > 2 %},"..."{% endif %}]{% if then %},"then":["..."{% if length(lines) > 1 %},"..."{% endif %}{% if length(lines) > 2 %},"..."{% endif %}]{% endif %}}
+{% if text_language != "" %}Write every text in {{ text_language }}.
+{% endif %}

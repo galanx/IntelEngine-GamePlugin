@@ -115,8 +115,10 @@ Function Begin()
     RegisterForModEvent("IntelEngine_QuestCompanionSpeaks", "OnCompanionSpeaks")
     RegisterForModEvent("IntelEngine_OutingOffer", "OnOutingOffer")
     RegisterForModEvent("IntelEngine_LeftBehind", "OnLeftBehind")
+    RegisterForModEvent("IntelEngine_FamilySetDown", "OnFamilySetDown")
     ; Overrides persist in the save. Check the independent ownership list even if the outing was interrupted.
     CheckOutingFollows(!Enabled())
+    ShowAlong()
     RegisterForSingleUpdate(WATCH_SECONDS)
 EndFunction
 
@@ -146,7 +148,7 @@ Event OnQuestOffer(String eventName, String strArg, Float numArg, Form sender)
     EndIf
     If !Enabled() || c.StoryEngine == None || !c.StoryEngine.DispatchQuestOffer(giver, id)
         ; Nobody comes, so nothing was offered: the plan is dropped and nobody remembers it.
-        IntelEngine.QuestDecline(id)
+        IntelEngine.QuestEndPlanned(id, ENDING_LAPSED)
     EndIf
 EndEvent
 
@@ -166,6 +168,9 @@ Bool Function PlaceVenture(Int id)
     IntelEngine_Core c = Core()
     If ally == None || c == None || player.IsInCombat() || RoadVenture > 0
         Return false
+    EndIf
+    If !IntelEngine_Speech.HomeMayLeave(ally, "road_encounter") || c.PlayerCanSee(ally)
+        Return false   ; 4.3: a small child at home, and nobody of the family there for it now; or the player sees them where they stand
     EndIf
     Cell here = player.GetParentCell()
     If here == None || here.IsInterior()
@@ -223,7 +228,7 @@ Bool Function PlaceVenture(Int id)
     Rest(ally, spot, c)
     Actor companion = IntelEngine.QuestForm(id, "companion") as Actor
     If companion != None
-        If companion.IsDead() || companion.IsInCombat()
+        If companion.IsDead() || companion.IsInCombat() || !IntelEngine_Speech.HomeMayLeave(companion, "road_encounter")
             IntelEngine.QuestDropCompanion(id)
         Else
             ; Beside the ally, as unseen as the ally is. They rest at the spot whether or not they have loaded yet: one
@@ -265,6 +270,134 @@ Bool Function PutUnseen(Actor npc, ObjectReference at, Float dx, Float dy, Float
     EndWhile
     PO3_SKSEFunctions.MoveToNearestNavmeshLocation(npc)
     Return npc.Is3DLoaded() && !Core().PlayerCanSee(npc)
+EndFunction
+
+; ----------------------------------------------------------------------------------------------- a child who comes along
+;
+; 4.3: somebody with a small child of the player's at home may bring them along where the way is short, by day and peaceful
+; (HomeTies.h in the DLL: who, when, and what is to be done about them now, is decided there, and only a child the family
+; record names as the player's own is ever handed out). The child is set down beside the parent
+; where nobody sees it, keeps beside them, and is back where they were taken from once the visit is over. No package of
+; ours is ever put on a child: only the game's own keeping beside somebody, which another mod's packages survive.
+
+Int Property ALONG_BRING = 1 AutoReadOnly
+Int Property ALONG_KEEP = 2 AutoReadOnly
+Int Property ALONG_LET = 3 AutoReadOnly
+Int Property ALONG_HOME = 4 AutoReadOnly
+Int Property ALONG_FORGET = 5 AutoReadOnly
+
+Event OnFamilySetDown(String eventName, String strArg, Float numArg, Form sender)
+    {Somebody has just been set down near the player, out of sight: whoever came along with them is seen to at once, not at
+    the next look.}
+    WatchAlong()
+EndEvent
+
+Function ShowAlong()
+    {After a load: nobody stays invisible because the game was saved while they were being moved.}
+    Int i = IntelEngine_Speech.HomeAlong() - 1
+    While i >= 0
+        Actor child = IntelEngine_Speech.HomeAlongChild(i)
+        If child != None
+            child.SetAlpha(1.0, false)
+        EndIf
+        i -= 1
+    EndWhile
+EndFunction
+
+Function WatchAlong()
+    Int i = IntelEngine_Speech.HomeAlong() - 1
+    While i >= 0
+        Actor child = IntelEngine_Speech.HomeAlongChild(i)
+        If child != None
+            SeeToChild(child)
+        EndIf
+        i -= 1
+    EndWhile
+EndFunction
+
+Function SeeToChild(Actor child)
+    IntelEngine_Core c = Core()
+    Actor guardian = IntelEngine_Speech.HomeAlongParent(child)
+    If c == None
+        Return
+    EndIf
+    Int trip = 0
+    Bool apartNow = false
+    If guardian != None
+        If StorageUtil.GetIntValue(guardian, "Intel_Outing", 0) != 0
+            trip = 2
+        ElseIf c.OwnsPackagesOf(guardian)
+            trip = 1
+        EndIf
+        apartNow = c.InAPrivateScene(guardian)
+    EndIf
+    Int next = IntelEngine_Speech.HomeAlongNext(child, trip, apartNow, c.PlayerCanSee(guardian), c.PlayerCanSee(child))
+    If next == ALONG_BRING
+        BringAlong(child, guardian, c)
+    ElseIf next == ALONG_KEEP
+        child.KeepOffsetFromActor(guardian, 70.0, -60.0, 0.0, 0.0, 0.0, 0.0, 150.0, 60.0)
+    ElseIf next == ALONG_LET
+        child.ClearKeepOffsetFromActor()
+    ElseIf next == ALONG_HOME
+        TakeHome(child, c, apartNow)
+    ElseIf next == ALONG_FORGET
+        StorageUtil.UnsetIntValue(child, "Intel_AlongFrom")   ; (the next visit may set out from somewhere else)
+        IntelEngine_Speech.HomeAlongDone(child, ALONG_FORGET)
+    EndIf
+EndFunction
+
+Function BringAlong(Actor child, Actor guardian, IntelEngine_Core c)
+    ObjectReference from = c.PlaceMarkerOf(child)
+    If from == None || guardian == None
+        IntelEngine_Speech.HomeAlongDone(child, 0)
+        Return
+    EndIf
+    ; Where they are taken from, to be back there afterwards: once a visit, for a later move starts on the way.
+    Bool first = StorageUtil.GetIntValue(child, "Intel_AlongFrom", 0) == 0
+    If first
+        from.MoveTo(child)
+        StorageUtil.SetIntValue(child, "Intel_AlongFrom", 1)
+    EndIf
+    child.SetAlpha(0.0, false)
+    If PutUnseen(child, guardian as ObjectReference, 90.0, 60.0)
+        child.SetAlpha(1.0, false)
+        IntelEngine_Speech.HomeAlongDone(child, ALONG_BRING)
+        c.DebugMsg("Family: " + child.GetDisplayName() + " is beside " + guardian.GetDisplayName())
+        Return
+    EndIf
+    ; In the player's sight by now, or not loaded: back where they were, and another moment.
+    child.MoveTo(from, 0.0, 0.0, 0.0, false)
+    child.SetAlpha(1.0, false)
+    If first
+        StorageUtil.UnsetIntValue(child, "Intel_AlongFrom")   ; (never left: the next try marks anew)
+    EndIf
+    IntelEngine_Speech.HomeAlongDone(child, 0)
+EndFunction
+
+Function TakeHome(Actor child, IntelEngine_Core c, Bool atOnce)
+    {The visit is over, and nobody sees them now: back where they were taken from. When they are there already, on foot
+    beside the parent, they are only let go. With the player standing right there they wait until the player has gone on,
+    unless they have to go at once.}
+    child.ClearKeepOffsetFromActor()
+    ObjectReference from = c.PlaceMarkerOf(child)
+    If StorageUtil.GetIntValue(child, "Intel_AlongFrom", 0) != 0 && from != None && !CloseBy(child, from)
+        If !atOnce && CloseBy(Game.GetPlayer(), from)
+            IntelEngine_Speech.HomeAlongDone(child, 0)
+            Return
+        EndIf
+        child.MoveTo(from, 0.0, 0.0, 0.0, false)
+    EndIf
+    StorageUtil.UnsetIntValue(child, "Intel_AlongFrom")
+    IntelEngine_Speech.HomeAlongDone(child, ALONG_HOME)
+    c.DebugMsg("Family: " + child.GetDisplayName() + " is home again")
+EndFunction
+
+Bool Function CloseBy(Actor who, ObjectReference place)
+    Cell there = place.GetParentCell()
+    If there == None || who.GetParentCell() == there
+        Return there != None
+    EndIf
+    Return !there.IsInterior() && who.GetWorldSpace() == place.GetWorldSpace() && who.GetDistance(place) < 2500.0
 EndFunction
 
 Float Function TrailDX()
@@ -467,6 +600,11 @@ Function ReleaseRoad()
     EndIf
 EndFunction
 
+Bool Function IsOnTheRoad()
+    {4.3: a venture's people are out on the road for the player now (Lives.RoadIsFree).}
+    Return RoadVenture > 0
+EndFunction
+
 Bool Function Answered(Actor ally)
     {They have said their piece since the player turned them down (their answer comes some seconds after it, and
     they say it before they turn to go), or half a minute went by without one.}
@@ -573,7 +711,7 @@ Function WatchRoad()
     EndIf
 
     If RoadState == ROAD_RESTING
-        If ally.Is3DLoaded() && !ally.IsInCombat() && !player.IsInCombat() && (d <= RECOGNISE_ANYWAY || (d <= RECOGNISE_DISTANCE && ally.HasLOS(player)))
+        If ally.Is3DLoaded() && !ally.IsInCombat() && !player.IsInCombat() && !IntelEngine_Speech.ScriptedDialogueBusy() && (d <= RECOGNISE_ANYWAY || (d <= RECOGNISE_DISTANCE && ally.HasLOS(player)))
             ComeOver(ally, c)
             If companion != None && companion.Is3DLoaded()
                 ComeOver(companion, c)
@@ -587,7 +725,9 @@ Function WatchRoad()
         EndIf
     ElseIf RoadState == ROAD_COMING
         If d <= 450.0
-            Meet(id, ally, companion, c)
+            If !IntelEngine_Speech.ScriptedDialogueBusy()
+                Meet(id, ally, companion, c)
+            EndIf
         ElseIf d > 5000.0 || now - RoadSince > 90.0
             ; The player went on before they got there: back to their rest.
             Rest(ally, RoadSpot, c)
@@ -621,18 +761,21 @@ Function WatchRoad()
             ; Their greeting has not been said yet. Another conversation can hold the scene (the GameMaster had Olava
             ; talking, and Jenassa's greeting waited behind her until Ugor's line pushed it out, 2026-11-18): it is
             ; given again while they wait, and nobody sets off before it is said.
-            If now - RoadGreetAt >= 20.0 && RoadGreetTries < 4 && !Speaking(ally) \
+            If now - RoadGreetAt >= 20.0 && RoadGreetTries < 4 && !IntelEngine_Speech.ScriptedDialogueBusy() && !Speaking(ally) \
                 && (companion == None || !Speaking(companion))
                 RoadGreetTries += 1
                 RoadGreetAt = now
                 c.DebugMsg("Quests: " + ally.GetDisplayName() + " has not had their say yet; the greeting is given again (" + RoadGreetTries + ")")
                 c.SendTaskNarration(ally, IntelEngine.QuestText(id, "roadnarration"), player)
             EndIf
-        ElseIf TalkIsOver(ally, companion) && now - RoadSince >= 25.0 && d <= 800.0 && Math.LogicalAnd(IntelEngine.QuestField(id, "placed"), PLACED_INVITED) == 0
+        ElseIf d <= 800.0 && IntelEngine_Speech.ScriptedDialogueBusy() && now - RoadSince <= 180.0
+            Return
+        ElseIf TalkIsOver(ally, companion) && now - RoadSince >= 25.0 && d <= 800.0 && !IntelEngine_Speech.ScriptedDialogueBusy() && Math.LogicalAnd(IntelEngine.QuestField(id, "placed"), PLACED_INVITED) == 0
             ; The talk is over and the player is still standing with them: they ask, as anyone would, rather than
             ; walk off. At Embershard the player said yes in words while the model chose an action that does not
-            ; exist; Jenassa walked into the mine alone and the venture lapsed (2026-11-18).
-            InviteAlong(ally)
+            ; exist; Jenassa walked into the mine alone and the venture lapsed (2026-11-18). (Until 4.3 the window came up
+            ; with nobody having said a word.)
+            AskAlong(ally, "would like " + player.GetDisplayName() + " to come along to " + IntelEngine.QuestText(id, "place") + ", and is about to say so to " + player.GetDisplayName())
         ElseIf TalkIsOver(ally, companion) && now - RoadSince >= 25.0 || d > 1200.0 || now - RoadSince > 180.0
             ObjectReference goal = Goal(id, ally)
             SetOff(ally, goal, c)
@@ -660,10 +803,9 @@ Function WatchRoad()
         EndIf
         If IntelEngine.StoryPartyHeld(ally) || (companion != None && IntelEngine.StoryPartyHeld(companion))
             TakePlayerAlong(ally)
-        ElseIf RoadNear >= 40.0 && Math.LogicalAnd(IntelEngine.QuestField(id, "placed"), PLACED_INVITED) == 0
+        ElseIf RoadNear >= 40.0 && d <= 1500.0 && !IntelEngine_Speech.ScriptedDialogueBusy() && Math.LogicalAnd(IntelEngine.QuestField(id, "placed"), PLACED_INVITED) == 0
             ; The player walks along with them: they turn and ask, as anyone would.
-            c.SendTaskNarration(ally, "turns to " + player.GetDisplayName() + ", who has been walking along, and asks whether " + player.GetDisplayName() + " means to come all the way to " + IntelEngine.QuestText(id, "place"), player)
-            InviteAlong(ally)
+            AskAlong(ally, "notices that " + player.GetDisplayName() + " has been walking along, and would like to know whether " + player.GetDisplayName() + " means to come all the way to " + IntelEngine.QuestText(id, "place"))
         ElseIf RoadFar >= 60.0
             ; They went their way and the player theirs: nothing came of it (nobody asked, nobody refused). A minute
             ; out of sight or far away, not the moment they step through a door: at a dungeon they go in, and a
@@ -726,6 +868,16 @@ Event OnCompanionSpeaks(Int id)
     EndIf
     WaitForSilence(ally, 40.0, 4.0)
     Utility.Wait(1.5)
+    ; A quest scene may have started while the first speaker had the floor.
+    Int breaths = 0
+    While breaths < 30 && RoadVenture == id && RoadState == ROAD_TALKING && IntelEngine_Speech.ScriptedDialogueBusy()
+        Utility.Wait(1.0)
+        breaths += 1
+    EndWhile
+    If RoadVenture != id || RoadState != ROAD_TALKING || IntelEngine_Speech.ScriptedDialogueBusy() || !companion.Is3DLoaded() || companion.IsDead() || companion.GetDistance(player) > 1500.0
+        CompanionPending = false
+        Return
+    EndIf
     companion.SetLookAt(player)
     Core().SendTaskNarration(companion, CompanionNarration(id, companion), player)
     WaitForTheirSay(companion, 20.0, 4.0)
@@ -785,12 +937,25 @@ Int Function Asking(Actor akNPC)
 EndFunction
 
 Function InviteAlong(Actor akNPC)
-    {The InviteAlong action: they ask the player along. The player answers in the popup, once they have finished.}
+    {The InviteAlong action: they ask the player along, in the reply it comes with. The player answers in the popup, once they
+    have finished.}
+    AskAlong(akNPC, "")
+EndFunction
+
+Function AskAlong(Actor akNPC, String words)
+    {They ask the player along: in the reply the action came with (no words), or given these to say. The words tell what they would
+    like and never that they asked: whether they came to say it is seen afterwards (HeardSince), and everybody near has a
+    narration for a fact.}
     Int id = Asking(akNPC)
     If id <= 0
         Return
     EndIf
     Actor player = Game.GetPlayer()
+    Float askedAt = ReplySince(akNPC)
+    If words != ""
+        askedAt = Utility.GetCurrentRealTime()
+        Core().SendTaskNarration(akNPC, words, player)
+    EndIf
     ; The action comes with the reply's text, before a word of it is spoken: first the whole reply (it begins, then
     ; four quiet seconds, as a reply comes in several lines), then the companion's say if it is still to come. The
     ; popup came while Jenassa was still asking (the user, 2026-11-18).
@@ -810,25 +975,40 @@ Function InviteAlong(Actor akNPC)
             WaitForTheirSay(other, 6.0, 4.0)
         EndIf
     EndIf
+    Bool heard = HeardSince(akNPC, askedAt)
+    If akNPC.IsDead() || akNPC.IsInCombat() || !akNPC.Is3DLoaded() || player.IsInCombat() || akNPC.GetDistance(player) > 1500.0
+        ; A fight, a door or the player walking on came between: no window over it, and nothing is noted. The player may still ask to
+        ; come along (TakePlayerAlong); else the two go their ways and nothing came of it.
+        Core().DebugMsg("Quests: #" + id + " " + akNPC.GetDisplayName() + " could not ask the player along now; nothing is noted")
+        Return
+    EndIf
     String choice = Core().ShowChoice(akNPC.GetDisplayName(), "Come along", IntelEngine.QuestText(id, "prompt"), "I'll come along", "Not this time", "", 0.0, akNPC)
     If IntelEngine.QuestField(id, "phase") != PHASE_PLANNED
         Return
     EndIf
+    heard = heard || HeardSince(akNPC, askedAt)
     If choice == "TIMED_OUT"
         ; No answer (or a window that could not be shown) is no refusal: the invitation stands, and the player may
         ; still ask to come along (TakePlayerAlong); it lapses by itself if never taken up.
-        Core().InjectFact(akNPC, "asked " + player.GetDisplayName() + " to come along to " + IntelEngine.QuestText(id, "place") + " and has had no answer yet")
-        Core().DebugMsg("Quests: #" + id + " the invitation along had no answer; it stays open")
+        If heard
+            Core().InjectFact(akNPC, "asked " + player.GetDisplayName() + " to come along to " + IntelEngine.QuestText(id, "place") + " and has had no answer yet")
+        EndIf
+        Core().DebugMsg("Quests: #" + id + " the invitation along had no answer (heard: " + heard + "); it stays open")
         Return
     EndIf
     If choice == "I'll come along"
         JoinNow(id, akNPC, "hears that " + player.GetDisplayName() + " will come along to " + IntelEngine.QuestText(id, "place") + ", and now travels with " + player.GetDisplayName() + " as a companion")
-    Else
-        IntelEngine.QuestEndPlanned(id, ENDING_DECLINED)
-        If choice == "TIMED_OUT"
-            Core().SendTaskNarration(akNPC, "has no answer from " + player.GetDisplayName() + " and goes on alone", player)
-        Else
-            Core().SendTaskNarration(akNPC, "hears that " + player.GetDisplayName() + " will not come along", player)
+    ElseIf choice == "Not this time"
+        ; A no to what nobody heard asked ends it all the same, and they go on; there is nothing for them to remember.
+        Int ending = ENDING_LAPSED
+        If heard
+            ending = ENDING_DECLINED
+        EndIf
+        If !IntelEngine.QuestEndPlanned(id, ending)
+            Return     ; the invitation already changed hands
+        EndIf
+        If heard
+            Core().SendTaskNarration(akNPC, "hears that " + player.GetDisplayName() + " will not be joining this time", player)
         EndIf
         RoadVenture = id
         RoadState = ROAD_LEAVING
@@ -837,10 +1017,21 @@ Function InviteAlong(Actor akNPC)
     EndIf
 EndFunction
 
+Function PlayerAskedAlong(Actor akNPC)
+    {The TakePlayerAlong action, chosen in a talk: only when it was the player who asked, not somebody else.}
+    If !IntelEngine_API.TalkWithAnother(akNPC)
+        TakePlayerAlong(akNPC)
+    EndIf
+EndFunction
+
 Function TakePlayerAlong(Actor akNPC)
     {The TakePlayerAlong action: the player asked to come along and they agreed in their own reply. Nothing more to
-    ask: the player is with them now (the user, 2026-11-18: "if I ask to join, they just join").}
+    ask: the player is with them now (the user, 2026-11-18: "if I ask to join, they just join"). The same when they had
+    asked themselves and had no answer (InviteAlong): the invitation stands until somebody says no.}
     Int id = Asking(akNPC)
+    If id <= 0 && akNPC != None
+        id = IntelEngine.QuestVentureOf(akNPC)      ; (planned still: neither taken on nor refused)
+    EndIf
     If id > 0
         JoinNow(id, akNPC, "")
     EndIf
@@ -937,9 +1128,7 @@ Function WalkOn(Actor npc, IntelEngine_Core c)
     ActorUtil.RemovePackageOverride(npc, c.TravelPackage_Jog)
     ActorUtil.RemovePackageOverride(npc, c.TravelPackage_Run)
     PO3_SKSEFunctions.SetLinkedRef(npc, home, c.IntelEngine_TravelTarget)
-    ActorUtil.AddPackageOverride(npc, c.TravelPackage_Walk, c.PRIORITY_TRAVEL, 1)
-    c.TrackWalkHome(npc)
-    npc.EvaluatePackage()
+    c.WalkHomeSoon(npc)
     c.DebugMsg("Quests: " + npc.GetDisplayName() + " walks home to " + home.GetFormID() + " (" + (npc.GetDistance(home) as Int) + " units)")
 EndFunction
 
@@ -990,8 +1179,11 @@ Event OnLeftBehind(String eventName, String strArg, Float numArg, Form akWho)
     If !npc.Is3DLoaded()
         ; Nobody is watching any more: they are home (as a walk home ends out of sight, Core.CheckWalkHomeActors).
         ObjectReference given = IntelEngine_Speech.GivenHome(npc)
+        If given == None && c.InPlayersRoom(IntelEngine.GetEditorLocationRef(npc))
+            given = IntelEngine.GetEditorLocationRef(npc)       ; (the player has come there meanwhile: in at the door)
+        EndIf
         If given != None
-            npc.MoveTo(given)
+            c.SetDownAtHome(npc, given)
         Else
             npc.MoveToMyEditorLocation()
         EndIf
@@ -1006,8 +1198,8 @@ Event OnLeftBehind(String eventName, String strArg, Float numArg, Form akWho)
 EndEvent
 
 String Function CompanionNarration(Int id, Actor companion)
-    {What drives the companion to speak when the two stop: an old friend glad to see the player, or someone who has
-    never met them and travels with someone who has.}
+    {What drives the companion to speak when the two stop. Prior contact may be on record.
+    How the companion reacts is theirs to decide.}
     If IntelEngine.NPCKnowsPlayer(companion)
         Return IntelEngine.QuestText(id, "companionnarration")
     EndIf
@@ -1073,6 +1265,34 @@ Float Function WordAheadOf(Actor npc)
         Return -1.0
     EndIf
     Return ahead
+EndFunction
+
+Bool Function HeardSince(Actor npc, Float askedAt)
+    {Whether a line of theirs was heard to its end since this real second. Asked for is not said: SkyrimNet lets go of a line that
+    has not had the floor in time, and a scene, a fight or a door ends the rest. What nobody voiced was not asked: it is neither
+    remembered as offered nor as left open or turned down. Looked at after the wait and again after the window, and kept: a load
+    in between starts the clocks anew.}
+    If npc == None
+        Return false
+    EndIf
+    Float since = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+    Return since >= 0.0 && since <= Utility.GetCurrentRealTime() - askedAt
+EndFunction
+
+Float Function ReplySince(Actor npc)
+    {From which real second on a line of theirs counts as the reply an action came with (HeardSince). SkyrimNet runs an action with the
+    reply's text, or once its line is heard; when choosing the action took longer than a short line, right after it. That line counts:
+    the last one heard is theirs, a moment ago, nothing of theirs is still to come, and the player has said nothing since.}
+    Float now = Utility.GetCurrentRealTime()
+    Float since = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+    If npc == None || Speaking(npc) || since < 0.0 || since > 15.0
+        Return now
+    EndIf
+    Float answered = IntelEngine.GetSecondsSincePlayerSpoke()
+    If answered >= 0.0 && answered < since
+        Return now
+    EndIf
+    Return now - since - 0.5
 EndFunction
 
 Bool Function Speaking(Actor npc)
@@ -1206,6 +1426,42 @@ Function DebugMeetHere(Actor ally)
     MeetHere(ally)
 EndFunction
 
+Function DebugOuting(Actor npc, String kind)
+    {Test hook (4.3): somebody beside the player asks them along now, as a visitor who missed them does: a drink or a meal where
+    the player is, the market of the town the player is in, a walk or a hunt (no place). The log says "Outing:" at each step.}
+    Location place = None
+    If kind != "walk" && kind != "hunt"
+        place = Game.GetPlayer().GetCurrentLocation()
+    EndIf
+    While kind == "market" && place != None && !place.HasKeywordString("LocTypeCity") && !place.HasKeywordString("LocTypeTown")
+        place = PO3_SKSEFunctions.GetParentLocation(place)
+    EndWhile
+    String outing = kind
+    If place != None
+        outing += "|" + place.GetName() + "|" + place.GetFormID()
+    EndIf
+    Int offer = ModEvent.Create("IntelEngine_OutingOffer")
+    If offer
+        ModEvent.PushForm(offer, npc)
+        ModEvent.PushString(offer, outing)
+        ModEvent.Send(offer)
+    EndIf
+EndFunction
+
+Bool Function DebugMeeting(Actor npc)
+    {Test hook (4.3): this person meets the player where the player is now, in ten minutes of the game (half a minute), as
+    after a letter of theirs or a talk. The log has it from "Scheduled:" to "meeting complete". A next word (Travel.MeetingWord)
+    is for somebody close to the player: IntelEngine_Arcs.DebugHeart(npc, 1, 1) makes them so.}
+    Actor player = Game.GetPlayer()
+    String place = ""
+    If player.IsInInterior()
+        place = player.GetParentCell().GetName()
+    ElseIf player.GetCurrentLocation() != None
+        place = player.GetCurrentLocation().GetName()
+    EndIf
+    Return Core().Schedule.ScheduleMeeting(npc, place, "in 10 minutes")
+EndFunction
+
 Event OnGiverArrived(Form giverForm, Int id)
     {The giver reached the player and was told to speak (StoryEngine, seek_player arrival). Once their first line is
     said, the player chooses in the offer popup, as with IntelEngine's quest offers before.}
@@ -1216,9 +1472,11 @@ Event OnGiverArrived(Form giverForm, Int id)
     EndIf
     ; Let them have their say first: the popup never cuts a line off. (Asked for on their way, it may be half said.)
     Float ahead = WordAheadOf(giver)
+    Float asked = ahead
     If ahead >= 0.0
         WaitForTheirSayFrom(giver, ahead, 30.0)
     Else
+        asked = Utility.GetCurrentRealTime()
         Utility.Wait(2.0)
         WaitForTheirSay(giver, 30.0)
     EndIf
@@ -1228,23 +1486,40 @@ Event OnGiverArrived(Form giverForm, Int id)
     If IntelEngine.QuestField(id, "template") == TPL_VENTURE
         Return
     EndIf
+    Bool heard = HeardSince(giver, asked)
     String prompt = IntelEngine.QuestText(id, "prompt")
     String choice = Core().ShowChoice(giver.GetDisplayName(), "Quest offer", prompt, "I'll do it", "Not now", "", 0.0, giver)
     If IntelEngine.QuestField(id, "phase") != PHASE_PLANNED
         Return
     EndIf
+    heard = heard || HeardSince(giver, asked)
     If choice == "TIMED_OUT"
         ; No answer is no refusal: the offer stays as it is and lapses by itself if it is never taken up.
-        Core().InjectFact(giver, "asked " + player.GetDisplayName() + " for help and has had no answer yet")
+        ; A timed-out window does not prove the giver actually spoke: a line of theirs since they were given the
+        ; request to say does. Without the note their own prompt goes on that they are about to ask, and they ask again
+        ; in every talk until the offer lapses.
+        If heard
+            Core().InjectFact(giver, "asked " + player.GetDisplayName() + " for help, and it was left open")
+        EndIf
         Core().DebugMsg("Quests: #" + id + " the offer had no answer; it stays open")
         Return
     EndIf
-    If choice == "I'll do it" && IntelEngine.QuestAccept(id)
+    If choice == "I'll do it"
+        ; A full journal or a giver who became unavailable cannot turn a yes into a refusal.
+        If !IntelEngine.QuestAccept(id)
+            ; Unlike an invitation on the road, this offer cannot be accepted again by talking.
+            ; Release the giver silently, unless the quest changed during the call.
+            If IntelEngine.QuestField(id, "phase") == PHASE_PLANNED && IntelEngine.QuestEndPlanned(id, ENDING_LAPSED)
+                Core().NotifyPlayer(giver.GetDisplayName() + ": " + IntelEngine.L("Quest offer") + " failed.")
+            EndIf
+            Return
+        EndIf
         Core().SendTaskNarration(giver, "was told that " + player.GetDisplayName() + " will do it", player)
         Open(id)
-    Else
-        IntelEngine.QuestDecline(id)
-        Core().SendTaskNarration(giver, "was told that " + player.GetDisplayName() + " will not do it", player)
+    ElseIf choice == "Not now" && !heard
+        IntelEngine.QuestEndPlanned(id, ENDING_LAPSED)      ; (a no to a request nobody heard: over, and nothing to remember)
+    ElseIf choice == "Not now" && IntelEngine.QuestDecline(id)
+        Core().SendTaskNarration(giver, "hears that " + player.GetDisplayName() + " is passing on this request for now", player)
     EndIf
 EndEvent
 
@@ -1284,7 +1559,7 @@ Int Function DebugOffer(Actor giver)
     EndIf
     IntelEngine_Core c = Core()
     If c == None || c.StoryEngine == None || !c.StoryEngine.DispatchQuestOffer(giver, id)
-        IntelEngine.QuestDecline(id)
+        IntelEngine.QuestEndPlanned(id, ENDING_LAPSED)
         Return 0
     EndIf
     Return id
@@ -1427,9 +1702,7 @@ Function Place(Int id, Quest jq)
             Return
         EndIf
         String name = IntelEngine.QuestSetFoe(id, foe)
-        If name != ""
-            foe.SetDisplayName(name, true)
-        EndIf
+        IntelEngine_Speech.CallThem(foe, name)
         IntelEngine.QuestSetPlaced(id, PLACED_FOE)
         placed = Math.LogicalOr(placed, PLACED_FOE)
         If jq != None
@@ -1469,6 +1742,8 @@ EndFunction
 ; ----------------------------------------------------------------------------------------------- watching
 
 Event OnUpdate()
+    WatchAlong()   ; (whatever is switched on or off: a child who came along is taken home)
+    LateThanks()
     If Enabled()
         Watch()
     ElseIf StorageUtil.FormListCount(self, "Intel_OutingFollows") > 0
@@ -1476,6 +1751,21 @@ Event OnUpdate()
     EndIf
     RegisterForSingleUpdate(WATCH_SECONDS)
 EndEvent
+
+Function LateThanks()
+    {4.3: what somebody sent the player as thanks with a companion whose errand was broken off on the way back. It comes
+    all the same, by another hand.}
+    Int ticket = IntelEngine_Speech.StrandedThanks()
+    If ticket <= 0
+        Return
+    EndIf
+    IntelEngine_Arcs stories = Quest.GetQuest("IntelEngine_ArcKeeper") as IntelEngine_Arcs
+    If stories != None
+        Actor from = IntelEngine_Speech.ErrandOwner(ticket)
+        Int along = IntelEngine_Speech.ErrandThanks(None, ticket)
+        stories.ThankWith(along / 100, along % 100, from, "Errands: #" + ticket, None, true)
+    EndIf
+EndFunction
 
 Function Watch()
     RecordTrail()
@@ -1592,34 +1882,65 @@ Function Ended(Int id, Int ending, Quest jq)
             jq.SetObjectiveFailed(objective, true)
         EndIf
         Int stage = IntelEngine.QuestField(id, "endstage")
-        If stage > 0
-            jq.SetStage(stage)
+        If stage > 0 && !jq.SetStage(stage) && stage % 100 == 96
+            ; 4.3: the page for a foe who fell to somebody else is new in IntelEngine.esp. With an older one beside
+            ; these scripts the journal still closes, on the page for a matter that came to nothing.
+            jq.SetStage(stage - 4)
         EndIf
     EndIf
     If ending != ENDING_DONE || giver == None
         Return
     EndIf
     Int gold = IntelEngine.QuestField(id, "gold")
-    If gold > 0
-        player.AddItem(Game.GetFormFromFile(0x0000000F, "Skyrim.esm"), gold, true)
-        If tmpl == TPL_VENTURE
-            Core().NotifyPlayer("Your share of the spoils: " + gold + " gold.")
+    ; 4.3: a companion may have brought it for the player. The owner was told the player had, and the gold was there at
+    ; once, however far away. Now it goes back in the companion's pack and is handed over when they meet again; with the
+    ; player there as well, they are paid as ever.
+    String courier = IntelEngine.QuestText(id, "courier")
+    Int kind = IntelEngine.QuestField(id, "reward")
+    Int which = IntelEngine.QuestField(id, "rewardwhat")
+    Actor purse = None
+    Bool apart = false
+    If courier != ""
+        If kind > 0
+            purse = IntelEngine_Speech.RewardCarrier(id, false, giver, gold, kind * 100 + which)
         Else
-            Core().NotifyPlayer(giver.GetDisplayName() + " gave you " + gold + " gold.")
+            purse = IntelEngine_Speech.RewardCarrier(id, false, giver, gold)
+        EndIf
+        ; (Nobody on the way back any more, and the player elsewhere: it is sent after them.)
+        apart = purse == None && IntelEngine_Speech.PaidApart(id, false, giver)
+    EndIf
+    If purse != None && gold > 0
+        Core().NotifyPlayer(giver.GetDisplayName() + " gave " + courier + " " + gold + " septims for you.")
+        IntelEngine_Speech.RememberApart(purse, giver.GetDisplayName() + " gave " + courier + " the " + gold + " septims promised to " + player.GetDisplayName() + ", and " + courier + " took them along.")
+    ElseIf gold > 0
+        player.AddItem(Game.GetFormFromFile(0x0000000F, "Skyrim.esm"), gold, true)
+        If apart
+            Core().NotifyPlayer(giver.GetDisplayName() + " has sent you " + gold + " septims.")
+        ElseIf tmpl == TPL_VENTURE
+            Core().NotifyPlayer("Your share of the spoils: " + gold + " septims.")
+        Else
+            Core().NotifyPlayer(giver.GetDisplayName() + " gave you " + gold + " septims.")
         EndIf
     EndIf
-    If tmpl == TPL_KEEPSAKE
-        Core().SendTaskNarration(giver, "was handed back " + IntelEngine.QuestText(id, "stamp") + " by " + player.GetDisplayName() + ", and paid " + player.GetDisplayName() + " the " + gold + " gold promised", player)
+    If purse != None || apart
+        ; (They are not with the player: what they remember of it is written by the DLL.)
+        Core().DebugMsg("Quests: #" + id + " " + courier + " handed it over, the player elsewhere; brought back: " + (purse != None) as String + ", " + gold + " septims")
+    ElseIf tmpl == TPL_KEEPSAKE && courier != ""
+        Core().SendTaskNarration(giver, "was handed back " + IntelEngine.QuestText(id, "stamp") + " by " + courier + ", whom " + player.GetDisplayName() + " had sent with it, and paid " + player.GetDisplayName() + " the " + gold + " septims promised", player)
+    ElseIf tmpl == TPL_KEEPSAKE
+        Core().SendTaskNarration(giver, "was handed back " + IntelEngine.QuestText(id, "stamp") + " by " + player.GetDisplayName() + ", and paid " + player.GetDisplayName() + " the " + gold + " septims promised", player)
     ElseIf tmpl == TPL_VENTURE
         Core().SendTaskNarration(giver, "shares out what was found in " + IntelEngine.QuestText(id, "place") + ", and the share of " + player.GetDisplayName() + " comes to " + gold + " gold", player)
     Else
-        Core().SendTransientEvent(giver, player, giver.GetDisplayName() + " paid " + player.GetDisplayName() + " the " + gold + " gold promised.")
+        Core().SendTransientEvent(giver, player, giver.GetDisplayName() + " paid " + player.GetDisplayName() + " the " + gold + " septims promised.")
     EndIf
     ; As a story pays (4.1): a giver with a craft or a trade adds a lesson or goods to the gold (the DLL deals it from
     ; what they are; never for a venture, whose spoils are shared), and what was done teaches something.
     IntelEngine_Arcs stories = Quest.GetQuest("IntelEngine_ArcKeeper") as IntelEngine_Arcs
     If stories != None
-        stories.ThankWith(IntelEngine.QuestField(id, "reward"), IntelEngine.QuestField(id, "rewardwhat"), giver, "Quests: #" + id)
+        If purse == None   ; (from hand to hand; nobody is shown a craft from another town: that comes back with the companion)
+            stories.ThankWith(kind, which, giver, "Quests: #" + id, None, apart)
+        EndIf
         stories.LearnFrom(IntelEngine.QuestText(id, "xp"), "Quests: #" + id)
     EndIf
 EndFunction
@@ -1627,6 +1948,37 @@ EndFunction
 ; ----------------------------------------------------------------------------------------------- something to do together
 
 Int OutingLook = 0
+
+String Function AnsweredAlready(Actor npc, String question, String first, String second, String third, Float beganAt)
+    {4.3: the player has said something since they were asked (this real second), and the window is not up yet: that talk is
+    read once for an answer, by the reader the window itself uses. The button it comes to, or "" when nothing was said,
+    nothing was decided or nothing came back in ten seconds: then the window asks.}
+    Float since = IntelEngine.GetSecondsSincePlayerSpoke()
+    Float age = Utility.GetCurrentRealTime() - beganAt
+    If npc == None || since < 0.0 || age < 0.0 || since >= age
+        Return ""
+    EndIf
+    IntelEngine_Speech.ReadWindowAnswer(npc, question, first, second, third, age)
+    Int spoken = IntelEngine_Speech.WindowAnswer(npc)
+    Int looks = 0
+    While spoken == -1 && looks < 20
+        Utility.Wait(0.5)
+        looks += 1
+        spoken = IntelEngine_Speech.WindowAnswer(npc)
+    EndWhile
+    String answer = ""
+    If spoken == 1
+        answer = first
+    ElseIf spoken == 2
+        answer = second
+    ElseIf spoken == 3
+        answer = third
+    EndIf
+    If answer != ""
+        Core().DebugMsg("Outing: the player answered " + npc.GetDisplayName() + " in talk: " + answer)
+    EndIf
+    Return answer
+EndFunction
 
 Event OnOutingOffer(Form akWho, String outing)
     {H3 (2026-12-08): somebody who missed the player, or came on their invitation, asked them to do something together
@@ -1649,16 +2001,66 @@ Event OnOutingOffer(Form akWho, String outing)
     If parts.Length > 2
         placeId = parts[2] as Int
     EndIf
+    Actor player = Game.GetPlayer()
+    Float beganAt = Utility.GetCurrentRealTime()
+    If parts.Length > 3 && parts[3] == "ahead"
+        ; They said what they came to say while still walking up (StoryEngine.SayAhead), and this was not in it. The window used to come
+        ; up with nobody having asked: once that line is over they are given it to say.
+        Float ahead = WordAheadOf(npc)
+        If ahead >= 0.0
+            WaitForTheirSayFrom(npc, ahead, 30.0)
+        EndIf
+        If npc.IsDead() || npc.IsInCombat() || !npc.Is3DLoaded() || npc.GetDistance(player) > 1500.0 || player.IsInCombat() || c.StoryEngine == None
+            Return
+        EndIf
+        beganAt = Utility.GetCurrentRealTime()
+        c.SendTaskNarration(npc, "would like " + player.GetDisplayName() + " " + c.StoryEngine.OutingWanted(outing) + ", and is about to ask " + player.GetDisplayName() + " plainly", player)
+        IntelEngine_Speech.NoteLineAsked(npc)
+    EndIf
     Utility.Wait(2.0)
     WaitForTheirSay(npc, 30.0)
-    Actor player = Game.GetPlayer()
     If npc.IsDead() || npc.IsInCombat() || !npc.Is3DLoaded() || npc.GetDistance(player) > 1500.0 || player.IsInCombat()
         Return
     EndIf
-    String choice = c.ShowChoice(npc.GetDisplayName(), "Come along", OutingAsk(npc.GetDisplayName(), kind, place), \
-        "I'll come along", "Not this time", "", 0.0, npc)
-    If choice != "I'll come along"
-        If choice != "TIMED_OUT"   ; (no answer is no word of the player's: nothing is put in their mouth)
+    Bool heard = HeardSince(npc, beganAt)
+    ; Resolve the place once for the offer. A free walk has no authored route.
+    Location outingSite = None
+    ObjectReference route = None
+    If placeId != 0 && place != ""
+        outingSite = Game.GetFormEx(placeId) as Location
+        If outingSite && c.NPCTasks && c.FindSlotByAgent(npc) < 0 && c.FindFreeAgentSlot() >= 0 && !c.HeldByTheGame(npc) && !c.IsUnsuitableTaskAgent(npc)
+            route = IntelEngine_API.OutingGoal(npc, outingSite, kind == "market")
+        EndIf
+    EndIf
+    String question = OutingAsk(npc.GetDisplayName(), kind, place)
+    ; (4.3: whatever the player answers once the window is up settles it there: ShowMagelightChoice. AnsweredAlready is what
+    ; they said to the invitation before it came up.)
+    String choice
+    If route
+        question += " " + IntelEngine.L("Who should lead?")
+        choice = AnsweredAlready(npc, question, "I'll lead", "Auto-follow", "Not this time", beganAt)
+        If choice == ""
+            choice = c.ShowChoice(npc.GetDisplayName(), "Go together", question, "I'll lead", "Auto-follow", "Not this time", 0.0, npc)
+        EndIf
+    Else
+        ; (4.3: at the table already, nobody leads anybody anywhere: "I'll lead" was the only yes to a meal in the room they stood in.)
+        String yes = "I'll lead"
+        If outingSite != None && player.GetCurrentLocation() == outingSite
+            yes = "I'll come along"
+        EndIf
+        choice = AnsweredAlready(npc, question, yes, "Not this time", "", beganAt)
+        If choice == ""
+            choice = c.ShowChoice(npc.GetDisplayName(), "Go together", question, yes, "Not this time", "", 0.0, npc)
+        EndIf
+        If choice == yes
+            choice = "I'll lead"   ; (one word for it below)
+        EndIf
+    EndIf
+    Bool guided = route != None && choice == "Auto-follow"
+    If !guided && choice != "I'll lead"
+        ; (No answer is no word of the player's: nothing is put in their mouth. Nor is anything turned down that was not heard
+        ; asked: beganAt, for what they said on their way here did not have the invitation in it.)
+        If choice != "TIMED_OUT" && (heard || HeardSince(npc, beganAt))
             c.InjectFact(npc, player.GetDisplayName() + " could not come along this time; another day, perhaps.")
         EndIf
         c.DebugMsg("Outing: " + npc.GetDisplayName() + "'s " + kind + " was not taken up (" + choice + ")")
@@ -1668,22 +2070,54 @@ Event OnOutingOffer(Form akWho, String outing)
     If npc.IsDead() || npc.IsDisabled() || c.FindSlotByAgent(npc) >= 0 || !Enabled() || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) != 0 || StorageUtil.GetIntValue(npc, "Intel_VentureFollower", 0) != 0
         Return
     EndIf
+    If npc.IsInCombat() || player.IsInCombat() || !npc.Is3DLoaded() || npc.GetDistance(player) > 1500.0
+        Return
+    EndIf
+    Int guideSlot = -1
+    If guided
+        ; An answered prompt is consent for this route only. Never displace another job.
+        If c.HeldByTheGame(npc) || c.IsUnsuitableTaskAgent(npc) || IntelEngine_API.OutingGoal(npc, outingSite, kind == "market") != route
+            c.NotifyPlayer("The route is no longer available.")
+            Return
+        EndIf
+        guideSlot = c.ClaimFreeAgentSlot()
+        If guideSlot < 0
+            c.NotifyPlayer("No guide slot is free right now.")
+            Return
+        EndIf
+    EndIf
     ; An old visit must not put its idle or walk home over the new follow when the two leave the room.
     c.StoryEngine.ForgetLingerActor(npc)
+    If c.FindSlotByAgent(npc) >= 0 || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) != 0
+        If guideSlot >= 0
+            c.ReleaseSlotClaim(guideSlot)
+        EndIf
+        Return
+    EndIf
     StorageUtil.SetStringValue(npc, "Intel_OutingKind", kind)
     StorageUtil.SetStringValue(npc, "Intel_OutingPlaceName", place)
     StorageUtil.SetIntValue(npc, "Intel_OutingPlace", placeId)
     StorageUtil.SetFloatValue(npc, "Intel_OutingSince", Utility.GetCurrentGameTime())
     StorageUtil.SetFloatValue(npc, "Intel_OutingThere", -1.0)
     StorageUtil.SetIntValue(npc, "Intel_OutingLost", 0)
+    StorageUtil.SetIntValue(npc, "Intel_OutingSaid", 0)
     ; Where they agreed: a walk or a hunt takes its time from when the two have set out from here (WatchOutings).
     StorageUtil.SetIntValue(npc, "Intel_OutingOut", 0)
     StorageUtil.SetFormValue(npc, "Intel_OutingFromCell", player.GetParentCell())
     StorageUtil.SetFloatValue(npc, "Intel_OutingFromX", player.GetPositionX())
     StorageUtil.SetFloatValue(npc, "Intel_OutingFromY", player.GetPositionY())
     StorageUtil.SetIntValue(npc, "Intel_Outing", 1)
+    If guided
+        StorageUtil.SetIntValue(npc, "Intel_OutingGuide", guideSlot + 1)
+    EndIf
     StorageUtil.FormListAdd(self, "Intel_Outings", npc, false)
-    If !StartOutingFollow(npc, c)
+    If guided
+        c.NPCTasks.BeginPlaceLead(guideSlot, npc, place, 0, "Outing", route, 0, 3)
+        If StorageUtil.GetIntValue(npc, "Intel_OutingGuide", 0) == guideSlot + 1 && c.SlotHolds(guideSlot, npc)
+            c.InjectFact(npc, "You agreed to lead " + player.GetDisplayName() + " to " + place + " for your outing together.")
+        EndIf
+        Return
+    ElseIf !StartOutingFollow(npc, c)
         TaskTakesOver(npc)
         Return
     EndIf
@@ -1729,7 +2163,7 @@ EndFunction
 String Function OutingMemory(String kind, String place, String player)
     {What they remember of it, first person.}
     If kind == "drink"
-        Return player + " and I had a drink together at " + place + ", and a good long talk."
+        Return player + " and I had a drink together at " + place + "."
     ElseIf kind == "meal"
         Return player + " and I shared a meal at " + place + "."
     ElseIf kind == "market"
@@ -1842,6 +2276,20 @@ Function CheckOutingFollows(Bool cancel)
     EndWhile
 EndFunction
 
+; The positive mark belongs to one guide slot. Only a real joint arrival
+; earns the handoff (-1). Cancelled or replaced journeys (-2) never do.
+Function ContinueOuting(Actor npc, IntelEngine_Core c)
+    If !c || !npc || StorageUtil.GetIntValue(npc, "Intel_OutingGuide", 0) != -1 || c.FindSlotByAgent(npc) >= 0
+        Return
+    EndIf
+    StorageUtil.UnsetIntValue(npc, "Intel_OutingGuide")
+    If !Enabled() || npc.IsDead() || npc.IsDisabled() || !StartOutingFollow(npc, c)
+        TaskTakesOver(npc)
+        Return
+    EndIf
+    c.DebugMsg("Outing: arrived together with " + npc.GetDisplayName())
+EndFunction
+
 Function WatchOutings()
     {Every twenty seconds: an outing ends once the two have been at its place a while (or, for a walk or a hunt, once
     the time together is spent), or when it came to nothing (never got there, or they lost each other).}
@@ -1858,12 +2306,20 @@ Function WatchOutings()
     Actor player = Game.GetPlayer()
     Float now = Utility.GetCurrentGameTime()
     IntelEngine_Core c = Core()
+    Bool worded = false     ; one first word a look, should two be out with the player
     While i >= 0
         Actor npc = StorageUtil.FormListGet(self, "Intel_Outings", i) as Actor
         If npc == None
             StorageUtil.FormListRemoveAt(self, "Intel_Outings", i)
         ElseIf npc.IsDead() || npc.IsDisabled()
             TaskTakesOver(npc)
+        ElseIf StorageUtil.GetIntValue(npc, "Intel_OutingGuide", 0) != 0
+            Int leg = StorageUtil.GetIntValue(npc, "Intel_OutingGuide", 0)
+            If leg == -1
+                ContinueOuting(npc, c)
+            ElseIf leg < 1 || !c || !c.SlotHolds(leg - 1, npc) || c.SlotTaskTypes[leg - 1] != "search_for_actor" || StorageUtil.GetStringValue(npc, "Intel_TaskOrigin") != "Outing"
+                TaskTakesOver(npc)
+            EndIf
         ElseIf c != None && c.FindSlotByAgent(npc) >= 0
             TaskTakesOver(npc)   ; a task of their own leads them now: over without a word
         Else
@@ -1878,9 +2334,14 @@ Function WatchOutings()
             Bool near = npc.Is3DLoaded() && npc.GetDistance(player) < 2500.0
             Float hours = (now - since) * 24.0
             Int ended = 0   ; 1 done, 2 came to nothing
+            Bool underWay = false   ; their time together had begun before this look, and goes on
             If loc != None
                 Bool atPlace = player.IsInLocation(loc)
-                If atPlace && near && there < 0.0
+                ; (The market is out of doors. Its place is the whole town, and the player's own house lies in it: agreed on
+                ; there, the round of the market was over after an hour of the game in front of the fire.)
+                Bool onSpot = atPlace && (kind != "market" || !player.IsInInterior())
+                underWay = onSpot && there >= 0.0
+                If onSpot && near && there < 0.0
                     there = now
                     StorageUtil.SetFloatValue(npc, "Intel_OutingThere", now)
                 EndIf
@@ -1908,11 +2369,14 @@ Function WatchOutings()
                 EndIf
             ElseIf hours >= 2.0
                 ended = 1
+            Else
+                underWay = true
             EndIf
             ; SkyrimNet can leave the player as the dialogue target long after the last line.
             ; Wait for actual dialogue, speech in progress or a recent exchange before parting.
             If ended > 0 && near && c != None && (c.IsHeldByTalk(npc) || RecentExchange(npc))
                 ended = 0   ; never in the middle of a talk: looked at again at the next look
+                underWay = false
             EndIf
             If ended == 0
                 If near
@@ -1923,10 +2387,64 @@ Function WatchOutings()
             EndIf
             If ended > 0
                 EndOuting(npc, i, ended == 1)
+            ElseIf underWay && near && !worded
+                worded = OutingWord(npc, kind, c)
             EndIf
         EndIf
         i -= 1
     EndWhile
+EndFunction
+
+Bool Function OutingWord(Actor npc, String kind, IntelEngine_Core c)
+    {4.3: where the two agreed to go, or out on their walk, the friend has the first word, once. Whoever led the way, nothing
+    was said there from the yes to their taking leave unless the player began. Only while nobody is talking. Who talks on
+    there (for three looks: the yes itself is a talk, and a round of the market may begin right where it was given) needs no
+    word of ours any more. True when it was asked for.}
+    If c == None || StorageUtil.GetIntValue(npc, "Intel_OutingSaid", 0) > 0
+        Return false
+    EndIf
+    If RecentExchange(npc)
+        If StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 1 && StorageUtil.AdjustIntValue(npc, "Intel_OutingSaid", -1) <= -3
+            StorageUtil.SetIntValue(npc, "Intel_OutingSaid", 1)
+        EndIf
+        Return false
+    EndIf
+    If !c.MayBeginToSpeak(npc)
+        Return false   ; at a later look
+    EndIf
+    Actor player = Game.GetPlayer()
+    String place = StorageUtil.GetStringValue(npc, "Intel_OutingPlaceName", "")
+    String say = OutingHere(kind, place, npc.GetDisplayName(), player.GetDisplayName())
+    ; (Looked at once more and marked before it is sent: a task may have ended the outing meanwhile.)
+    If StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0 || StorageUtil.GetIntValue(npc, "Intel_OutingSaid", 0) > 0
+        Return false
+    EndIf
+    StorageUtil.SetIntValue(npc, "Intel_OutingSaid", 1)
+    c.SendTaskNarration(npc, say, player)
+    IntelEngine_Speech.NoteLineAsked(npc)   ; (on its way: no greeting of somebody else's on top of it)
+    c.DebugMsg("Outing: " + npc.GetDisplayName() + " has the first word (" + kind + " " + place + ")")
+    Return true
+EndFunction
+
+String Function OutingHere(String kind, String place, String name, String playerName)
+    {What the friend's first word there is asked for with: where the two are, whose time it is, whose turn. What it is about and
+    how they take it is theirs. ("Out in Whiterun": the round of the market may begin on the player's own doorstep.)}
+    ; (Whole phrases: the game keeps one spelling of a single word for all scripts, and "drink" can come back as "Drink".)
+    String shared = "for the drink they agreed on. "
+    If kind == "meal"
+        shared = "for the meal they agreed on. "
+    EndIf
+    String where = " have set out on the walk they agreed on. "
+    If kind == "hunt"
+        where = " have set out on the hunt they agreed on. "
+    ElseIf kind == "market" && place != ""
+        where = " are out in " + place + " now, for the round of the market they agreed on. "
+    ElseIf (kind == "drink" || kind == "meal") && place != ""
+        where = " are at " + place + " now, " + shared
+    ElseIf kind == "drink" || kind == "meal"
+        where = " have set out " + shared
+    EndIf
+    Return name + " and " + playerName + where + "This time is their own: no errand, no request. " + name + " speaks first, about one particular thing: something " + name + " has wanted to tell or ask " + playerName + ", or what the two have in front of them. Then it is " + playerName + "'s turn."
 EndFunction
 
 Function EndOuting(Actor npc, Int i, Bool done)
@@ -1938,7 +2456,7 @@ Function EndOuting(Actor npc, Int i, Bool done)
     If done
         IntelEngine_Speech.RememberOuting(npc, OutingMemory(kind, place, player.GetDisplayName()), place)
         If c != None && npc.Is3DLoaded() && npc.GetDistance(player) < 1500.0
-            c.SendTaskNarration(npc, "takes their leave of " + player.GetDisplayName() + " warmly now that their time together is over, and heads home.", player)
+            c.SendTaskNarration(npc, "takes their leave of " + player.GetDisplayName() + " now that their time together is over, and heads home.", player)
         EndIf
     EndIf
     If c != None
@@ -1953,6 +2471,7 @@ Function EndOuting(Actor npc, Int i, Bool done)
 EndFunction
 
 Function ForgetOuting(Actor npc, Int i)
+    StorageUtil.UnsetIntValue(npc, "Intel_OutingGuide")
     StorageUtil.UnsetIntValue(npc, "Intel_Outing")
     StorageUtil.UnsetStringValue(npc, "Intel_OutingKind")
     StorageUtil.UnsetStringValue(npc, "Intel_OutingPlaceName")
@@ -1960,6 +2479,7 @@ Function ForgetOuting(Actor npc, Int i)
     StorageUtil.UnsetFloatValue(npc, "Intel_OutingSince")
     StorageUtil.UnsetFloatValue(npc, "Intel_OutingThere")
     StorageUtil.UnsetIntValue(npc, "Intel_OutingLost")
+    StorageUtil.UnsetIntValue(npc, "Intel_OutingSaid")
     StorageUtil.UnsetIntValue(npc, "Intel_OutingOut")
     StorageUtil.UnsetFormValue(npc, "Intel_OutingFromCell")
     StorageUtil.UnsetFloatValue(npc, "Intel_OutingFromX")

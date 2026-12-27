@@ -1,6 +1,7 @@
 customCategory: intel_travel
 name: LeadTheWay
 description: >
+  Include asked: 1 only for {{ player.name }}'s request or assent, never another speaker's. Otherwise 0.
   Lead {{ player.name }} to a PLACE now, the two of you together: you guide, they follow, and you wait for them
   when they fall behind.
 
@@ -9,9 +10,10 @@ description: >
     "can you show me where the College is?"
 
   DECISION RULES:
+  - It is only your own suggestion ("let's go and clear that barrow") and {{ player.name }} has not agreed to it yet = talk, no action; they answer it
   - The goal is a PERSON = SearchForActor
   - {{ player.name }} stays behind and you go alone = GoToLocation
-  - You are to go LATER = ScheduleMeeting
+  - A later appointment with the player = ScheduleMeeting
 
   PLACE: a real place of Skyrim, copied exactly as it stands in the game and the context, in the game's language,
   never translated; or "<Name>'s house" for someone's home, or "home" for your own (these two in English).
@@ -21,7 +23,7 @@ description: >
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_NPCTasks
-executionFunctionName: LeadTheWay
+executionFunctionName: LeadWhereAsked
 
 parameterMapping:
   - type: speaker
@@ -30,14 +32,24 @@ parameterMapping:
   - type: dynamic
     name: place
     description: >
-      The place you lead {{ player.name }} to (see PLACE above).
+      The place you lead the player to (see PLACE above).
   - type: dynamic
     name: speed
+    optional: true
+    default: 0
     description: >
       Travel speed: 0=walk (default), 1=jog, 2=run (urgent).
   - type: static
     value: "SkyrimNet dialogue action"
     name: taskOrigin
+  - type: dynamic
+    name: asked
+    optional: true
+    default: 1
+    description: >
+      A number, 1 or 0. 1 if the player asked you to take them there or show them the way, or if you suggested it
+      and their answer took it for settled that you both go. 0 if their answer left it open or spoke against it, or if it
+      is your own idea and you speak of it for the first time now.
 
 eligibilityRules:
   - conditions:
@@ -48,6 +60,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

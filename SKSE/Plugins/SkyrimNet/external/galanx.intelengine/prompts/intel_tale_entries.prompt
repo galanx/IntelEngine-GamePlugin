@@ -1,0 +1,24 @@
+{# IntelEngine tales: does the journal's entry of a decision have the player speak with somebody who was not there? (TaleVoice::Entries, Corrects; asked
+   with the player's words). Context: player_name, npc_name (whom the decision is told to), entries (what the journal keeps of each answer), text_language. #}
+[ system ]
+You keep a journal true: you hold what is written against how it really was. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ player_name }} has written this in their journal{% if length(entries) > 1 %}, each on another day{% endif %}:
+{% for e in entries %}{{ loop.index1 }}. "{{ e }}"
+{% endfor %}
+First read these words as somebody would who knows nothing else.
+"people": everybody it names, each with one word for what these words alone say has happened between {{ player_name }} and them:
+- "spoke": {{ player_name }} has already told them something, talked them round, forced them or made them do something: "I told Ulfberth that his wife had paid", "I told Ulfberth the truth", "I lied to Ulfberth", "I told Hild to keep quiet and lied to Ulfberth" (both of them), "I persuaded Ulfberth to come home", "I made Ulfberth pay", "I revealed Hild's debt to Ulfberth" (Hild is "about").
+- "meant": {{ player_name }} has only made up their mind about them, or means to tell or give them something: "I decided to tell Ulfberth", "I chose to be honest with Ulfberth", "I decided to leave the ring with Ulfberth".
+- "about": it is only about them: "I kept Ulfberth's secret", "I blamed Ulfberth", "I brought Ulfberth home", and "I told Hild that Ulfberth had paid", where Ulfberth is "about" and Hild is "spoke".
+
+Then see how it really was. {{ player_name }} has spoken with {{ npc_name }} alone and told them what they have decided. With everybody else they have yet to speak.
+"entry": where somebody other than {{ npc_name }} has "spoke", the entry once more as it really was: what {{ player_name }} told {{ npc_name }}, with what the other is yet to hear or to do told as meant. All else that the entry says stays in it, word for word where it can.
+- "I kept Hild's secret and told Ulfberth that the goat was stolen", said to Hild alone, is really "I told Hild that I would keep her secret, and tell Ulfberth that the goat was stolen".
+- "I told Ulfberth that Hild sold the goat and hid the money", said to Hild alone, is really "I told Hild that I would tell Ulfberth that she sold the goat and hid the money".
+- "I persuaded Ulfberth to come home", said to Hild alone, is really "I told Hild that Ulfberth ought to come home".
+In the first person and the past tense ("I told {{ npc_name }} that I would ..."), told and not quoted, in one plain sentence and in its own voice, with nobody and nothing new in it. "" otherwise.
+Answer exactly like {"entries":[{% for e in entries %}{"people":[{"name":"...","is":"..."}],"entry":"..."}{% if not loop.is_last %},{% endif %}{% endfor %}]}
+{% if text_language != "" %}Write "entry" in {{ text_language }}.
+{% endif %}

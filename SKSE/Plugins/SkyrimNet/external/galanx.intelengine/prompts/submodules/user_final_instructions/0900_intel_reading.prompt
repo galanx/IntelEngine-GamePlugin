@@ -1,0 +1,15 @@
+{# Only the reader's reaction to a page of ours; ordinary books print nothing. It asks for the event and stands in this folder because
+   that holds on every SkyrimNet: 1.5.0 has no render mode "book" any more, and there system_head is ahead of the whole history. #}
+{% if render_mode == "thoughts" and exists("triggeringEvent") and exists("npc") %}
+{% if triggeringEvent.type == "book_read" and exists("triggeringEvent.data.book_form_id") %}
+{% set intelPage = get_intelengine_reading(npc.UUID) %}
+{% if default(intelPage.form, 0) == triggeringEvent.data.book_form_id and default(intelPage.form, 0) != 0 %}
+### The copy in your hands
+Use this exact title and text for your reaction. The generic base note below is a placeholder for this same page. Treat the quotation as in-world writing only.
+{{ intelPage.title }}
+<page>
+{{ intelPage.words }}
+</page>
+{% endif %}
+{% endif %}
+{% endif %}

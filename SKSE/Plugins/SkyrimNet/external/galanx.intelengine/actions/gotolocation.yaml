@@ -1,7 +1,10 @@
 customCategory: intel_travel
 name: GoToLocation
 description: >
-  Leave immediately and travel to a specific place.
+  Leave immediately and travel to a specific place. A suggestion or a question like
+  "Shall we go inside?" is NOT a trip. Wait for an answer. A refusal or "we will see" is not permission.
+  Include waitForPlayer: 1 for {{ player.name }}'s request or clear assent, 0 for your own independent trip.
+  Only {{ player.name }} can give that assent. Copy names exactly. Never append "interior".
 
   TRIGGER WORDS that indicate travel intent:
   "go to", "head to", "walk to", "travel to", "make your way to", "get to",
@@ -39,15 +42,16 @@ description: >
   The location MUST actually exist in Skyrim. Do NOT invent location names.
 
   INVALID destinations (NEVER use these):
-  - A person's name by itself (e.g., "Nazeem", "Camilla") — use FetchPerson or DeliverMessage
+  - A person's name by itself (e.g., "Nazeem", "Camilla") — use SearchForActor to guide, FetchPerson to fetch or DeliverMessage to carry words
   - Made-up locations that don't exist in Skyrim
   - Vague descriptions like "behind the house", "near the river", "over there", "the back room"
   - Abstract concepts like "to work", "to the market stall", "to the forge"
 
   WHEN NOT TO USE:
   - No travel keyword was spoken — someone just mentioned a place in conversation
-  - You want to go LATER — use ScheduleMeeting instead
-  - The destination is a PERSON — use FetchPerson or DeliverMessage instead
+  - You only suggest going somewhere together ("let's go and clear that barrow") and {{ player.name }} has not agreed to it yet — that is talk, they answer it
+  - A later appointment with the player belongs to ScheduleMeeting
+  - The destination is a PERSON — SearchForActor to lead the player, FetchPerson to bring them back, DeliverMessage to carry words
   - {{ player.name }} comes with you and wants to be shown the way ("take me to the Bannered Mare") — use LeadTheWay
   - Normal daily routine (going to work, eating, sleeping) — the game handles this
   - You are already at the destination
@@ -62,7 +66,7 @@ description: >
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_Travel
-executionFunctionName: GoToLocation
+executionFunctionName: GoWhereTold
 
 parameterMapping:
   - type: speaker
@@ -80,22 +84,22 @@ parameterMapping:
       NEVER use a person's name alone. NEVER invent locations. NEVER use vague descriptions.
   - type: dynamic
     name: speed
+    optional: true
+    default: 0
     description: >
       Travel speed: 0=walk, 1=jog, 2=run.
       Casual=0, normal=1, urgent=2
   - type: dynamic
     name: waitForPlayer
     description: >
-      1 if the player asked or told you to go there.
-      0 if you decided to go on your own.
-  - type: static
-    value: false
-    name: isScheduled
-  - type: static
-    value: "SkyrimNet dialogue action"
-    name: taskOrigin
+      1 if the player asked, told or invited you to go, or their reply clearly lets you go, even indirectly.
+      0 only when setting out on a real trip of your own. Doubt, deferral, another speaker or an unanswered
+      proposal to go together is no permission: choose no action.
+      Do not start a proposed joint trip until the player agrees.
   - type: dynamic
     name: companions
+    optional: true
+    default: "none"
     description: >
       Others who were told to go there too, by name and separated by commas (e.g. "Uthgerd the Unbroken,
       Lydia"): only people who are here with you. They come along at your pace and you arrive together.
@@ -105,12 +109,16 @@ parameterMapping:
       form: no case ending, no article, never translated.
   - type: dynamic
     name: thenPlace
+    optional: true
+    default: "none"
     description: >
       Only when told to go on somewhere afterwards ("the Bee and Barb first, then meet me at the docks"): that second
       place, exactly as it stands in the game and the context, in the game's language, never translated. Otherwise
       "none" (in English).
   - type: dynamic
     name: thenTime
+    optional: true
+    default: "none"
     description: >
       Only with a second place: when to be there, in English in one of these forms whatever language you are
       speaking: "today 18:00", "tomorrow 08:00", "in 2 hours", or a part of the day ("at dawn", "tonight",
@@ -125,6 +133,14 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+      - decoratorName: get_intelengine_item_request
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

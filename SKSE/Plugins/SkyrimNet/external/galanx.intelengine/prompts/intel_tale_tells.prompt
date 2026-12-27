@@ -1,0 +1,39 @@
+{# IntelEngine tales: the sentence with which somebody tells the player of what they are sent to next, where nobody in the story has
+   spoken of it yet (TaleVoice::Nowhere; TaleAuthor.cpp asks it with the player's words).
+   Context: player_name, asker_name, asked, npc_name (who tells it), truth (what they alone know), fact (what they tell already),
+   of (the thing, the place, who waits there or whom they are to speak with), is (what the game calls the thing: Note), who (of somebody: a woman, keeps the
+   books; quiet), dead (they are found dead further on), errand (what they had gone out for), about (what is known of them), temper (npc_name's own), ties (what lies between them), past (what they
+   have had with the player; empty: no record supplied), heard (what is common knowledge to npc_name: SkyrimNet's knowledge packs), goal (the journal's line for it), after (what the journal says once it is done),
+   found (what is written on it), kept (only where npc_name has the thing themselves: "at their home", "in their pocket"), story (the whole of it, scene by scene), text_language. #}
+[ system ]
+You close one gap in a story: somebody is sent to something nobody has told them of. Answer with ONLY one raw JSON object.
+
+[ user ]
+{% if asked != "" %}{{ asker_name }} asked {{ player_name }} {{ asked }}.
+{% endif %}{% if not exists("kept") %}The story, as {{ player_name }} lives through it:
+{{ story }}
+{% else %}The item is still with {{ npc_name }}. Stay in the present. Only its existence and whereabouts, never its contents or any later discoveries, can be revealed here.
+{% endif %}
+
+In their talk {{ npc_name }} tells {{ player_name }}: {{ fact }}.
+Later the journal says: "{{ goal }}"{% if not exists("kept") and after != "" %}, and once it is done: "{{ after }}"{% endif %}. {% if who != "" %}But nobody has told {{ player_name }} of {{ of }} yet.{% else %}But nobody has told {{ player_name }} of this yet: {{ of }}.{% endif %}{% if not exists("kept") and found != "" %} (On it stands: "{{ found }}")
+{% else %}
+{% endif %}What {{ npc_name }} knows: "{{ truth }}"
+{% if who != "" %}
+{{ of }}: {{ who }}.{% if about != "" %} {{ about }}{% endif %}
+{% for t in ties %}{{ t }}.
+{% endfor %}{% if length(ties) == 0 %}Nothing special is known to lie between {{ of }} and {{ npc_name }}, or {{ asker_name }}.
+{% endif %}{% if length(past) > 0 %}Recorded contact between {{ of }} and {{ player_name }} exists. This is private context for continuity. It gives {{ npc_name }} no knowledge of their history. Leave that history, including how they know each other, out of this line.
+{% else %}Prior contact is unknown. Leave it open.
+{% endif %}{% if length(heard) > 0 %}What {{ npc_name }} has heard, as people there have:
+{% for h in heard %}- {{ h }}
+{% endfor %}{% endif %}{% endif %}
+{% if exists("kept") %}{{ npc_name }} has it themselves, {{ kept }}. Write the one thing more that {{ npc_name }} tells {{ player_name }} in that talk, by which {{ player_name }} comes to know that there is such a thing, and where. It goes with what {{ npc_name }} says there already.
+- Whoever tells what they know freely there, or sends {{ player_name }} to it, says as well what it has to do with the matter.
+- Whoever denies something there, evades it or keeps something back does not give themselves away: they name the thing only in passing, as something harmless out of their own day, and say neither what stands on it nor what it has to do with the matter. "Brenuin says that he knows nothing of any rent, and that he sat at home that night with the purse his uncle left him".
+A whole sentence about {{ npc_name }}, by name, as somebody else would report it (told of, not quoted), with the thing itself{% if exists("is") and is != "" %}, called what it is to the eye ({{ is }}),{% endif %} in it, {{ kept }}, and not a word of {{ player_name }} or of the telling. At most 30 words.
+{% else %}{% if exists("dead") and dead %}Further on {{ player_name }} finds {{ of }} dead out there, and has to know by then who that is. Write the one thing more that {{ npc_name }} tells {{ player_name }} in that talk: that {{ of }}, {{ who }}, went out that way some days ago, {{ errand }}, and that nobody has seen them since. {{ npc_name }} knows no more than that: whether {{ of }} lives, what is out there and who had a hand in it stay untold, and no kinship is made up. It fits{% else if who != "" %}Write the one thing more that {{ npc_name }} tells {{ player_name }} in that talk, so that {{ player_name }} has a reason to go to {{ of }} next: who that is, and why they of all people may know something or have a hand in it. {{ npc_name }}{% if temper != "" %} ({{ temper }}){% endif %} speaks of them as it lies between the two: of kin as of kin, of a rival as of a rival, of anybody else by their trade and by what people see of them. Nothing goes against what stands there about {{ of }}, wherever they come from, and no kinship, friendship or quarrel is made up. Do not invent an introduction, shared past, previous work or personal favour. Anchor the lead in what {{ npc_name }} actually knows. State the link to the task explicitly. It fits{% else %}Write the one thing more that {{ npc_name }} tells {{ player_name }} in that talk, so that {{ player_name }} knows of it and sees why it matters for what was asked: what or who it is, where, and what it has to do with the matter. It fits{% endif %} what {{ npc_name }} can know, and what comes out only later in the story stays untold.
+A whole sentence about {{ npc_name }}, by name, as somebody else would report it (told of, not quoted), with {% if who != "" %}{{ of }}, by name,{% else %}the thing itself{% if exists("is") and is != "" %}, called what it is to the eye ({{ is }}),{% endif %}{% endif %} in it and not a word of {% if who == "" or length(past) == 0 %}{{ player_name }} or of {% endif %}the telling: {% if exists("dead") and dead %}"Hulda remembers that Ragnfast, a hunter, went up there four nights ago to settle a quarrel, and his bed at the inn has been empty since"{% else if who != "" %}"Hulda thinks Carlotta, who sells greens at the market, may have seen who came down the stairs that night"{% else %}"Hulda has seen Brenuin hide a purse under the stairs, and thinks the rent is in it"{% endif %}. At most 30 words.
+{% endif %}Answer exactly like {"tells":"{{ npc_name }} ..."}
+{% if text_language != "" %}Write it in {{ text_language }}.
+{% endif %}

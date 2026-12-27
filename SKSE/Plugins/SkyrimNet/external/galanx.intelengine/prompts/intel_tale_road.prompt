@@ -1,0 +1,31 @@
+{# IntelEngine tales: the words of an ambush: the nameless message that calls the player out to a road on which hired men wait, and
+   what the men's leader says of who sent them (TaleRoad.h; TaleAuthor.cpp asks it with the player's words). Only for a story with an ambush.
+   Context: player_name, asker_name, asked / ask (what they asked for), known (as for the player's words), lure (a message is needed), bait (what it
+   promises: 0 the rest of it, 1 to sell it, 2 whoever sent it is afraid, 3 a dare),
+   place (the road that is meant), payer / payer_sex (who paid the men; empty: nobody says), why (what for), next (what the player is about to do),
+   text_language. #}
+[ system ]
+You write a few words for one scene of a Skyrim story: hired men wait for somebody on a road. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ asker_name }} asked {{ player_name }}{% if asked != "" %} {{ asked }}{% else %} for help: "{{ ask }}"{% endif %}
+# What {{ player_name }} knows by now, in the order it came
+{% for f in known %}{% if f.how == "told" %}- {{ f.who }} told {{ player_name }}: {{ f.text }}
+{% else if f.how == "answered" %}- {{ f.who }} answered: {{ f.text }}
+{% else if f.how == "said" %}- {{ player_name }} decided, and said to {{ f.who }}: "{{ f.text }}"
+{% else if f.how == "has" %}- {{ player_name }} has this now: {{ f.thing }}
+{% else if f.how == "read" %}- {{ player_name }} has read what stands in it ({{ f.thing }}): "{{ f.text }}"
+{% else if f.how == "gave" %}- {{ player_name }} gave this to {{ f.who }}: {{ f.thing }}
+{% else if f.how == "came" %}- {{ f.text }}
+{% else %}- From {{ player_name }}'s journal: {{ f.text }}
+{% endif %}{% endfor %}{% if next != "" %}Next {{ player_name }} means to do this: {{ next }}
+{% endif %}
+# What {{ player_name }} does not know
+Hired men are waiting{% if place != "" %} on the road to {{ place }}{% else %} on the road{% endif %}. {% if payer != "" %}{{ payer }}{% if payer_sex != "" %}, a {{ payer_sex }},{% endif %} has paid them. {% endif %}What for: {{ why }}
+
+{% if lure %}"note": the bait that brings {{ player_name }} out there: a message left for them by somebody who gives no name. It speaks of the one thing from the list above that {{ player_name }} would most like to know more about, by name{% if bait == 1 %}, offers to sell what is still untold of it, and names the road to {{ place }} as the place to trade{% else if bait == 2 %}; whoever left it is afraid to be seen with {{ player_name }} in town, and begs to be heard out on the road to {{ place }}{% else if bait == 3 %}; whoever left it knows that {{ player_name }} has been asking about it, and dares them to come out to the road to {{ place }} and ask there{% else %}, promises to tell the rest of it, and asks them to come alone to the road to {{ place }}{% endif %}. Write the words themselves, as whoever left them put them down for {{ player_name }} ("you"), not what they are about. They name {{ place }} just as it stands here, tell nothing new and give no hint that anybody waits there. One or two short sentences, at most 30 words.
+{% endif %}{% if payer != "" %}"leader": the men's leader tells {{ player_name }} whose coin it is: that {{ payer }}, by name, paid them, and what {{ payer }} wants of {{ player_name }}, just as it stands above{% if lure %}, and that the message was bait{% endif %}. These things and no others, for {{ player_name }} remembers it as the answer to one question: who sent them? It calls {{ player_name }} only "you". Spoken, rough and short, at most 25 words.
+{% endif %}
+Answer exactly like {{ "{" }}{% if lure %}"note":"..."{% if payer != "" %},{% endif %}{% endif %}{% if payer != "" %}"leader":"..."{% endif %}}
+{% if text_language != "" %}Write it in {{ text_language }}.
+{% endif %}

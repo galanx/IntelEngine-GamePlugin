@@ -1,0 +1,49 @@
+{# IntelEngine tales: what the ways through a story leave open of what was asked for, as it ends, and the one sentence that closes it
+   (TaleParts.h, Closes; TaleAuthor.cpp asks it once for a story, with the player's words).
+   Context: player_name, asker_name, asked, asked_why (asked for in talk) or ask (the words of the offer), parts (what was asked
+   for, one thing at a time; empty for a story nobody asked for), endings (way: what the player lived through on the way there, in order:
+   how, who, thing, text, where how "either" is a step that can go in several ways, all of them; ends: the journal's last words;
+   later: what stays open for good; npc_name: the one the way ends with, who can say it, or nobody; freed: whoever was held and is free by then, or nobody), people (name, truth: what they
+   alone know), text_language. #}
+[ system ]
+You read how a story ends, once for each way it can go, and say what became of the thing that was asked for. Answer with ONLY one raw JSON object.
+
+[ user ]
+{% if asked != "" %}{{ asker_name }} asked {{ player_name }} {{ asked }}.{% if asked_why != "" %} The reason they gave: "{{ asked_why }}"{% endif %}{% else %}{{ asker_name }} asked {{ player_name }}: "{{ ask }}"{% endif %}
+
+What each of them knows for themselves:
+{% for p in people %}- {{ p.name }}: "{{ p.truth }}"
+{% endfor %}
+{% for e in endings %}ENDING {{ loop.index1 }}{% if length(endings) > 1 %} (the other never happened){% endif %}. What {{ player_name }} lived through until then, in order:
+{% for f in e.way %}- {% if f.how == "did" %}{{ player_name }} went to do this, and did: {{ f.text }}
+{% else if f.how == "either" %}One of these happened, and with either of them it is done: {{ f.text }}
+{% else if f.how == "perhaps" %}Perhaps this happened as well: {{ f.text }}
+{% else if f.how == "told" %}{{ f.who }} told {{ player_name }}: {{ f.text }}
+{% else if f.how == "answered" %}{{ f.who }} answered: {{ f.text }}
+{% else if f.how == "said" %}{{ player_name }} decided, and said to {{ f.who }}: "{{ f.text }}"
+{% else if f.how == "has" %}{{ player_name }} has this now: {{ f.thing }}
+{% else if f.how == "read" %}{{ player_name }} read in it ({{ f.thing }}): "{{ f.text }}"
+{% else if f.how == "gave" %}{{ player_name }} gave this to {{ f.who }}: {{ f.thing }}
+{% else if f.how == "came" %}{{ f.text }}
+{% else %}From the journal: {{ f.text }}
+{% endif %}{% endfor %}{% if e.freed != "" %}- {{ e.freed }} is free since then, and that is all: free is not yet home.
+{% endif %}- The journal's last words: {{ e.ends }}
+{% if e.later != "" %}What is left for another day there, and stays as open as it is: {{ e.later }}
+{% endif %}{% if e.npc_name != "" %}Whoever says the "closes" of this ending: {{ e.npc_name }}, as it comes to it.
+{% else %}The "closes" of this ending stands in {{ player_name }}'s journal.
+{% endif %}
+{% endfor %}{% if length(parts) > 0 %}What was asked for, one thing at a time:
+{% for p in parts %}{{ loop.index1 }}. {{ p }}
+{% endfor %}
+{% endif %}"endings": one entry for each ending, in this order, each by its own lines alone:
+{% if length(parts) > 0 %}"things": one entry for each thing asked for, in this order. Where one of them names two deeds, each of them has its own entry. Somebody who is to be told, warned or asked is told with that talk, and what they were told it for is a deed of its own with an entry of its own: "tell her that he wants her to stay" has the two entries "she is told" and "she stays".{% else %}"things": what {{ asker_name }} asked for, one entry for each deed and each question in it, at most three.{% endif %}
+"wanted": the thing by name, in at most 10 words: "the mill repaired", "the mill turning again", "who cut the rope", "Hulda talked into staying".
+"kind": "deed" for something that is to be done or to come about, "question" for something that is to be found out.
+"now": what has become of just that in this ending, in at most 12 words, by its lines alone, or "not said".
+"shown": of a deed: "done" where a line shows that very deed itself done, so that nobody has to ask after it any more; "refused" where a line says that it will not come to be; "open" where the lines only decide, allow, promise or arrange it, or bring what it needs ("so that she can stay" does not show that she stays, "the bell was handed over" does not show it hung), and where nothing says what became of it. Of a question: "".
+"closes": where a deed is "open", one sentence more for this ending, else "". It shows that very deed come about after the last words, done by whoever is to do it, as it follows from how this way went. By name, as a plain fact without its reasons, and nothing above speaks against it. {{ player_name }} has done their part and is not in it, and everybody in it is still in the place where they live. Where this way has made the deed impossible, there is no sentence. At most 18 words. Said by somebody, it is what will be, with "will": "Eorlund will hang the blade back on her wall before the week is out." In the journal, it is looked back on: "The old mill turns again, and the first flour went to Hulda's door."
+"done": "yes" where "closes" shows what is "wanted" come true after all, "no" where it says anything else, and "" without a sentence.
+"gone": the name of whoever moves away, dies or is locked up in "closes", else "".
+Answer exactly like {"endings":[{"things":[{"wanted":"...","kind":"question","now":"...","shown":""}],"closes":"","done":"","gone":""},{"things":[{"wanted":"...","kind":"deed","now":"...","shown":"done"},{"wanted":"...","kind":"deed","now":"...","shown":"open"}],"closes":"...","done":"yes","gone":""}]}
+{% if text_language != "" %}Write "closes" in {{ text_language }}.
+{% endif %}

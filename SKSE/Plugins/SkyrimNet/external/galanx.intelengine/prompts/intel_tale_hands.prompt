@@ -1,0 +1,18 @@
+{# IntelEngine tales: does somebody part with a thing as a talk ends (TaleVoice.h, Handed; the last look at a new story in
+   TaleAuthor.cpp)? Asked where the story goes on with getting the very thing that the one spoken to has.
+   Context: player_name, npc_name, thing, at_home, goal, ways (what may come of the talk), comes (what is out after it), next, after. #}
+[ system ]
+You go over one scene of a Skyrim story before it is played. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ player_name }} speaks with {{ npc_name }}, who has {{ thing }}{% if at_home %} at home{% else %} on them{% endif %}. The journal says: "{{ goal }}"
+How the talk may end:
+{% for w in ways %}- {{ w }}
+{% endfor %}{% if comes != "" %}What is out after it: {{ comes }}
+{% endif %}Next the journal says: "{{ next }}"{% if after != "" %} And then: "{{ after }}"{% endif %}
+
+
+As the talk ends, does {{ npc_name }} hand {{ thing }} to {{ player_name }} of their own will?
+- true: they agree to give it up, offer it, hand it over, or have owned up to all that it shows and have no more reason to keep it from {{ player_name }}.
+- false: they refuse, deny having it, hide it, lie about it, guard it, want something first that has not been done yet, or say nothing that would lead to it. Also false where the journal has {{ player_name }} find it, search for it, steal it or take it out of a pocket afterwards. In doubt: false.
+Answer exactly like {"why":"at most 12 words","hands_over":false}

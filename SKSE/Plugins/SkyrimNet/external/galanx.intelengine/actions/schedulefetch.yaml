@@ -46,6 +46,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

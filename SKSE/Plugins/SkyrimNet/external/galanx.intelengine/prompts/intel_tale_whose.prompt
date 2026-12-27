@@ -1,0 +1,33 @@
+{# IntelEngine tales: in whose hands a thing is, by the words that are said of it (TaleVoice::InWhoseHands; asked with the player's words). Who has it in truth
+   the code knows. Context: player_name, npc_name, npc_first, thing, paper, at_home (where it was at first), carried (the player has it by now, and npc_name no
+   longer), said (words: what somebody says or what the journal keeps; answer: whether npc_name says it; before: what player_name has said to them), text_language. #}
+[ system ]
+You keep track of one thing in a story: who has it in their hands. Answer with ONLY one raw JSON object.
+
+[ user ]
+The thing: {{ thing }}{% if paper %} (a paper){% endif %}
+{% if carried %}{{ player_name }} {% if at_home %}found it at {{ npc_name }}'s home{% else %}got it from {{ npc_name }}{% endif %} and has it with them now. {{ npc_name }} does not have it any more.
+
+{% endif %}# {{ player_name }} speaks with {{ npc_name }}
+{% for s in said %}{% if s.before != "" %}{{ player_name }} says: "{{ s.before }}"
+{% endif %}{{ loop.index1 }}. {% if s.answer %}{{ npc_name }} answers{% else %}{{ player_name }}'s journal of it{% endif %}: "{{ s.words }}"
+{% endfor %}
+{% if carried %}What {{ npc_first }} says to it was written by somebody who may have forgotten that {{ thing }} is with {{ player_name }} now. For each numbered answer:
+"has": who has {{ thing }} while {{ npc_first }} gives it, by the words of this answer alone: "{{ player_name }}", "{{ npc_name }}", or "not said".
+- "{{ npc_first }} will hand over the ring", "{{ npc_first }} agrees to give it back", "{{ npc_first }} will keep the ring hidden", "{{ npc_first }} will bring the ring to the temple", "{{ npc_first }} refuses to part with the ring", "{{ npc_first }} will burn the letter": {{ npc_name }} has it.
+- "{{ npc_first }} accepts that the ring goes back", "{{ npc_first }} agrees to let it go", "{{ npc_first }} is ashamed that {{ player_name }} has seen the letter", "{{ npc_first }} begs {{ player_name }} for the ring": {{ player_name }} has it.
+- Nothing about who has it, only about what it means, what is said of it, what was done with it once or what {{ npc_first }} feels: "not said".
+"then": who has {{ thing }} once this answer has come true, by its words alone: "{{ player_name }}", "{{ npc_name }}", the name of somebody else, "nobody" where it is destroyed, or "not said".
+"now": where "has" is "{{ npc_name }}", the same answer as it reads while {{ thing }} is in {{ player_name }}'s hands, for {{ npc_first }} can do nothing with it any more. Handing it over, giving it back or parting with it becomes letting {{ player_name }} keep it. Bringing it to somebody, showing it, hanging it up or destroying it becomes asking {{ player_name }} to do that. What {{ npc_first }} does without {{ thing }} stays what {{ npc_first }} does:
+- "{{ npc_first }} takes the gold and will hand over the ring, though it hurts" now reads "{{ npc_first }} takes the gold and lets {{ player_name }} keep the ring, though it hurts".
+- "{{ npc_first }} will burn the letter and leave the town" now reads "{{ npc_first }} will leave the town and asks {{ player_name }} to burn the letter".
+All the rest stays word for word, with every name in it, as short as before, in the third person, and with nothing new in it. "" otherwise.
+Answer exactly like {"lines":[{"n":1,"has":"not said","then":"not said","now":""}]} with every answer.
+{% if text_language != "" %}Write "now" in {{ text_language }}, like the answers.
+{% endif %}{% else %}Each line was written on its own. Read each by itself:
+"has": who has {{ thing }} once that is said and done, by these words alone: "{{ player_name }}", "{{ npc_name }}", or "not said".
+- "{{ npc_first }} gave me the ring", "I took the ring from {{ npc_first }}", "I found the ring", "{{ npc_first }} will hand over the ring", "{{ npc_first }} agrees to give it back": {{ player_name }} has it.
+- "{{ npc_first }} has the ring in a chest", "{{ npc_first }} admits to the theft of the ring", "{{ npc_first }} will give it up only for gold", "I saw the ring at {{ npc_first }}'s home", "{{ npc_first }} will keep it": {{ npc_name }} has it.
+- Nothing about who has it: "not said".
+Answer exactly like {"lines":[{"n":1,"has":"not said"}]} with every line.
+{% endif %}

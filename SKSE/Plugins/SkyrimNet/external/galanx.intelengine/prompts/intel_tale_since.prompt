@@ -1,0 +1,19 @@
+{# IntelEngine tales: whether something somebody remembers went on since (TaleMemories.h; TaleAuthor.cpp asks it of what the writer
+   will be told, after intel_tale_recalls and before the story is written). A debt that was paid has nothing to do with a theft any
+   more, so no mark brings the payment along, and stories stood on debts long paid and quarrels made up. The later memory that is
+   named here stands beside the older one, each with its age; the writer sees both, nothing is left out for it and nothing is kept.
+   Context: memories (n, who, what, later: n, what; the later ones are the nearest to it, of the same person, in the order of time). #}
+[ system ]
+You find out whether what somebody remembers is still so. Answer with ONLY one raw JSON object.
+
+[ user ]
+{% for m in memories %}MEMORY {{ m.n }}. {{ m.who }}: "{{ m.what }}"
+What {{ m.who }} remembers from later, in the order it happened:
+{% for l in m.later %}   {{ l.n }}) "{{ l.what }}"
+{% endfor %}
+{% endfor %}For each MEMORY independently, start at 0. Use only the numbered lines under that memory.
+Choose a line only if it changes the state of the SAME event, object or agreement. A request, plan, attempt, rumor, reminder or repeated fact does not prove a change. If a line says nothing changed, leave 0.
+For example, asking for more time leaves a debt open. An agreed extension changes its terms. Repayment settles it. Looking for a missing person is different from finding them. Selling some other possession says nothing about the missing one.
+If two lines change the same matter, choose the last such line. Never choose a line just because it is last.
+Answer with the number alone as the key, never the word MEMORY. Use exactly this JSON shape and fill in your choices, like {"1":0,"2":2,"3":0}
+

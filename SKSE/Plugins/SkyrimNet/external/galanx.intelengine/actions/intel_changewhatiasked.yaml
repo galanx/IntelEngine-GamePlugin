@@ -4,7 +4,8 @@ label: change my request
 summary: "Change what you asked of {{ player.name }}: call it off, give more time, hurry it, raise the reward, or ask something else."
 description: >
   You change what you asked of {{ player.name }} earlier (you remember it under "What I asked of
-  {{ player.name }}"), because of what was just said, and you state the change in your own words in this line.
+  {{ player.name }}"), because of what was just said, and you state the change in your own words in this line. Saying
+  that it can wait, when they ask for time, gives them more time.
   {{ player.name }}'s journal and your reward follow the change.
 
   Do NOT use this for small talk, when {{ player.name }} refuses (turning down a request is for that), or to
@@ -32,7 +33,7 @@ parameterMapping:
     kind: choice
     choices:
       call_off: "You no longer need it (it was settled another way, or you changed your mind)."
-      more_time: "You give {{ player.name }} two more days."
+      more_time: "You allow two more days for it."
       hurry: "It has become urgent; you need it within half a day."
       raise_reward: "You promise more gold for it than you offered."
       new_subject: "You now need another person found or spoken with, another item, or another place to be taken to."

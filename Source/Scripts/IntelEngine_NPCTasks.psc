@@ -162,7 +162,7 @@ Function RelinkLingeringTargets()
                 EndIf
             EndIf
             PO3_SKSEFunctions.SetLinkedRef(target, anchor, Core.IntelEngine_TravelTarget)
-            If target.Is3DLoaded() || StorageUtil.GetIntValue(target, "Intel_LingerGuide") != 1
+            If target.Is3DLoaded() || StorageUtil.GetIntValue(target, "Intel_LingerGuide") <= 0
                 target.EvaluatePackage()   ; (a guide who waits inside is out of sight: see GuideGoesIn)
             EndIf
         EndIf
@@ -250,6 +250,26 @@ EndFunction
 ; each target actor; list of lingering targets stored on the quest form.
 ; =============================================================================
 
+Bool Function OnAnErrand(Actor who)
+    {4.3. Has an errand got them on their way: their own, or one that takes them along? Whoever is only to be given a message or is
+    looked for is left to what they do.}
+    Int i = 0
+    While i < Core.MAX_SLOTS
+        If Core.SlotStates[i] != 0
+            If Core.SlotHolds(i, who)
+                Return true
+            ElseIf Core.SlotStates[i] == 3 && (Core.SlotTaskTypes[i] == "escort_target" || Core.SlotTaskTypes[i] == "fetch_npc")
+                ReferenceAlias led = Core.GetTargetAlias(i)
+                If led != None && led.GetActorReference() == who
+                    Return true
+                EndIf
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    Return false
+EndFunction
+
 Function StartTargetLinger(Actor target, Actor agent)
     {Start lingering near the player. Phase 1: walk toward player using
     TravelPackage_Walk. Phase 2: sandbox within 200 units once close (100 units).
@@ -266,13 +286,36 @@ Function StartTargetLinger(Actor target, Actor agent)
     Actor player = Game.GetPlayer()
 
     ; Remove IntelEngine packages only — preserve SkyrimNet/other packages
-    Core.RemoveIntelPackages(target, false)
+    Bool wasFree = !OnAnErrand(target)
+    If target.Is3DLoaded() && target.GetCurrentPackage() == Core.TravelPackage_Walk
+        ; 4.3: they walked here by the very package that is to take them to the player: another one first (Core.StayWhereTheyAre).
+        Core.StayWhereTheyAre(target)
+    EndIf
 
     ; Phase 1: Walk toward the player
     Core.ReleaseFromBardHold(target, true)
+    If wasFree && OnAnErrand(target)
+        Return      ; (4.3: sent off or taken along meanwhile: what is on them now belongs to that)
+    EndIf
     PO3_SKSEFunctions.SetLinkedRef(target, player as ObjectReference, Core.IntelEngine_TravelTarget)
     ActorUtil.AddPackageOverride(target, Core.TravelPackage_Walk, Core.PRIORITY_TRAVEL, 1)
+    ; (4.3: the others only now. With none of ours on them their own day has them, be it for a tenth of a second.)
+    ActorUtil.RemovePackageOverride(target, Core.TravelPackage_Jog)
+    ActorUtil.RemovePackageOverride(target, Core.TravelPackage_Run)
+    If Core.TravelPackage_Stalk
+        ActorUtil.RemovePackageOverride(target, Core.TravelPackage_Stalk)
+    EndIf
+    If Core.SandboxPackage
+        ActorUtil.RemovePackageOverride(target, Core.SandboxPackage)
+    EndIf
+    ActorUtil.RemovePackageOverride(target, Core.SandboxNearPlayerPackage)
     Utility.Wait(0.1)
+    If (wasFree && OnAnErrand(target)) || target.GetLinkedRef(Core.IntelEngine_TravelTarget) != player as ObjectReference
+        ; 4.3: an errand has taken them in that moment. The stay went on over it: at the next look it took the errand's walk off
+        ; and kept somebody by the player who was being brought to another door.
+        Core.DebugMsg(target.GetDisplayName() + " is on another errand, no stay")
+        Return
+    EndIf
     target.EvaluatePackage()
 
     ; Store linger state — phase 1 = approaching player
@@ -301,7 +344,16 @@ Function ClearLingerSlot(Actor target)
     StorageUtil.UnsetIntValue(target, "Intel_LingerNoGreet")
     StorageUtil.UnsetIntValue(target, "Intel_LingerGuide")
     StorageUtil.UnsetIntValue(target, "Intel_LingerFollowSeen")   ; Core.FollowOrderedWhileLingering
+    StorageUtil.UnsetFloatValue(target, "Intel_HeldUntil")   ; IntelEngine_Lives.HoldWaiting
     StorageUtil.FormListRemove(self, "Intel_LingeringTargets", target, true)
+EndFunction
+
+Function HoldForTheWait(Actor npc)
+    {Before they are out of sight: the game lets go of whoever it does not have to keep (IntelEngine_Lives.HoldWaiting).}
+    IntelEngine_Lives lives = Quest.GetQuest("IntelEngine_Lives") as IntelEngine_Lives
+    If lives != None
+        lives.HoldWaiting(npc)
+    EndIf
 EndFunction
 
 Function ForgetLinger(Actor npc, Bool removePackages = true)
@@ -370,8 +422,8 @@ Function CheckLingeringTargets()
             Else
                 StorageUtil.FormListRemoveAt(self, "Intel_LingeringTargets", i)
             EndIf
-        ElseIf Core.FindSlotByAgent(target) >= 0
-            ; They run a task of their own now, started by something that did not come through ForgetLinger.
+        ElseIf OnAnErrand(target)
+            ; They run a task of their own now, or are taken along on one, started by something that did not come through ForgetLinger.
             ; Its packages are theirs: only the linger is dropped.
             Core.DebugMsg(target.GetDisplayName() + " has a task of their own, linger dropped")
             ClearLingerSlot(target)
@@ -475,14 +527,20 @@ Function CheckLingeringTargets()
                 Bool waitsForPlayer = StorageUtil.GetIntValue(target, "Intel_LingerNoGreet") != 1
                 ; One who led the player here and has gone in ahead (GuideGoesIn): waits as long as for a player who
                 ; falls behind on the way, and is kept inside meanwhile.
-                Bool isGuide = StorageUtil.GetIntValue(target, "Intel_LingerGuide") == 1
-                ObjectReference waitsAt = None
+                Bool isGuide = StorageUtil.GetIntValue(target, "Intel_LingerGuide") > 0
+                ObjectReference waitsAt = StorageUtil.GetFormValue(target, "Intel_LingerDestRef") as ObjectReference
+                Cell waitsIn = None
+                If waitsAt != None
+                    waitsIn = waitsAt.GetParentCell()
+                EndIf
+                If waitsIn == None || !waitsIn.IsInterior()
+                    waitsAt = None      ; (kept in a room, not at a spot under the open sky)
+                EndIf
                 Float holdHours = 6.0
                 If !waitsForPlayer
                     holdHours = ESCORT_HOLD_HOURS
                 ElseIf isGuide
                     holdHours = SEARCH_WAIT_MAX_HOURS
-                    waitsAt = StorageUtil.GetFormValue(target, "Intel_LingerDestRef") as ObjectReference
                 EndIf
                 Float lingerStart = StorageUtil.GetFloatValue(target, "Intel_LingerStart")
                 If isGuide && lingerStart > 0.0 && (Utility.GetCurrentGameTime() - lingerStart) * 24.0 > holdHours
@@ -496,16 +554,28 @@ Function CheckLingeringTargets()
                     PO3_SKSEFunctions.SetLinkedRef(target, None, Core.IntelEngine_TravelTarget)
                     target.EvaluatePackage()
                     ClearLingerSlot(target)
-                ElseIf waitsForPlayer
+                Else
                     ; Out of sight the game can send them off to their own day whatever package they carry: a guide
-                    ; who is no longer in the room they went into is put back at its door.
-                    If isGuide && waitsAt != None && !target.Is3DLoaded() && !IntelEngine_Speech.InRoomOf(target, waitsAt)
-                        Core.DebugMsg(target.GetDisplayName() + " had left the place they led to: back at its door")
-                        Core.SetAtDoor(target, waitsAt)
+                    ; who is no longer in the room they went into is put back at its door. (4.3: and so is whoever was brought
+                    ; there: told as arrived, they were outside before the player came, Mikael, test game, 2026-12-23.)
+                    If waitsAt != None && !target.Is3DLoaded() && !IntelEngine_Speech.InRoomOf(target, waitsAt)
+                        If Core.BackInTheRoom(target, waitsAt)
+                            Core.DebugMsg(target.GetDisplayName() + " had left the place they wait in: back at its door")
+                        EndIf
+                        ; (Who was in there first is only known when the player is still outside as they get in.)
+                        If !isGuide
+                            ; (nobody they went in ahead of)
+                        ElseIf IntelEngine_Speech.InRoomOf(target, waitsAt) && !IntelEngine_Speech.InRoomOf(player, waitsAt)
+                            StorageUtil.SetIntValue(target, "Intel_LingerGuide", 1)
+                        Else
+                            StorageUtil.SetIntValue(target, "Intel_LingerGuide", 2)
+                        EndIf
                     EndIf
                     ; Check if player arrived at the destination
                     Bool playerArrived = false
-                    If isGuide && waitsAt != None
+                    If !waitsForPlayer
+                        ; (a short hold only, and no greeting)
+                    ElseIf isGuide && waitsAt != None
                         ; (Anywhere in that room: a hall is wide.)
                         playerArrived = IntelEngine_Speech.InRoomOf(player, waitsAt) && IntelEngine_Speech.InRoomOf(target, waitsAt)
                     ElseIf target.Is3DLoaded() && player.Is3DLoaded()
@@ -573,7 +643,7 @@ Bool Function FetchNPC(Actor akAgent, String targetName, String failReason = "no
     ; MCM task confirmation prompt
     Int confirmResult = Core.ShowTaskConfirmationForAction(akAgent, akAgent.GetDisplayName() + " wants to go fetch " + targetName + ".", "FetchPerson", taskOrigin)
     If confirmResult == 1
-        Core.SendTaskNarration(akAgent, Game.GetPlayer().GetDisplayName() + " told " + akAgent.GetDisplayName() + " not to go fetch " + targetName + ".")
+        Core.ToldNotNow(akAgent, "fetch " + targetName)
         Return false
     ElseIf confirmResult == 2
         Return false
@@ -693,7 +763,7 @@ Bool Function FetchNPC(Actor akAgent, String targetName, String failReason = "no
     EndIf
 
     ; Allocate slot (defaults to state 1)
-    Core.AllocateSlot(slot, akAgent, "fetch_npc", targetNPC.GetDisplayName(), speed, taskOrigin)
+    OpenTaskSlot(slot, akAgent, "fetch_npc", targetNPC.GetDisplayName(), speed, taskOrigin)
 
     ; Store fetch-specific data
     StorageUtil.SetFormValue(akAgent, "Intel_TargetNPC", targetNPC)
@@ -773,6 +843,19 @@ Bool Function DeliverMessage(Actor akAgent, String targetName, String msgContent
         true if delivery task started
     }
 
+    ; 4.3: asked for in conversation, so it is from whoever spoke to them just now. The model may start an errand after
+    ; somebody else's line all the same: then no sender is on record, and none is named to the one it is for.
+    Actor sender = None
+    If Core.PlayerJustSpokeNear(akAgent)
+        sender = Game.GetPlayer()
+    EndIf
+    Return DeliverMessageFrom(akAgent, targetName, msgContent, meetLocation, meetTime, taskOrigin, question, sender, "", None)
+EndFunction
+
+Bool Function DeliverMessageFrom(Actor akAgent, String targetName, String msgContent, String meetLocation, String meetTime, String taskOrigin, String question, Actor akSender, String senderName, Actor akRecipient)
+    {DeliverMessage for a message somebody sent (akSender, or only their name, or neither: nobody on record), and for
+    somebody who was settled on before (akRecipient; None: whoever targetName means here and now).}
+
     ; Carriage drivers are never sent on errands, nor anyone a quest of the game holds right now (told why: see
     ; Core.RefusesTask).
     If Core.RefusesTask(akAgent, "DeliverMessage")
@@ -789,22 +872,8 @@ Bool Function DeliverMessage(Actor akAgent, String targetName, String msgContent
     If asks && (msgContent == "" || IntelEngine.IsNoneWord(msgContent))
         msgContent = question
     EndIf
-    If msgContent == ""
+    If msgContent == "" || IntelEngine.IsNoneWord(msgContent)
         Core.SendTaskNarration(akAgent, akAgent.GetDisplayName() + " was asked to deliver a message but no message was provided.")
-        Return false
-    EndIf
-
-    ; Duplicate action guard
-    If Core.IsDuplicateTask(akAgent, "deliver_message", targetName)
-        Return false
-    EndIf
-
-    ; MCM task confirmation prompt
-    Int confirmResult = Core.ShowTaskConfirmationForAction(akAgent, akAgent.GetDisplayName() + " wants to deliver a message to " + targetName + ".", "DeliverMessage", taskOrigin)
-    If confirmResult == 1
-        Core.SendTaskNarration(akAgent, Game.GetPlayer().GetDisplayName() + " told " + akAgent.GetDisplayName() + " not to deliver the message.")
-        Return false
-    ElseIf confirmResult == 2
         Return false
     EndIf
 
@@ -815,19 +884,14 @@ Bool Function DeliverMessage(Actor akAgent, String targetName, String msgContent
         Return false
     EndIf
 
-    ; Find target
-    Actor targetNPC = IntelEngine.FindNPCByNameNear(targetName, akAgent)
+    ; Whom it is for, before anybody is asked anything: "the jarl" is a person from here on, in the prompt, in what is
+    ; told of the errand and for the guard against the same errand twice (which went by the words said, and never knew
+    ; "the jarl" again).
+    Actor targetNPC = MessageFor(akAgent, targetName, akSender, akRecipient)
     If targetNPC == None
-        ; NPC not found - provide "did you mean?" suggestion if available
-        String suggestion = GetNPCSuggestion(targetName)
-        Core.DebugMsg("DeliverMessage: recipient '" + targetName + "' was not found")
-        If suggestion != ""
-            Core.NotifyPlayer(targetName + " could not be found. The closest known name is " + suggestion + ".")
-        Else
-            Core.NotifyPlayer(targetName + " could not be found.")
-        EndIf
         Return false
     EndIf
+    targetName = targetNPC.GetDisplayName()
 
     If targetNPC.IsDead()
         Core.NotifyPlayer(akAgent.GetDisplayName() + " cannot deliver a message to " + targetNPC.GetDisplayName() + ", who is dead.")
@@ -846,6 +910,20 @@ Bool Function DeliverMessage(Actor akAgent, String targetName, String msgContent
 
     If targetNPC == Game.GetPlayer()
         Core.NotifyPlayer(Game.GetPlayer().GetDisplayName() + " is already right here; no delivery task started.")
+        Return false
+    EndIf
+
+    ; Duplicate action guard
+    If Core.IsDuplicateTask(akAgent, "deliver_message", targetName)
+        Return false
+    EndIf
+
+    ; MCM task confirmation prompt
+    Int confirmResult = Core.ShowTaskConfirmationForAction(akAgent, akAgent.GetDisplayName() + " wants to deliver a message to " + targetName + ".", "DeliverMessage", taskOrigin)
+    If confirmResult == 1
+        Core.ToldNotNow(akAgent, "take a message to " + targetName)
+        Return false
+    ElseIf confirmResult == 2
         Return false
     EndIf
 
@@ -881,13 +959,34 @@ Bool Function DeliverMessage(Actor akAgent, String targetName, String msgContent
     EndIf
 
     ; Allocate
-    Core.AllocateSlot(slot, akAgent, "deliver_message", targetNPC.GetDisplayName(), speed, taskOrigin)
+    OpenTaskSlot(slot, akAgent, "deliver_message", targetNPC.GetDisplayName(), speed, taskOrigin)
     SkyrimNetApi.RegisterEvent("intel_task_event", akAgent.GetDisplayName() + " is setting off to deliver a message to " + targetName + " and has not reached " + targetName + " yet (task in progress)", akAgent, None)
 
     ; Store message data
     StorageUtil.SetFormValue(akAgent, "Intel_TargetNPC", targetNPC)
     StorageUtil.SetFormValue(akAgent, "Intel_DestMarker", destMarker)
     StorageUtil.SetStringValue(akAgent, "Intel_Message", msgContent)
+    ; 4.3: the errand's number (its message is handed over once, OnArrivedToDeliver) and who sent it. A question is
+    ; always the player's: they are who it is answered to.
+    ; (One arranged for later got its number then: that is the day its words are from.)
+    Int errand = 0
+    If StorageUtil.GetIntValue(akAgent, "Intel_ScheduledExecution") == 1
+        errand = StorageUtil.GetIntValue(akAgent, "Intel_ScheduledTicket")
+    EndIf
+    If errand == 0
+        errand = IntelEngine_Speech.NewMessageErrand()
+    EndIf
+    StorageUtil.SetIntValue(akAgent, "Intel_MessageTicket", errand)
+    If asks
+        akSender = Game.GetPlayer()
+    EndIf
+    If akSender != None
+        StorageUtil.SetFormValue(akAgent, "Intel_MessageFrom", akSender)
+        senderName = akSender.GetDisplayName()
+    Else
+        StorageUtil.UnsetFormValue(akAgent, "Intel_MessageFrom")
+    EndIf
+    StorageUtil.SetStringValue(akAgent, "Intel_MessageFromName", senderName)
     ; A4: the question and its answer of an earlier errand never carry over.
     StorageUtil.UnsetStringValue(akAgent, "Intel_MessageAnswer")
     StorageUtil.UnsetIntValue(akAgent, "Intel_AnswerStamp")
@@ -945,11 +1044,28 @@ EndFunction
 ; SEARCH FOR ACTOR API
 ; =============================================================================
 
+String Function GuideOrigin(String origin)
+    If origin == "SkyrimNet dialogue action"
+        Return "Guide request"
+    EndIf
+    Return origin
+EndFunction
+
 Bool Function LeadTheWay(Actor akAgent, String place, Int speed = 0, String taskOrigin = "SkyrimNet dialogue action")
+    {With four values, as ever: SkyrimNet does not run a call whose number of values is not the function's, and somebody who
+    once edited this action on its page has a file of their own that calls this one.}
+    Return LeadWhereAsked(akAgent, place, speed, taskOrigin, 1)
+EndFunction
+
+Bool Function LeadWhereAsked(Actor akAgent, String place, Int speed = 0, String taskOrigin = "SkyrimNet dialogue action", Int asked = 1)
     {A3 (GitHub #73): lead the player to a place, the two of them together ("take me to the Bannered Mare"). The walk
     of SearchForActor with the place's marker for its goal (Intel_LeadPlace): it waits when the player falls behind
     and gives up after the same hours. The setting "Search for someone" governs it too (asking, followers).}
     If akAgent == None || place == "" || IntelEngine.IsNoneWord(place)
+        Return false
+    EndIf
+    ; C23: nobody asked them to lead (asked = 0): their own idea stays talk while they are with the player, as in GoToLocation.
+    If asked == 0 && taskOrigin == "SkyrimNet dialogue action" && Travel.StaysTalk(akAgent, place)
         Return false
     EndIf
     If Core.RefusesTask(akAgent, "SearchForActor")
@@ -974,9 +1090,9 @@ Bool Function LeadTheWay(Actor akAgent, String place, Int speed = 0, String task
         Return false
     EndIf
 
-    Int confirmResult = Core.ShowTaskConfirmationForAction(akAgent, akAgent.GetDisplayName() + " wants to lead you to " + place + ".", "SearchForActor", taskOrigin)
+    Int confirmResult = Core.ShowTaskConfirmationForAction(akAgent, akAgent.GetDisplayName() + " wants to lead you to " + place + ".", "SearchForActor", GuideOrigin(taskOrigin))
     If confirmResult == 1
-        Core.SendTaskNarration(akAgent, Game.GetPlayer().GetDisplayName() + " told " + akAgent.GetDisplayName() + " not to lead the way to " + place + ".")
+        Core.ToldNotNow(akAgent, "lead the way to " + place)
         Return false
     ElseIf confirmResult == 2
         Return false
@@ -990,17 +1106,35 @@ Bool Function LeadTheWay(Actor akAgent, String place, Int speed = 0, String task
         Return false
     EndIf
 
-    Core.AllocateSlot(slot, akAgent, "search_for_actor", place, speed, taskOrigin)
+    Return BeginPlaceLead(slot, akAgent, place, speed, taskOrigin, destMarker, homeCellId, confirmResult)
+EndFunction
+
+; Player AI pathing has a lower top speed than a running travel package.
+; Start an opted-in trip at a shared walking pace. The player's path can
+; accelerate to close a gap. Later explicit pace requests still take priority.
+Int Function PairedPace(Int requested, Int confirmation)
+    If confirmation == 3
+        Return 0
+    EndIf
+    Return requested
+EndFunction
+
+; Both entry points have already obtained consent and reserved a slot.
+Bool Function BeginPlaceLead(Int slot, Actor akAgent, String place, Int speed, String taskOrigin, ObjectReference destMarker, Int homeCellId, Int confirmResult)
+    speed = PairedPace(speed, confirmResult)
+    OpenTaskSlot(slot, akAgent, "search_for_actor", place, speed, taskOrigin)
     Core.SetSlotDeadline(slot, Utility.GetCurrentGameTime() + SEARCH_MAX_HOURS / 24.0)
     StorageUtil.UnsetFormValue(akAgent, "Intel_TargetNPC")
     StorageUtil.SetFormValue(akAgent, "Intel_DestMarker", destMarker)
     StorageUtil.SetIntValue(akAgent, "Intel_LeadPlace", 1)
     StorageUtil.UnsetFloatValue(akAgent, "Intel_LeadDoorSince")
-    ; Someone's home: its door opens for the two of them while the lead lasts (GoToLocation's anti-trespass; the
-    ; slot's end locks it again).
-    If homeCellId != 0
-        IntelEngine.SetHomeDoorAccessForCell(homeCellId, true)
+    LeadBegins(akAgent)
+    ; Someone's home: its door opens for the two of them while the lead lasts, if one of them has a right to it
+    ; (IntelEngine_Doors). Else they lead to the door, and say how it is.
+    If homeCellId != 0 && IntelEngine_Doors.OpenFor(homeCellId, akAgent, Game.GetPlayer()) == 2
         StorageUtil.SetIntValue(akAgent, "Intel_UnlockedHomeCellId", homeCellId)
+    ElseIf homeCellId != 0
+        StorageUtil.SetIntValue(akAgent, "Intel_LeadHome", homeCellId)      ; asked once more when they are there (ArrivedOnLead)
     EndIf
 
     If !WaitToSetOff(slot, akAgent, "search_for_actor", None)
@@ -1015,6 +1149,9 @@ Bool Function LeadTheWay(Actor akAgent, String place, Int speed = 0, String task
     Utility.Wait(0.1)
     akAgent.EvaluatePackage()
 
+    If confirmResult == 3 && Core.SlotHolds(slot, akAgent)
+        IntelEngine_API.GuideFollowBegin(akAgent, slot)
+    EndIf
     Core.NotifyPlayer(akAgent.GetDisplayName() + " is leading the way to " + place)
 
     Core.InitializeStuckTrackingForSlot(slot, akAgent)
@@ -1066,9 +1203,9 @@ Bool Function SearchForActor(Actor akAgent, String targetName, Int speed = 0, St
     EndIf
 
     ; MCM task confirmation prompt
-    Int confirmResult = Core.ShowTaskConfirmationForAction(akAgent, akAgent.GetDisplayName() + " wants to help search for " + targetName + ".", "SearchForActor", taskOrigin)
+    Int confirmResult = Core.ShowTaskConfirmationForAction(akAgent, akAgent.GetDisplayName() + " wants to help search for " + targetName + ".", "SearchForActor", GuideOrigin(taskOrigin))
     If confirmResult == 1
-        Core.SendTaskNarration(akAgent, Game.GetPlayer().GetDisplayName() + " told " + akAgent.GetDisplayName() + " not to search for " + targetName + ".")
+        Core.ToldNotNow(akAgent, "help search for " + targetName)
         Return false
     ElseIf confirmResult == 2
         Return false
@@ -1138,7 +1275,8 @@ Bool Function SearchForActor(Actor akAgent, String targetName, Int speed = 0, St
     ObjectReference destMarker = targetNPC
 
     ; Allocate slot
-    Core.AllocateSlot(slot, akAgent, "search_for_actor", targetNPC.GetDisplayName(), speed, taskOrigin)
+    speed = PairedPace(speed, confirmResult)
+    OpenTaskSlot(slot, akAgent, "search_for_actor", targetNPC.GetDisplayName(), speed, taskOrigin)
     StorageUtil.UnsetIntValue(akAgent, "Intel_LeadPlace")
 
     ; A search had no time limit at all (the distance-based deadline is not used: the pace is the
@@ -1148,6 +1286,7 @@ Bool Function SearchForActor(Actor akAgent, String targetName, Int speed = 0, St
     ; Store search-specific data
     StorageUtil.SetFormValue(akAgent, "Intel_TargetNPC", targetNPC)
     StorageUtil.SetFormValue(akAgent, "Intel_DestMarker", destMarker)
+    LeadBegins(akAgent)
 
     ; Assign target alias
     ReferenceAlias targetAlias = Core.GetTargetAlias(slot)
@@ -1170,6 +1309,9 @@ Bool Function SearchForActor(Actor akAgent, String targetName, Int speed = 0, St
     Utility.Wait(0.1)
     akAgent.EvaluatePackage()
 
+    If confirmResult == 3 && Core.SlotHolds(slot, akAgent)
+        IntelEngine_API.GuideFollowBegin(akAgent, slot)
+    EndIf
     Core.NotifyPlayer(akAgent.GetDisplayName() + " is going to search for " + targetNPC.GetDisplayName())
 
     ; Initialize stuck tracking + departure detection + off-screen tracking
@@ -1244,7 +1386,7 @@ Bool Function EscortTarget(Actor akAgent, String targetName, String destination 
     ; MCM task confirmation prompt
     Int confirmResult = Core.ShowTaskConfirmationForAction(akAgent, akAgent.GetDisplayName() + " wants to escort " + targetName + " to " + destLabel + ".", "EscortTarget", taskOrigin)
     If confirmResult == 1
-        Core.SendTaskNarration(akAgent, Game.GetPlayer().GetDisplayName() + " told " + akAgent.GetDisplayName() + " not to escort " + targetName + ".")
+        Core.ToldNotNow(akAgent, "escort " + targetName)
         Return false
     ElseIf confirmResult == 2
         Return false
@@ -1369,7 +1511,7 @@ Bool Function EscortTarget(Actor akAgent, String targetName, String destination 
 
     ; Anti-trespass: unlock destination so both can enter
     If destination == "home"
-        Core.UnlockHomeForTask(akAgent, targetNPC)
+        Core.UnlockHomeForTask(akAgent, targetNPC, true)
     EndIf
 
     ; Walk when player can see them, jog when off-screen. Decided here so that the slot records the speed
@@ -1380,7 +1522,7 @@ Bool Function EscortTarget(Actor akAgent, String targetName, String destination 
     EndIf
 
     ; Allocate slot
-    Core.AllocateSlot(slot, akAgent, "escort_target", targetNPC.GetDisplayName(), speed, taskOrigin)
+    OpenTaskSlot(slot, akAgent, "escort_target", targetNPC.GetDisplayName(), speed, taskOrigin)
 
     ; Store escort-specific data
     StorageUtil.SetFormValue(akAgent, "Intel_TargetNPC", targetNPC)
@@ -1431,6 +1573,20 @@ Bool Function EscortTarget(Actor akAgent, String targetName, String destination 
     Return true
 EndFunction
 
+Function ProtectDeparture(Actor agent)
+    ; Pending speech can last longer than an already playing line. The
+    ; monitor ignores only short real-time stamps and release clears them.
+    StorageUtil.SetFloatValue(agent, "Intel_SettingOffUntil", Utility.GetCurrentRealTime() + Core.SPEECH_PENDING_MAX_SECONDS + 5.0)
+EndFunction
+
+Function OpenTaskSlot(Int slot, Actor agent, String kind, String destination, Int speed, String origin)
+    ; AllocateSlot publishes a traveling slot before its caller has filled
+    ; the target and aliases. A monitor tick in that gap used to cancel a
+    ; valid fetch as a missing target. Protect setup before publication.
+    ProtectDeparture(agent)
+    Core.AllocateSlot(slot, agent, kind, destination, speed, origin)
+EndFunction
+
 Bool Function WaitToSetOff(Int slot, Actor akAgent, String taskType, Actor targetNPC)
     {A task given in conversation: let the agent finish the sentence before they turn and go (latent, see
     Core.LetFinishSpeaking). False when the task is no longer theirs afterwards: cancelled, replaced, or
@@ -1441,7 +1597,7 @@ Bool Function WaitToSetOff(Int slot, Actor akAgent, String taskType, Actor targe
     put on here walked them away from it again. The mark is a real-time stamp, so one that is left behind
     (the game closed during the wait) runs out by itself. The caller takes it off (SetOffDone) once the
     package is on and the trackers are fresh.}
-    StorageUtil.SetFloatValue(akAgent, "Intel_SettingOffUntil", Utility.GetCurrentRealTime() + Core.SPEECH_GRACE_SECONDS + 5.0)
+    ProtectDeparture(akAgent)
     Core.LetFinishSpeaking(akAgent)
     If Core.FindSlotByAgent(akAgent) != slot || Core.SlotTaskTypes[slot] != taskType || Core.SlotStates[slot] != 1 \
         || StorageUtil.GetFormValue(akAgent, "Intel_TargetNPC") != (targetNPC as Form)
@@ -1537,6 +1693,7 @@ Function CheckNPCTaskSlot(Int slot)
         Return
     EndIf
 
+    Float began = StorageUtil.GetFloatValue(agent, "Intel_TaskAllocatedAt", -1.0)   ; (first: whose type and state these are, see LeadIsOver)
     String taskType = Core.SlotTaskTypes[slot]
     Int taskState = Core.SlotStates[slot]
 
@@ -1556,6 +1713,9 @@ Function CheckNPCTaskSlot(Int slot)
     ; (A search has one too now: its overall limit, or the limit of a wait for the player.)
     Float deadline = Core.SlotDeadlines[slot]
     If deadline > 0.0 && Utility.GetCurrentGameTime() > deadline
+        If !Core.TakeDeadline(slot, agent, deadline)
+            Return      ; (another look sees to it already)
+        EndIf
         Float startTime = StorageUtil.GetFloatValue(agent, "Intel_TaskStartTime")
         Float elapsedHours = (Utility.GetCurrentGameTime() - startTime) * 24.0
         Core.DebugMsg("Task deadline reached (" + elapsedHours + "h) for " + agent.GetDisplayName() + " - force-completing")
@@ -1568,7 +1728,7 @@ Function CheckNPCTaskSlot(Int slot)
     ElseIf taskType == "deliver_message"
         HandleMessageState(slot, agent, taskState)
     ElseIf taskType == "search_for_actor"
-        HandleSearchState(slot, agent, taskState)
+        HandleSearchState(slot, agent, taskState, began)
     ElseIf taskType == "escort_target"
         HandleEscortTargetState(slot, agent, taskState)
     EndIf
@@ -1603,6 +1763,32 @@ Function HandleTaskTimeout(Int slot, Actor agent, String taskType, Int taskState
         dest = StorageUtil.GetFormValue(agent, "Intel_DestMarker") as ObjectReference
     EndIf
 
+    ; 4.3: two are on the way with an escort, and each of them is asked (EndEscortThere), not only the one who leads: the time ran
+    ; out on somebody sitting with the player in the inn while their guard was out in the street, and they were gone from their chair
+    ; and told as having arrived. Whoever is watched stays where they are. Then the errand gets more time as long as the two are
+    ; getting on, and else ends as what it is: they have not got there.
+    If taskType == "escort_target" && taskState == 3
+        If target == None || target.IsDead() || target.IsDisabled()
+            HandleEscortTargetState(slot, agent, taskState)     ; (lost on the way: ended as at any other look, and nobody is moved)
+            Return
+        EndIf
+        Int ended = 0
+        If dest != None
+            ended = EndEscortThere(slot, agent, target, dest, false)
+        EndIf
+        If ended > 0
+            IntelEngine_Speech.NoteTrouble(agent, "travel", "moved along")
+        ElseIf ended < 0
+            If EscortGoesOn(slot, agent, target)
+                Core.SetSlotDeadline(slot, Utility.GetCurrentGameTime())    ; (another look is bringing them there at this moment: seen to at the next one)
+            EndIf
+        ElseIf !StillOnTheWay(slot, agent, taskType, taskState) && Core.ClaimEnd(slot, agent, taskType)
+            Core.DebugMsg(agent.GetDisplayName() + " escort timed out on the way")
+            OnEscortComplete(slot, agent, target, false)
+        EndIf
+        Return
+    EndIf
+
     ; If the player can see the agent, don't teleport.
     ; State 8 (at target): interaction cycles stuck — force-complete them.
     ; State 3 (returning): task nearly done — complete instead of canceling.
@@ -1629,20 +1815,41 @@ Function HandleTaskTimeout(Int slot, Actor agent, String taskType, Int taskState
         ; State 3: task nearly done — complete instead of canceling
         If taskState == 3 && target != None && !target.IsDead()
             If taskType == "fetch_npc"
+                ; 4.3: on the way back with the one they found, and getting on: more time, as two on an escort get it.
+                ; ("found Ysolda but could not bring them over" was said of two who were walking: see TimeForNextLeg.)
+                If StorageUtil.GetStringValue(agent, "Intel_Result") != "refused" && !FetchReachedPlayer(target, Game.GetPlayer()) && StillOnTheWay(slot, agent, taskType, taskState)
+                    Return
+                EndIf
                 Core.DebugMsg(agent.GetDisplayName() + " fetch timed out while returning - completing")
+                StorageUtil.SetFloatValue(agent, "Intel_FetchDeniedAt", 0.0)      ; (one more try to bring them into sight, no more waiting for it)
                 OnReturnedWithTarget(slot, agent, target)
                 Return
-            ElseIf taskType == "escort_target"
-                Core.DebugMsg(agent.GetDisplayName() + " escort timed out while walking - completing")
-                OnEscortComplete(slot, agent, target, false)
+            EndIf
+        EndIf
+        ; A message that has been handed over: nothing has failed, only the way back takes its time. With the player they
+        ; are back; still walking they get more time; else the errand ends where they are, and nothing is told of it. (It
+        ; said "was unable to reach the destination and gave up" of one who had been there and remembered it: a test
+        ; game, 2026-12-23.)
+        If taskState == 3 && taskType == "deliver_message"
+            If WithThePlayer(agent)
+                OnReturnedFromDelivery(slot, agent)
                 Return
             EndIf
+            If StillOnTheWay(slot, agent, taskType, taskState) || !Core.ClaimEnd(slot, agent, taskType)
+                Return
+            EndIf
+            Core.DebugMsg(agent.GetDisplayName() + " has delivered the message and does not get back in time - the errand ends here")
+            Core.RemoveIntelPackages(agent)
+            Core.ClearSlotRestoreFollower(slot, agent)
+            Core.ReleaseLinger(agent)
+            Return
         EndIf
         ; H35: on the way out and getting somewhere, in the player's sight: not called off. (StillOnTheWay.)
         If StillOnTheWay(slot, agent, taskType, taskState)
             Return
         EndIf
         Core.DebugMsg(agent.GetDisplayName() + " timed out while visible - narrating cancel")
+        IntelEngine_Speech.NoteTrouble(agent, "travel", "time ran out")
         Actor player = Game.GetPlayer()
         Core.SendTaskNarration(agent, agent.GetDisplayName() + " " + TimeUpWords(taskType, taskState, Core.SlotTargetNames[slot]), player)
         Core.RemoveIntelPackages(agent)
@@ -1652,16 +1859,23 @@ Function HandleTaskTimeout(Int slot, Actor agent, String taskType, Int taskState
         Return
     EndIf
 
+    ; 4.3: the one they went to is still behind a door that stays locked for them. Nobody is set down in there: the errand
+    ; ends where it got to.
+    If taskState == 1 && Core.AtShutDoor(agent, dest, false) > 0
+        Core.DebugMsg(agent.GetDisplayName() + " never got past the locked door of " + Core.SlotTargetNames[slot] + " - the errand ends")
+        Core.SendTransientEvent(agent, Game.GetPlayer(), agent.GetDisplayName() + " " + LockedOutWords(taskType, Core.SlotTargetNames[slot]))
+        Core.NotifyPlayer(agent.GetDisplayName() + " found the door of " + Core.SlotTargetNames[slot] + " locked and gave up")
+        Core.RemoveIntelPackages(agent, false)
+        Core.ClearSlot(slot, true)
+        Core.ReleaseLinger(agent)
+        Return
+    EndIf
+
     ; Off-screen — teleport silently to destination
+    IntelEngine_Speech.NoteTrouble(agent, "travel", "moved along")
     Bool isReturning = (taskState == 3 && (taskType == "fetch_npc" || taskType == "deliver_message"))
     If isReturning
         PlaceNearPlayerUnseen(agent)
-    ElseIf taskType == "escort_target" && taskState == 3 && dest != None
-        ; Escort: teleport both to destination (not to player)
-        agent.MoveTo(dest)
-        If target != None && !target.IsDead()
-            target.MoveTo(dest)
-        EndIf
     ElseIf dest != None
         agent.MoveTo(dest)
     ElseIf target != None
@@ -1704,8 +1918,6 @@ Function HandleTaskTimeout(Int slot, Actor agent, String taskType, Int taskState
         EndIf
         If taskState == 1 || taskState == Core.STATE_AT_TARGET
             OnArrivedAtTarget(slot, agent, target)
-        ElseIf taskState == 3
-            OnEscortComplete(slot, agent, target, dest != None)
         Else
             Core.ClearSlot(slot, true)
         EndIf
@@ -1728,21 +1940,22 @@ Function RearmDeadlineAfterTimeout(Int slot, Actor agent)
     EndIf
 EndFunction
 
-Function PlaceNearPlayerUnseen(Actor npc, Float distance = 2000.0, Bool evenIfInside = false)
+Bool Function PlaceNearPlayerUnseen(Actor npc, Float distance = 2000.0, Bool evenIfInside = false)
     {Last-resort placement of an NPC who is on the way to the player and is not getting there.
     Outdoors: behind the player, as before. Indoors a point behind the player is on the far side of a wall
     (at 2000 units, outside the building's shell, where the NPC stayed): they are put at the door of the
     player's cell instead, as if they had just come in. One who is in that cell already is left to walk the
-    rest, unless evenIfInside says they are stuck in there.}
+    rest, unless evenIfInside says they are stuck in there. False: outdoors, and the player would have seen them appear;
+    they are where they were (Core.SetDownBehind).}
     Actor player = Game.GetPlayer()
     Cell playerCell = player.GetParentCell()
     If playerCell != None && playerCell.IsInterior()
         If evenIfInside || npc.GetParentCell() != playerCell
             Core.PlaceForUnseenArrival(npc, player as ObjectReference)
         EndIf
-        Return
+        Return true
     EndIf
-    Core.TeleportBehindPlayer(npc, distance)
+    Return Core.TeleportBehindPlayer(npc, distance)
 EndFunction
 
 Function GiveUpSearch(Int slot, Actor agent)
@@ -1752,7 +1965,6 @@ Function GiveUpSearch(Int slot, Actor agent)
     Actor player = Game.GetPlayer()
     If StorageUtil.GetIntValue(agent, "Intel_LeadPlace") == 1
         ; A3: a lead to a place that ran out of time (the player never caught up).
-        StorageUtil.UnsetIntValue(agent, "Intel_LeadPlace")
         Core.DebugMsg(agentName + " gave up leading the way to " + targetName)
         If agent.Is3DLoaded() && agent.GetParentCell() == player.GetParentCell()
             Core.SendTaskNarration(agent, agentName + " gave up leading the way to " + targetName + ".", player)
@@ -1788,6 +2000,9 @@ Function HandleFetchState(Int slot, Actor agent, Int taskState)
     ; (Disabled counts as gone: a target switched off by a quest was "reached", given travel packages and,
     ; when it did not come, moved to the player while still disabled.)
     If target == None || target.IsDead() || target.IsDisabled()
+        If BeingReleased(slot, agent, "fetch_npc")
+            Return
+        EndIf
         Core.NotifyPlayer(agent.GetDisplayName() + " could not find their target")
         Core.ClearSlot(slot, true)
         Core.ReleaseLinger(agent)
@@ -2084,6 +2299,7 @@ Function BeginReturn(Int slot, Actor agent, Actor target, Actor player)
 
     StorageUtil.SetIntValue(agent, "Intel_ReturnCycles", 0)
     Core.SetSlotState(slot, agent, 3)  ; returning
+    TimeForNextLeg(slot, agent, player)
     Core.InitializeStuckTrackingForSlot(slot, agent)
 
     ; Re-arm proximity: target-first completion means the fetched NPC
@@ -2118,11 +2334,9 @@ Function CheckReturnArrival(Int slot, Actor agent, Actor target)
     ; =========================================================================
     If waitForTarget && target != None && !target.IsDead()
         Actor player = Game.GetPlayer()
-        Bool targetAtPlayer = false
-        If target.Is3DLoaded() && player.Is3DLoaded()
-            targetAtPlayer = (target.GetDistance(player) <= IntelEngine.GetArrivalThreshold(target, player as ObjectReference))
-        ElseIf !target.Is3DLoaded() && target.GetParentCell() == player.GetParentCell()
-            targetAtPlayer = true
+        Bool targetAtPlayer = FetchReachedPlayer(target, player)
+        If !target.Is3DLoaded() && target.GetParentCell() == player.GetParentCell()
+            targetAtPlayer = StorageUtil.GetIntValue(agent, "Intel_FetchApproach", 0) == 0
         EndIf
 
         If targetAtPlayer
@@ -2144,10 +2358,9 @@ Function CheckReturnArrival(Int slot, Actor agent, Actor target)
             If waitForTarget && target != None
                 Bool targetArrived = false
                 If returnCycles > 3 && target.Is3DLoaded()
-                    Float targetDist = target.GetDistance(returnMarker)
-                    targetArrived = (targetDist <= IntelEngine.GetArrivalThreshold(target, returnMarker))
+                    targetArrived = FetchReachedPlayer(target, Game.GetPlayer())
                 ElseIf returnCycles > 3 && !target.Is3DLoaded() && target.GetParentCell() == returnMarker.GetParentCell()
-                    targetArrived = true
+                    targetArrived = StorageUtil.GetIntValue(agent, "Intel_FetchApproach", 0) == 0
                 EndIf
 
                 If !targetArrived
@@ -2168,8 +2381,8 @@ Function CheckReturnArrival(Int slot, Actor agent, Actor target)
                         PO3_SKSEFunctions.SetLinkedRef(agent, Game.GetPlayer() as ObjectReference, Core.IntelEngine_TravelTarget)
                         ActorUtil.AddPackageOverride(agent, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
                         agent.EvaluatePackage()
-                        Core.NotifyPlayer(agent.GetDisplayName() + " arrived - " + target.GetDisplayName() + " is still on the way")
-                        Core.SendTransientEvent(agent, target, agent.GetDisplayName() + " arrived but " + target.GetDisplayName() + " is still making their way here.")
+                        Core.NotifyPlayer(agent.GetDisplayName() + " arrived - " + target.GetDisplayName() + " has not arrived yet")
+                        Core.SendTransientEvent(agent, target, agent.GetDisplayName() + " arrived but " + target.GetDisplayName() + " has not arrived yet.")
                     EndIf
 
                     ; Track progress — the clock starts with the wait, starts again when the target has
@@ -2191,12 +2404,21 @@ Function CheckReturnArrival(Int slot, Actor agent, Actor target)
                     ; Soft recovery — nudge the target's AI, three times at most
                     If waitCycles <= 3 && waitNow - waitSince >= TARGET_NUDGE_SECONDS * waitCycles
                         Core.DebugMsg("Target soft recovery (" + waitCycles + ")")
-                        ; The travel package is taken off and put back, which makes the AI plan the path
-                        ; afresh. No PathToReference: it is a forced run at full speed, and it held this
+                        ; The travel package is taken off, seen gone and put back, which makes the AI plan the
+                        ; path afresh. No PathToReference: it is a forced run at full speed, and it held this
                         ; monitoring pass (and every other slot in it) until the target got there or gave up.
                         Package targetPkg = Core.TravelPackageOn(target, Core.TravelPackage_Walk)
-                        ActorUtil.RemovePackageOverride(target, Core.TravelPackage_Walk)
+                        ; The inn can start another piece while the agent walks back.
+                        ; Only release the vanilla bard scene, never another mod's scene.
+                        Core.ReleaseBardFromSong(target)
+                        If !Core.SlotHolds(slot, agent) || Core.SlotTaskTypes[slot] != "fetch_npc" || StorageUtil.GetFormValue(agent, "Intel_TargetNPC") != (target as Form)
+                            Return
+                        EndIf
                         ActorUtil.RemovePackageOverride(target, Core.TravelPackage_Jog)
+                        Core.LetGoOfPace(target, Core.TravelPackage_Walk)
+                        If !Core.SlotHolds(slot, agent) || Core.SlotTaskTypes[slot] != "fetch_npc" || StorageUtil.GetFormValue(agent, "Intel_TargetNPC") != (target as Form)
+                            Return
+                        EndIf
                         ActorUtil.AddPackageOverride(target, targetPkg, Core.PRIORITY_TRAVEL, 1)
                         target.EvaluatePackage()
                         waitCycles += 1
@@ -2266,13 +2488,30 @@ Function CheckReturnArrival(Int slot, Actor agent, Actor target)
     EndIf
 
     If offNow - offSince >= maxSeconds
+        If StorageUtil.GetIntValue(agent, "Intel_ReturnPlaced", 0) < 20
+            ; 4.3: first into the player's surroundings, where the player does not see them appear, and they walk the rest. (With
+            ; all of it in view they stay where they are, and the next looks try again, twenty of them. Once they have been there,
+            ; what follows is as before.)
+            If PlaceNearPlayerUnseen(agent, 1500.0)
+                StorageUtil.SetIntValue(agent, "Intel_ReturnPlaced", 20)
+                StorageUtil.UnsetFloatValue(agent, "Intel_OffScreenSince")
+                StorageUtil.UnsetFloatValue(agent, "Intel_OffScreenLastDist")
+                If target != None && !target.IsDead() && !Core.PlayerCanSee(target)
+                    PlaceNearPlayerUnseen(target, 1500.0)
+                EndIf
+                Core.DebugMsg(agent.GetDisplayName() + " and " + target.GetDisplayName() + " come into sight on their way back")
+            Else
+                StorageUtil.AdjustIntValue(agent, "Intel_ReturnPlaced", 1)
+            EndIf
+            Return
+        EndIf
         ; Time's up — agent is stuck off-screen. Teleport both behind player.
         Core.DebugMsg(agent.GetDisplayName() + " off-screen return timed out (" + ((offNow - offSince) as Int) + "s, dist=" + dist + "). Teleporting both.")
         ; No more passes on this slot from here on: the moves and the wait below are latent, and the
         ; pass that came meanwhile ran the completion a second time.
         Core.MarkSlotProcessing(slot, agent)
         PlaceNearPlayerUnseen(agent, 300.0)
-        If target != None && !target.IsDead()
+        If target != None && !target.IsDead() && !Core.PlayerCanSee(target)
             PlaceNearPlayerUnseen(target, 250.0)
         EndIf
         Utility.Wait(0.5)
@@ -2301,9 +2540,26 @@ Function OnReturnedWithTarget(Int slot, Actor agent, Actor target)
     ReturningSlots -= bit
 EndFunction
 
+Bool Function FetchReachedPlayer(Actor target, Actor player)
+    ; A shared cell, a trip deadline and a package assignment are not arrivals.
+    If target == None || player == None || target.IsDisabled() || target.IsDead() || !target.Is3DLoaded() || !player.Is3DLoaded()
+        Return false
+    EndIf
+    Cell here = player.GetParentCell()
+    Cell there = target.GetParentCell()
+    If !here || !there
+        Return false
+    EndIf
+    If here != there && (here.IsInterior() || there.IsInterior() || player.GetWorldSpace() != target.GetWorldSpace())
+        Return false
+    EndIf
+    Float radius = IntelEngine.GetArrivalThreshold(target, player as ObjectReference)
+    Return radius > 0.0 && target.GetDistance(player) <= radius
+EndFunction
+
 Function HandleReturnWithTarget(Int slot, Actor agent, Actor target)
     ; A caller that saw the arrival before the first one finished comes too late: the slot is free already.
-    If !Core.SlotHolds(slot, agent)
+    If !Core.SlotHolds(slot, agent) || Core.SlotTaskTypes[slot] != "fetch_npc" || target == None || StorageUtil.GetFormValue(agent, "Intel_TargetNPC") != (target as Form)
         Core.DebugMsg(agent.GetDisplayName() + " return skipped (slot " + slot + " is no longer theirs)")
         Return
     EndIf
@@ -2320,7 +2576,7 @@ Function HandleReturnWithTarget(Int slot, Actor agent, Actor target)
     Actor player = Game.GetPlayer()
     String agentName = agent.GetDisplayName()
     String targetName = target.GetDisplayName()
-    Core.DebugMsg(agentName + " returned with " + targetName)
+    Core.DebugMsg(agentName + " checking arrival of " + targetName)
 
     ; Ensure target is near the player.
     ; If not loaded or loaded but far, teleport behind the camera as a last resort.
@@ -2329,15 +2585,59 @@ Function HandleReturnWithTarget(Int slot, Actor agent, Actor target)
     ; Not indoors, where "behind the camera" at 2000 units is outside the building (the target stayed out
     ; there): see PlaceNearPlayerUnseen. And not a target the player is looking at: they were taken out of
     ; view and put further away than they had been. Such a target walks the rest (linger phase 1).
-    If !target.Is3DLoaded()
-        Core.DebugMsg(targetName + " not loaded - placing out of sight near the player")
-        PlaceNearPlayerUnseen(target)
-    ElseIf target.GetDistance(player) > Core.LINGER_RELEASE_DISTANCE && !player.IsInInterior() && !Core.PlayerCanSee(target)
-        Core.DebugMsg(targetName + " far (" + target.GetDistance(player) + ") - teleporting behind camera")
-        Core.TeleportBehindPlayer(target)
+    If !FetchReachedPlayer(target, player)
+        ; Preserve the existing unseen placement, then let the ordinary travel
+        ; monitor handle the last few steps. One bounded chance per trip.
+        Bool placed = false
+        Bool later = false      ; (4.3: the player would see them appear just now: the next look tries again, the one chance is not used up)
+        If StorageUtil.GetIntValue(agent, "Intel_FetchApproach", 0) == 0 && !target.IsDead() && !target.IsDisabled()
+            If !target.Is3DLoaded()
+                placed = PlaceNearPlayerUnseen(target, 1000.0)       ; (not at the player's elbow: they walk up)
+                later = !placed
+            ElseIf target.GetDistance(player) > Core.LINGER_RELEASE_DISTANCE && !player.IsInInterior() && !Core.PlayerCanSee(target)
+                placed = Core.TeleportBehindPlayer(target, 1000.0)
+                later = !placed
+            EndIf
+            If later
+                ; (For a minute in all, whatever else begins anew meanwhile; with the errand's time up this was the last try.)
+                Float lateNow = Utility.GetCurrentRealTime()
+                Float lateSince = StorageUtil.GetFloatValue(agent, "Intel_FetchDeniedAt", -1.0)
+                If lateSince < 0.0 || lateNow < lateSince
+                    StorageUtil.SetFloatValue(agent, "Intel_FetchDeniedAt", lateNow)
+                ElseIf lateNow - lateSince >= 60.0
+                    later = false
+                EndIf
+            EndIf
+        EndIf
+        If !Core.SlotHolds(slot, agent) || Core.SlotTaskTypes[slot] != "fetch_npc" || StorageUtil.GetFormValue(agent, "Intel_TargetNPC") != (target as Form)
+            Return
+        EndIf
+        If later
+            ; The wait goes on as it was, already announced; the next try is some three seconds from now.
+            StorageUtil.SetFloatValue(agent, "Intel_TargetWaitSince", Utility.GetCurrentRealTime() - TARGET_WAIT_SECONDS + 3.0)
+            Core.SetSlotState(slot, agent, 3)
+            Return
+        EndIf
+        If placed
+            StorageUtil.SetIntValue(agent, "Intel_FetchApproach", 1)
+            StorageUtil.SetIntValue(agent, "Intel_TargetWaitCycles", 0)
+            StorageUtil.SetIntValue(agent, "Intel_ReturnCycles", 0)
+            Core.SetSlotState(slot, agent, 3)
+            target.EvaluatePackage()
+            Return
+        EndIf
+        ; Do not create a visit or a memory of arrival when a scene or a
+        ; blockage kept the target away. ClearSlot owns both package cleanups.
+        StorageUtil.SetStringValue(agent, "Intel_Result", "gave_up")
+        Core.DebugMsg("Fetch ended without arrival: " + targetName)
+        Core.ClearSlotRestoreFollower(slot, agent)
+        Core.ReleaseLinger(agent)
+        StorageUtil.SetFloatValue(agent, "Intel_TaskCooldown", Utility.GetCurrentRealTime())
+        Core.NotifyPlayer(agentName + " found " + targetName + " but could not bring them over")
+        Core.SendTransientEvent(agent, player, agentName + " found " + targetName + " but could not bring them to " + player.GetDisplayName() + ". The reason is unknown.")
+        Return
     EndIf
 
-    ; Mark success
     StorageUtil.SetStringValue(agent, "Intel_Result", "success")
 
     ; Detach target alias BEFORE ClearSlot so ClearSlot won't touch the target.
@@ -2415,9 +2715,15 @@ Function HandleEscortTargetState(Int slot, Actor agent, Int taskState)
 
     ; (Disabled counts as gone, see HandleFetchState.)
     If target == None || target.IsDead() || target.IsDisabled()
+        If BeingReleased(slot, agent, "escort_target")
+            Return
+        EndIf
         Core.NotifyPlayer(agent.GetDisplayName() + " lost their escort target")
         Core.ClearSlot(slot, true)
         Core.ReleaseLinger(agent)
+        Return
+    EndIf
+    If taskState != 1 && WentTheirOwnWay(slot, agent, target)
         Return
     EndIf
 
@@ -2436,6 +2742,28 @@ Function HandleEscortTargetState(Int slot, Actor agent, Int taskState)
         ; Escorting target to destination
         CheckEscortArrival(slot, agent, target)
     EndIf
+EndFunction
+
+Bool Function WentTheirOwnWay(Int slot, Actor agent, Actor target)
+    {4.3. Whoever is to be led has set off on an errand of their own to somewhere else, during the offer or on the way. (EscortTarget
+    refuses whoever has one beforehand.) Both errands walk them by the same link, and the escort took them off their own way.
+    Their own word counts: the escort is over, and nothing they carry for their errand is touched. Two errands to the same
+    place go on side by side. True: this look is done.}
+    Int own = Core.FindSlotByAgent(target)
+    If own < 0 || Core.SlotTargetNames[own] == StorageUtil.GetStringValue(agent, "Intel_EscortDestName")
+        Return false
+    EndIf
+    If Core.ClaimEnd(slot, agent, "escort_target")
+        Core.DebugMsg("EscortTarget: " + target.GetDisplayName() + " is off to " + Core.SlotTargetNames[own] + " by themselves, " + agent.GetDisplayName() + " lets them go")
+        ReferenceAlias led = Core.GetTargetAlias(slot)
+        If led != None
+            led.Clear()     ; (ClearSlot takes our packages and links off whoever stands in it)
+        EndIf
+        Core.NotifyPlayer(target.GetDisplayName() + " goes their own way instead of going along with " + agent.GetDisplayName())
+        Core.ClearSlot(slot, true)
+        Core.ReleaseLinger(agent)
+    EndIf
+    Return true
 EndFunction
 
 Function HandleAtTarget_Escort(Int slot, Actor agent, Actor target)
@@ -2468,6 +2796,11 @@ Function HandleAtTarget_Escort(Int slot, Actor agent, Actor target)
         EndIf
     Else
         Core.SendTransientEvent(agent, target, agentName + " offered to walk " + targetName + " to " + destName + ".")
+    EndIf
+
+    ; (The offer took a few seconds: what they said to it may have been "I am off to the market".)
+    If WentTheirOwnWay(slot, agent, target)
+        Return
     EndIf
 
     Core.NotifyPlayer(agentName + " is escorting " + targetName + " to " + destName)
@@ -2530,6 +2863,7 @@ Function BeginEscortToDestination(Int slot, Actor agent, Actor target)
     agent.EvaluatePackage()
 
     Core.SetSlotState(slot, agent, 3)
+    TimeForNextLeg(slot, agent, destMarkerRef)
     Core.InitializeStuckTrackingForSlot(slot, agent)
 
     ; Re-arm proximity on target→destination — escort completion fires the
@@ -2539,91 +2873,242 @@ Function BeginEscortToDestination(Int slot, Actor agent, Actor target)
     Core.SendTransientEvent(agent, target, agent.GetDisplayName() + " began walking " + target.GetDisplayName() + " to " + destName + ".")
 EndFunction
 
+ObjectReference Function EscortedThrough(Actor agent, Actor target, ObjectReference marker)
+    {The far side of the door an escort comes to. None: no door, or (4.3) one that is not opened for the two of them: neither
+    belongs there, or a quest is using it. They stay before it.}
+    ObjectReference beyond = IntelEngine.GetDoorDestinationRef(marker)
+    If beyond != None && IntelEngine_Doors.WayAtGoal(target, agent, marker) < 2
+        Core.DebugMsg("Escort: the door is not opened for " + target.GetDisplayName() + " and " + agent.GetDisplayName() + ", they stay before it")
+        Return None
+    EndIf
+    Return beyond
+EndFunction
+
+ObjectReference Function EscortIsAt(Actor who, ObjectReference marker, ObjectReference through)
+    {4.3. Where one of the two of an escort really stands, whatever was asked of the game: the door from inside when they are in the
+    room behind it, else the place itself. None: they are not there.}
+    If Core.LeadsIn(marker, who)
+        Return IntelEngine.GetDoorDestinationRef(marker)
+    EndIf
+    ObjectReference at = marker
+    If through != None
+        at = through
+    EndIf
+    Cell here = who.GetParentCell()
+    If !who.Is3DLoaded() && here != None && here == at.GetParentCell() && here.IsInterior()
+        Return at
+    ElseIf IntelEngine.StringContains(IntelEngine.DescribeDistance(who, at), "sameSpace=yes") && IntelEngine.GetDistance3D(who, at) <= Core.ARRIVAL_DISTANCE * 2.0
+        Return at       ; (measured by the mod itself: it holds for those who are not loaded as well)
+    EndIf
+    Return None
+EndFunction
+
+Int Function EscortStands(Actor who, ObjectReference marker, ObjectReference through)
+    {4.3. One of the two of an escort, each asked for themselves. 3: there (EscortIsAt); whoever is in the room behind the door is
+    not put out again. 2: at that door, to go in at it as anybody does. 1: somewhere else, and the player would not see them go.
+    0: the player is looking on, or has them in the same room.}
+    If EscortIsAt(who, marker, through) != None
+        Return 3
+    ElseIf through != None && who.Is3DLoaded() && (marker.Is3DLoaded() || Core.GroundInGame(marker)) && who.GetDistance(marker) <= Core.ARRIVAL_DISTANCE
+        If Core.OnTheDoorstep(who, marker)
+            Return 2
+        EndIf
+        Return 0
+    ElseIf Core.OutOfPlayersSight(who)
+        Return 1
+    EndIf
+    Return 0
+EndFunction
+
+Bool Function EscortGoesOn(Int slot, Actor agent, Actor target)
+    {4.3. Is it still the errand this look began with, the same two on their way? Every call lets others in, and in any of them it can be
+    called off: asked right before somebody is moved or marked.}
+    Return !target.IsDead() && !target.IsDisabled() && Core.SlotHolds(slot, agent) && Core.SlotStates[slot] == 3 \
+        && Core.SlotTaskTypes[slot] == "escort_target" && StorageUtil.GetFormValue(agent, "Intel_TargetNPC") == target as Form
+EndFunction
+
+Bool Function BringEscorted(Int slot, Actor agent, Actor target, Actor who, Int stands, ObjectReference marker, ObjectReference through)
+    {4.3. One of the two (who) gets to where both are going: in at the door (through), before it when it stays shut, or close by the
+    marker where the player does not see them appear. All of it is worked out first: the last questions before the move are whether
+    the player sees them and whether the errand still goes on. True: they are there, looked at and not taken for granted.}
+    If stands == 3
+        Return true
+    EndIf
+    ObjectReference at = through
+    If at == None
+        at = marker
+    EndIf
+    Bool aside = through == None && Core.GroundInGame(marker)
+    Float[] off
+    If aside
+        off = IntelEngine_Speech.GroundBehind(who, marker, 150.0)
+        If off.Length < 3
+            Return false        ; (the player sees all of it, or nobody can stand there)
+        EndIf
+    Else
+        off = new Float[3]      ; (where the door sets people down: it can stand in the wall itself, see Core.SetAtDoor)
+        off[0] = IntelEngine.DoorLandingOffset(at, 0)
+        off[1] = IntelEngine.DoorLandingOffset(at, 1)
+        off[2] = IntelEngine.DoorLandingOffset(at, 2)
+    EndIf
+    ; In the room with the player the game goes on with the walk that brought them here, and that leads to the mark before the door:
+    ; set down at the door, they were on the way out at it again before anything else was asked of them (Ysolda, test game,
+    ; 2026-12-23). So the stay goes on over that walk first, as for a guide who goes in (GuideGoesIn).
+    Bool toThePlayer = through != None && through.GetParentCell() == Game.GetPlayer().GetParentCell()
+    If toThePlayer
+        PO3_SKSEFunctions.SetLinkedRef(who, who as ObjectReference, Core.IntelEngine_TravelTarget)
+        ActorUtil.AddPackageOverride(who, Core.SandboxNearPlayerPackage, Core.PRIORITY_TRAVEL + 1, 1)
+    EndIf
+    Bool there = false
+    If (!Core.PlayerCanSee(who) || (stands != 1 && who.GetDistance(marker) <= Core.ARRIVAL_DISTANCE)) && EscortGoesOn(slot, agent, target)
+        who.MoveTo(at, off[0], off[1], off[2], !aside)
+        there = EscortIsAt(who, marker, through) != None
+        Int looks = 0
+        While !there && looks < 4
+            Utility.Wait(0.25)
+            there = EscortIsAt(who, marker, through) != None
+            looks += 1
+        EndWhile
+        If !there
+            Core.DebugMsg("Escort: " + who.GetDisplayName() + " was sent there and is not there")
+        EndIf
+    EndIf
+    If there && toThePlayer
+        Core.StayWhereTheyAre(who)
+    EndIf
+    If !EscortGoesOn(slot, agent, target)
+        If toThePlayer
+            Core.ReleaseLinger(who)     ; (called off meanwhile: nothing of this stays on them, unless they have a new errand)
+        EndIf
+        Return false
+    ElseIf !there
+        If toThePlayer      ; (their walk is still on them, under it)
+            PO3_SKSEFunctions.SetLinkedRef(who, marker, Core.IntelEngine_TravelTarget)
+            ActorUtil.RemovePackageOverride(who, Core.SandboxNearPlayerPackage)
+        EndIf
+        Return false
+    EndIf
+    If !toThePlayer
+        PO3_SKSEFunctions.SetLinkedRef(who, at, Core.IntelEngine_TravelTarget)     ; (that is where they stay, also when the other cannot come yet)
+    EndIf
+    Return true
+EndFunction
+
+Float[] _escortLookedAt      ; 4.3: since when (real time) a look has been bringing the two of this slot to their place
+
+Int Function EndEscortThere(Int slot, Actor agent, Actor target, ObjectReference marker, Bool onFoot = true, Bool stuck = false)
+    {4.3. An escort has got to its place when BOTH are there. Whoever is not is brought there if the player sees neither them go nor
+    them appear, each asked for themselves: only one of the two was asked, and the other vanished before the player's eyes.
+    onFoot: they are getting there by themselves, and whoever is behind walks the rest as long as the player is about. False: the
+    time for the way, or for the errand, is over.
+    stuck: the agent gets no further, so that being in the player's cell unseen does not hold them.
+    1: they are there, and the errand has ended. 0: not now. Nobody who is watched was moved, nothing was told, and the two walk on; the
+    task's time limit is what ends the waiting. -1: nothing to do here: it is over, or another look is at it at this moment.}
+    Float now = Utility.GetCurrentRealTime()
+    If !_escortLookedAt
+        _escortLookedAt = new Float[5]
+    EndIf
+    ; (One look at a time: the state changes only when both are there, so that it can be called off until then. Nothing is called between
+    ; reading and writing the mark. An old one, of a look the game was saved in, does not hold.)
+    Float since = _escortLookedAt[slot]
+    If since > 0.0 && now >= since && now - since < 15.0
+        Return -1
+    EndIf
+    _escortLookedAt[slot] = now
+    Int ended = BringBothThere(slot, agent, target, marker, onFoot, stuck)
+    _escortLookedAt[slot] = 0.0
+    Return ended
+EndFunction
+
+Int Function BringBothThere(Int slot, Actor agent, Actor target, ObjectReference marker, Bool onFoot, Bool stuck)
+    {See EndEscortThere, which lets one look in at a time.}
+    ObjectReference through = EscortedThrough(agent, target, marker)
+    Int led = EscortStands(target, marker, through)
+    If led == 0
+        Return 0
+    EndIf
+    Int leads = EscortStands(agent, marker, through)
+    If leads == 0 && stuck && !Core.PlayerCanSee(agent)
+        leads = 1
+    EndIf
+    If leads == 0 || (onFoot && through == None && (leads == 1 || led == 1) && Core.GroundInGame(marker))
+        Return 0        ; (with no door to come in at, and the player about, they walk the rest)
+    EndIf
+    Bool there = BringEscorted(slot, agent, target, agent, leads, marker, through) && BringEscorted(slot, agent, target, target, led, marker, through)
+    If there && (leads < 3 || led < 3)
+        Utility.Wait(0.5)
+    EndIf
+    ; They have arrived where they are found, not where they were sent.
+    ObjectReference stays = None
+    If there && EscortIsAt(agent, marker, through) != None
+        stays = EscortIsAt(target, marker, through)
+    EndIf
+    String place = StorageUtil.GetStringValue(agent, "Intel_EscortDestName")
+    If stays == marker && IntelEngine.GetDoorDestinationRef(marker) != None
+        ; Before a door that is not opened for them: told as that, and not as if they were inside.
+        If place == "" || place == "home"
+            place = "the house"
+        EndIf
+        place = "the door of " + place
+    EndIf
+    If !EscortGoesOn(slot, agent, target)
+        Return -1
+    ElseIf stays == None
+        Return 0
+    ElseIf !Core.ClaimEnd(slot, agent, "escort_target")
+        Return -1
+    EndIf
+    ; No more passes on this slot from here on.
+    StorageUtil.SetFormValue(agent, "Intel_ReturnMarker", stays)
+    StorageUtil.SetStringValue(agent, "Intel_EscortDestName", place)
+    Core.DebugMsg("Escort: both are there (" + agent.GetDisplayName() + " " + leads + ", " + target.GetDisplayName() + " " + led + ": 3 by themselves, 2 in at the door now, 1 brought unseen)")
+    OnEscortComplete(slot, agent, target, true)
+    Return 1
+EndFunction
+
 Function CheckEscortArrival(Int slot, Actor agent, Actor target)
     ObjectReference destMarkerRef = StorageUtil.GetFormValue(agent, "Intel_ReturnMarker") as ObjectReference
     If destMarkerRef == None
-        OnEscortComplete(slot, agent, target, false)
+        If Core.ClaimEnd(slot, agent, "escort_target")
+            OnEscortComplete(slot, agent, target, false)
+        EndIf
         Return
     EndIf
 
-    ; Target arrived at destination = completion
-    If target.Is3DLoaded() && destMarkerRef.Is3DLoaded()
-        If target.GetDistance(destMarkerRef) <= Core.ARRIVAL_DISTANCE
-            ; Check if destination is a door — teleport both NPCs through (same as GoToLocation)
-            ObjectReference doorDest = IntelEngine.GetDoorDestinationRef(destMarkerRef)
-            ; No more passes on this slot from here on. The moves and the wait below are latent: the pass
-            ; that came meanwhile (every half second in this state) found the target at the door again and
-            ; ran the completion a second time.
-            Core.MarkSlotProcessing(slot, agent)
-            If doorDest != None
-                Core.DebugMsg("Escort: door reached, teleporting both through")
-                agent.MoveTo(doorDest)
-                target.MoveTo(doorDest)
-                ; Update linked refs + ReturnMarker to interior target so sandbox uses correct ref
-                PO3_SKSEFunctions.SetLinkedRef(agent, doorDest, Core.IntelEngine_TravelTarget)
-                PO3_SKSEFunctions.SetLinkedRef(target, doorDest, Core.IntelEngine_TravelTarget)
-                StorageUtil.SetFormValue(agent, "Intel_ReturnMarker", doorDest)
-                Utility.Wait(0.5)
-            EndIf
-            OnEscortComplete(slot, agent, target, true)
-            Return
-        EndIf
-    ElseIf !target.Is3DLoaded()
+    ; Target arrived at destination = completion, through the door if it is one (same as GoToLocation)
+    Bool arrived = Core.LeadsIn(destMarkerRef, target)
+    If !arrived && target.Is3DLoaded()
+        arrived = destMarkerRef.Is3DLoaded() && target.GetDistance(destMarkerRef) <= Core.ARRIVAL_DISTANCE
+    ElseIf !arrived
         Cell targetCell = target.GetParentCell()
-        Cell destCell = destMarkerRef.GetParentCell()
-        If targetCell != None && destCell != None && targetCell == destCell
-            ; Off-screen arrival — teleport through door if destination is a door
-            ObjectReference doorDest2 = IntelEngine.GetDoorDestinationRef(destMarkerRef)
-            Core.MarkSlotProcessing(slot, agent)   ; as above: the moves are latent
-            If doorDest2 != None
-                agent.MoveTo(doorDest2)
-                target.MoveTo(doorDest2)
-                PO3_SKSEFunctions.SetLinkedRef(agent, doorDest2, Core.IntelEngine_TravelTarget)
-                PO3_SKSEFunctions.SetLinkedRef(target, doorDest2, Core.IntelEngine_TravelTarget)
-                StorageUtil.SetFormValue(agent, "Intel_ReturnMarker", doorDest2)
-            EndIf
-            OnEscortComplete(slot, agent, target, true)
+        arrived = targetCell != None && targetCell == destMarkerRef.GetParentCell()
+    EndIf
+    If arrived
+        If EndEscortThere(slot, agent, target, destMarkerRef) != 0
             Return
+        ElseIf StorageUtil.GetFloatValue(target, "Intel_DoorstepSince", -1.0) >= 0.0 \
+                || (agent.Is3DLoaded() && destMarkerRef.Is3DLoaded() && agent.GetDistance(destMarkerRef) <= Core.ARRIVAL_DISTANCE)
+            Return      ; 4.3: the player is looking on: up to the door first (Core.OnTheDoorstep)
         EndIf
     EndIf
 
     ; Agent stuck detection
     If agent.Is3DLoaded()
         Int stuckStatus = IntelEngine.CheckStuckStatus(agent, slot, Core.STUCK_DISTANCE_THRESHOLD)
-        If stuckStatus == 1
+        ; At the last resort both are brought to the destination. Not while the player is looking at either
+        ; of them: both used to vanish from view. The package is refreshed instead; the move waits until they
+        ; are out of sight, and the task's time limit stays the last resort.
+        If stuckStatus == 1 || (stuckStatus >= 3 && EndEscortThere(slot, agent, target, destMarkerRef, false, true) == 0)
             Core.SoftStuckRecovery(agent, slot, destMarkerRef)
-        ElseIf stuckStatus >= 3 && (Core.PlayerCanSee(agent) || Core.PlayerCanSee(target))
-            ; Not while the player is looking at either of them: both used to vanish from view to the
-            ; destination. The package is refreshed instead; the move waits until they are out of sight,
-            ; and the task's time limit stays the last resort.
-            Core.SoftStuckRecovery(agent, slot, destMarkerRef)
-        ElseIf stuckStatus >= 3
-            ; Teleport both to destination — through door if applicable
-            ObjectReference doorDest3 = IntelEngine.GetDoorDestinationRef(destMarkerRef)
-            Core.MarkSlotProcessing(slot, agent)   ; as above: the moves are latent
-            If doorDest3 != None
-                agent.MoveTo(doorDest3)
-                target.MoveTo(doorDest3)
-                PO3_SKSEFunctions.SetLinkedRef(agent, doorDest3, Core.IntelEngine_TravelTarget)
-                PO3_SKSEFunctions.SetLinkedRef(target, doorDest3, Core.IntelEngine_TravelTarget)
-                StorageUtil.SetFormValue(agent, "Intel_ReturnMarker", doorDest3)
-            Else
-                agent.MoveTo(destMarkerRef)
-                target.MoveTo(destMarkerRef)
-            EndIf
-            OnEscortComplete(slot, agent, target, true)
-            Return
         EndIf
+        Return
     EndIf
 
-    ; Off-screen: estimated travel time
-    If !agent.Is3DLoaded()
-        If Core.HandleOffScreenTravel(slot, agent, destMarkerRef)
-            Core.MarkSlotProcessing(slot, agent)   ; as above: the moves are latent
-            agent.MoveTo(destMarkerRef)
-            target.MoveTo(destMarkerRef)
-            OnEscortComplete(slot, agent, target, true)
-        EndIf
+    ; Off-screen: estimated travel time, and then in at the door like those who walk there in view. (4.3: as long as the player sees
+    ; the one who is led, nobody is set down anywhere, and whoever is in the room behind the door already is not set down before it.)
+    Bool inThere = Core.LeadsIn(destMarkerRef, agent)
+    If EscortStands(target, destMarkerRef, None) > 0 && EscortGoesOn(slot, agent, target) && (inThere || Core.HandleOffScreenTravel(slot, agent, destMarkerRef))
+        EndEscortThere(slot, agent, target, destMarkerRef, false)
     EndIf
 EndFunction
 
@@ -2651,7 +3136,9 @@ Function StartEscortTargetWait(Actor target, ObjectReference destRef, String des
     PO3_SKSEFunctions.SetLinkedRef(target, anchor, Core.IntelEngine_TravelTarget)
     ActorUtil.AddPackageOverride(target, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
     Utility.Wait(0.1)
-    target.EvaluatePackage()
+    If target.Is3DLoaded()      ; (4.3: evaluated out of sight they go to their own day on the spot, see phase 3 in CheckLingeringTargets)
+        target.EvaluatePackage()
+    EndIf
 
     ; Store linger state — phase 3 = waiting at destination for player
     StorageUtil.SetIntValue(target, "Intel_LingerPhase", 3)
@@ -2684,16 +3171,20 @@ Function OnPlayerArrivedAtEscortTarget(Actor target)
     StorageUtil.UnsetStringValue(target, "Intel_LingerDestName")
     StorageUtil.UnsetFloatValue(target, "Intel_LingerStart")
     StorageUtil.UnsetFormValue(target, "Intel_LingerDestRef")
-    Bool ledTheWay = StorageUtil.GetIntValue(target, "Intel_LingerGuide") == 1
+    Int ledTheWay = StorageUtil.GetIntValue(target, "Intel_LingerGuide")
     StorageUtil.UnsetIntValue(target, "Intel_LingerGuide")
 
     ; Narrate so SkyrimNet generates a greeting
-    If ledTheWay
+    If ledTheWay > 0
         Cell room = target.GetParentCell()
         If room != None && room.GetName() != ""
             destName = room.GetName()   ; the house by its own name ("Ysolda's House"), not "home" as the order had it
         EndIf
-        Core.SendTaskNarration(target, Game.GetPlayer().GetDisplayName() + " followed " + targetName + " into " + destName + ". " + targetName + " had led the way and gone in ahead.", Game.GetPlayer())
+        String met = targetName + " had led " + Game.GetPlayer().GetDisplayName() + " to " + destName + ". Both are inside now."
+        If ledTheWay == 1
+            met = Game.GetPlayer().GetDisplayName() + " followed " + targetName + " into " + destName + ". " + targetName + " had led the way and gone in ahead. Both are inside now."
+        EndIf
+        Core.SendTaskNarration(target, met, Game.GetPlayer())
     Else
         Core.SendTaskNarration(target, targetName + " noticed " + Game.GetPlayer().GetDisplayName() + " arrived at " + destName + ".", Game.GetPlayer())
     EndIf
@@ -2710,22 +3201,40 @@ Function OnPlayerArrivedAtEscortTarget(Actor target)
 EndFunction
 
 Function OnEscortComplete(Int slot, Actor agent, Actor target, Bool reachedDestination)
-    Core.MarkSlotProcessing(slot, agent)
-    If reachedDestination
-        StorageUtil.SetStringValue(agent, "Intel_Result", "success")
+    {Once per escort: whoever saw its end has claimed it before calling this (Core.ClaimEnd).}
+    If !Core.SlotHolds(slot, agent) || Core.SlotTaskTypes[slot] != "escort_target"
+        Return      ; (called off while the two were set down at the place)
     EndIf
-
     String agentName = agent.GetDisplayName()
     String targetName = target.GetDisplayName()
     String destName = StorageUtil.GetStringValue(agent, "Intel_EscortDestName")
     If destName == ""
         destName = "their destination"
     EndIf
+    If !reachedDestination
+        ; Out of time on the way, or the place is lost. It was told as an escort that got there safely.
+        StorageUtil.SetStringValue(agent, "Intel_Result", "gave_up")
+        String told = agentName + " set out to walk " + targetName + " to " + destName + " but has not got there in all this time, and gives the errand up."
+        Core.DebugMsg(told)
+        If agent.Is3DLoaded() && WithThePlayer(agent)
+            Core.SendTaskNarration(agent, told, Game.GetPlayer())
+        Else
+            Core.SendTransientEvent(agent, target, told)
+        EndIf
+        Core.NotifyPlayer(agentName + " could not get " + targetName + " to " + destName)
+        Core.ClearSlotRestoreFollower(slot, agent)
+        Core.ReleaseLinger(agent)
+        Core.ReleaseLinger(target)
+        StorageUtil.SetFloatValue(agent, "Intel_TaskCooldown", Utility.GetCurrentRealTime())
+        Return
+    EndIf
+    StorageUtil.SetStringValue(agent, "Intel_Result", "success")
     Core.DebugMsg(agentName + " escorted " + targetName + " to " + destName)
 
     Int shouldWaitVal = StorageUtil.GetIntValue(agent, "Intel_EscortShouldWait")
 
-    ; Release target alias and clean up accompany tracking
+    ; Release target alias and clean up accompany tracking (they stay at the place from here on: held for that first)
+    HoldForTheWait(target)
     ReferenceAlias targetAlias = Core.GetTargetAlias(slot)
     If targetAlias
         targetAlias.Clear()
@@ -2763,10 +3272,24 @@ Function OnEscortComplete(Int slot, Actor agent, Actor target, Bool reachedDesti
     Core.NotifyPlayer(agentName + " escorted " + targetName + " to " + destName)
 
     ; Clean up agent — resumes normal AI (no return to player needed)
+    ; (Read before the slot's end wipes it, as for a guide: who is of the player's party goes on following them.)
+    Bool party = StorageUtil.GetIntValue(agent, "Intel_WasFollower") == 1 || Core.IsFollowingPlayer(agent) || IntelEngine.StoryPartyHeld(agent)
+    Bool stays = playerPresent && !party && agent.Is3DLoaded() && WithThePlayer(agent) && Core.SlotHolds(slot, agent)
+    If stays
+        Core.StayWhereTheyAre(agent, 0)         ; (not waited for while the slot is still theirs: StartTargetLinger sees to that)
+        StorageUtil.SetIntValue(agent, "Intel_StaysOn", 1)      ; (Core.ReleaseAgent leaves that on them)
+    EndIf
     Core.ClearSlotRestoreFollower(slot, agent)
-    ; "Normal AI" brings home whoever has a routine. One who has none (see OnReturnedWithTarget) stayed at
-    ; the escort's destination for good: they are walked home.
-    Core.ReleaseLinger(agent)
+    StorageUtil.UnsetIntValue(agent, "Intel_StaysOn")
+    If stays && Core.FindSlotByActor(agent) < 0
+        ; 4.3: they brought somebody to where the player is, and have a word to say about it: a while at the player's side, as
+        ; a guide stays. Let go on the spot, they were out at the door again before that word was spoken (Ysolda, test game, 2026-12-23).
+        StartTargetLinger(agent, player)
+    Else
+        ; "Normal AI" brings home whoever has a routine. One who has none (see OnReturnedWithTarget) stayed at
+        ; the escort's destination for good: they are walked home.
+        Core.ReleaseLinger(agent)
+    EndIf
     StorageUtil.SetFloatValue(agent, "Intel_TaskCooldown", Utility.GetCurrentRealTime())
 EndFunction
 
@@ -2780,6 +3303,9 @@ Function HandleMessageState(Int slot, Actor agent, Int taskState)
     ; (Disabled counts as gone, see HandleFetchState. Not on the way back: the message has been delivered,
     ; and the return only needs the agent.)
     If target == None || target.IsDead() || (target.IsDisabled() && taskState != 3)
+        If BeingReleased(slot, agent, "deliver_message")
+            Return
+        EndIf
         Core.NotifyPlayer(agent.GetDisplayName() + " could not find the recipient")
         Core.ClearSlot(slot, true)
         Core.ReleaseLinger(agent)
@@ -2817,12 +3343,89 @@ Function HandleAtTarget_Message(Int slot, Actor agent, Actor target)
     OnArrivedToDeliver(slot, agent, target)
 EndFunction
 
+Actor Function SenderMeant(String said, Actor akAgent)
+    {4.3: who sent a message, by the name an order gives: the player, or somebody there is. None: nobody was named, or
+    the name is nobody's here (it is told on as it was written).}
+    If said == "" || IntelEngine.IsNoneWord(said)
+        Return None
+    EndIf
+    Actor player = Game.GetPlayer()
+    If said == player.GetDisplayName() || said == "player" || said == "me"
+        Return player
+    EndIf
+    Return IntelEngine_Speech.MessageRecipient(said, akAgent)
+EndFunction
+
+Actor Function MessageFor(Actor akAgent, String targetName, Actor akSender, Actor akRecipient = None)
+    {4.3: whom a message is for; None when nobody goes (it was said why). A whole name is that person, "the jarl" the one
+    of the hold it is said in, "the jarl of Riften" that hold's. Several it could be: the messenger asks, and nobody
+    sets off to whoever happens to be nearer. (IntelEngine_Speech.MessageRecipient; everybody else is still looked up
+    as before: a wrong person fetched can be sent home again, a word in the wrong ear stays there.)}
+    Actor player = Game.GetPlayer()
+    If akRecipient != None
+        Return akRecipient
+    EndIf
+    If targetName == player.GetDisplayName()
+        Return player
+    EndIf
+    Actor found = IntelEngine_Speech.MessageRecipient(targetName, akAgent)
+    If found != None
+        Return found
+    EndIf
+    String doubt = IntelEngine_Speech.RecipientDoubt(targetName)
+    If doubt == ""
+        Core.DebugMsg("DeliverMessage: recipient '" + targetName + "' was not found")
+        Core.NotifyPlayer(UnresolvedTargetLine(akAgent, targetName))
+        Return None
+    EndIf
+    Core.DebugMsg("DeliverMessage: recipient '" + targetName + "' could be " + doubt)
+    If akSender == player
+        Core.TellFailure(akAgent, akAgent.GetDisplayName() + " was asked to take a message to " + targetName + " and has not set off: it is not clear who is meant, " + doubt + ". " + akAgent.GetDisplayName() + " asks which one.", player)
+    Else
+        Core.NotifyPlayer(akAgent.GetDisplayName() + " cannot tell who is meant by " + targetName + ": " + doubt + ".")
+    EndIf
+    Return None
+EndFunction
+
 Function OnArrivedToDeliver(Int slot, Actor agent, Actor target)
+    {The one place where a message is handed over. The tick, the arrival at close range and the deadline can all lead
+    here for one arrival, and any call into another script lets the next one in: the slot was marked only after the
+    first such call, so two of them could tell it twice. The plugin decides in one step (MessageHanded).}
+    String msgContent = StorageUtil.GetStringValue(agent, "Intel_Message")
+    If msgContent == ""
+        ; Come too late: the errand is over and its words are cleared away.
+        Core.DebugMsg(agent.GetDisplayName() + " has no message to deliver (any more)")
+        If Core.FindSlotByAgent(agent) == slot && Core.SlotStates[slot] != 0
+            Core.ClearSlot(slot, true)
+            Core.ReleaseLinger(agent)
+        EndIf
+        Return
+    EndIf
+    Actor player = Game.GetPlayer()
+    String question = StorageUtil.GetStringValue(agent, "Intel_MessageQuestion")
+    Bool asks = question != "" && !IntelEngine.IsNoneWord(question)
+    If !asks
+        question = ""
+    EndIf
+    Int ticket = StorageUtil.GetIntValue(agent, "Intel_MessageTicket")
+    Actor sender = StorageUtil.GetFormValue(agent, "Intel_MessageFrom") as Actor
+    String senderName = StorageUtil.GetStringValue(agent, "Intel_MessageFromName")
+    ; The player saw it only if the recipient is where the player is, and the messenger got there in view.
+    ; Asking only where the messenger is took "the messenger lives in this inn and is already back" for
+    ; "the player saw the delivery": no way back, no report, and the handover narrated as if in the room.
+    Bool playerPresent = WithThePlayer(agent) && WithThePlayer(target) && StorageUtil.GetIntValue(agent, "Intel_ArrivedUnseen") != 1
+
+    ; From here on they know it: a memory of the recipient's own (who came, from whom, what was said, where), one of the
+    ; messenger's when it happened out of hearing, and what the director plans with. Nobody else's.
+    Int handed = IntelEngine_Speech.MessageHanded(ticket, agent, target, sender, senderName, msgContent, question, playerPresent)
+    If handed == 0
+        Core.DebugMsg(agent.GetDisplayName() + " is already telling " + target.GetDisplayName() + " (the same arrival reported twice)")
+        Return
+    EndIf
+
     ; Immediately mark slot inactive so the 0.5s monitoring loop doesn't re-enter
     ; during waits below. BeginDeliveryReturn or ClearSlotRestoreFollower does full cleanup.
     Core.MarkSlotProcessing(slot, agent)
-
-    String msgContent = StorageUtil.GetStringValue(agent, "Intel_Message")
 
     Core.DebugMsg(agent.GetDisplayName() + " delivering message to " + target.GetDisplayName())
 
@@ -2830,12 +3433,14 @@ Function OnArrivedToDeliver(Int slot, Actor agent, Actor target)
     Core.RemoveIntelPackages(agent)
     PO3_SKSEFunctions.SetLinkedRef(agent, None, Core.IntelEngine_TravelTarget)
 
-    ; Store message on recipient so they remember it
-    ; This makes the message appear in their prompt context via decorators
-    Core.StoreReceivedMessage(target, agent, msgContent)
-
-    ; Persistent memory — agent remembers delivering this message
-    Core.SendPersistentMemory(agent, target, agent.GetDisplayName() + " delivered a message to " + target.GetDisplayName() + ": " + msgContent)
+    If handed == 2
+        ; It was handed over before (a game loaded in between, an arrival noticed late): nothing is said a second time and
+        ; nothing arranged again, only the way back is left.
+        StorageUtil.UnsetIntValue(agent, "Intel_ArrivedUnseen")
+        StorageUtil.SetStringValue(agent, "Intel_Result", "delivered")
+        BeginDeliveryReturn(slot, agent)
+        Return
+    EndIf
 
     ; If the message included a meeting request, schedule it now
     String meetLoc = StorageUtil.GetStringValue(agent, "Intel_DeliveryMeetLocation")
@@ -2847,6 +3452,7 @@ Function OnArrivedToDeliver(Int slot, Actor agent, Actor target)
             Bool scheduled = Core.Schedule.ScheduleMeeting(target, meetLoc, meetTimeStr)
             If scheduled
                 Core.DebugMsg("Scheduled meeting for " + target.GetDisplayName() + " at " + meetLoc + " " + meetTimeStr)
+                IntelEngine_Speech.MessageMeeting(ticket, meetLoc + ", " + meetTimeStr)
             Else
                 Core.DebugMsg("Failed to schedule meeting for " + target.GetDisplayName())
             EndIf
@@ -2862,17 +3468,10 @@ Function OnArrivedToDeliver(Int slot, Actor agent, Actor target)
     StorageUtil.UnsetStringValue(agent, "Intel_DeliveryMeetTime")
 
     ; Deliver the message — narration depends on player proximity
-    Actor player = Game.GetPlayer()
-    ; The player saw it only if the recipient is where the player is, and the messenger got there in view.
-    ; Asking only where the messenger is took "the messenger lives in this inn and is already back" for
-    ; "the player saw the delivery": no way back, no report, and the handover narrated as if in the room.
-    Bool playerPresent = (agent.GetParentCell() == player.GetParentCell()) && (target.GetParentCell() == player.GetParentCell())         && StorageUtil.GetIntValue(agent, "Intel_ArrivedUnseen") != 1
     StorageUtil.UnsetIntValue(agent, "Intel_ArrivedUnseen")
     String agentName = agent.GetDisplayName()
     String targetName = target.GetDisplayName()
 
-    String question = StorageUtil.GetStringValue(agent, "Intel_MessageQuestion")
-    Bool asks = question != "" && !IntelEngine.IsNoneWord(question)
     String asked = ""
     If asks && question != msgContent
         asked = ", and asked, for " + player.GetDisplayName() + ": \"" + question + "\""
@@ -2885,11 +3484,19 @@ Function OnArrivedToDeliver(Int slot, Actor agent, Actor target)
         agent.SetLookAt(target)
         target.SetLookAt(agent)
         Utility.Wait(0.5)
-        Core.SendTaskNarration(target, agentName + " found " + targetName + " and delivered a message: \"" + msgContent + "\"" + asked, agent)
+        String fromWhom = ""
+        If senderName != "" && !asks
+            fromWhom = " from " + senderName
+        EndIf
+        String handover = agentName + " found " + targetName + " and delivered a message" + fromWhom + ": \"" + msgContent + "\"" + asked
+        ; Said to them, not to the room: whoever else stands there learns what the recipient says to it and no more. (A
+        ; SkyrimNet that cannot keep an event to a few people narrates it as before.)
+        If !IntelEngine_Speech.MessageSaid(target, agent, handover)
+            Core.SendTaskNarration(target, handover, agent)
+        EndIf
         ; Heard live: the answer is given where the player hears it, nothing to bring back.
         StorageUtil.UnsetStringValue(agent, "Intel_MessageQuestion")
     Else
-        Core.SendPersistentMemory(target, agent, agentName + " came and told " + targetName + ": \"" + msgContent + "\"" + asked)
         If asks
             ; A4: the recipient's answer, from one model call; collected on the way back (CheckDeliveryReturnArrival).
             StorageUtil.SetIntValue(agent, "Intel_AnswerStamp", IntelEngine_Speech.AskForAnswer(target, agent, question, msgContent))
@@ -2929,6 +3536,7 @@ Function BeginDeliveryReturn(Int slot, Actor agent)
     agent.EvaluatePackage()
 
     Core.SetSlotState(slot, agent, 3)  ; returning
+    TimeForNextLeg(slot, agent, player)
     Core.InitializeStuckTrackingForSlot(slot, agent)
 
     ; Re-arm proximity on agent→player for the delivery return trip.
@@ -2984,6 +3592,11 @@ Function CollectAnswer(Actor agent, Int waitSeconds = 0)
         Return
     EndIf
     StorageUtil.SetStringValue(agent, "Intel_MessageAnswer", answer)
+    ; 4.3: kept with the message, and remembered by the two of them. Below: an errand whose message was handed over by an
+    ; older version.
+    If IntelEngine_Speech.MessageAnswered(agent, answer)
+        Return
+    EndIf
     Actor target = StorageUtil.GetFormValue(agent, "Intel_TargetNPC") as Actor
     String playerName = Game.GetPlayer().GetDisplayName()
     If target != None
@@ -2993,18 +3606,25 @@ Function CollectAnswer(Actor agent, Int waitSeconds = 0)
     EndIf
 EndFunction
 
+Bool Function WithThePlayer(Actor who)
+    {In the player's cell, or (out of doors, where a cell's border runs through every street) loaded and within talking
+    reach. The cell alone was asked, and an answer brought back across such a border was dropped, and a message handed
+    over two steps from the player was told to nobody's ears.}
+    Actor player = Game.GetPlayer()
+    Return who.GetParentCell() == player.GetParentCell() || (who.Is3DLoaded() && player.Is3DLoaded() && who.GetDistance(player) <= 1500.0)
+EndFunction
+
 Function OnReturnedFromDelivery(Int slot, Actor agent)
-    ; Immediately mark slot inactive so the 0.5s monitoring loop doesn't re-enter
-    ; during the Utility.Wait below. ClearSlotRestoreFollower does the full cleanup.
-    Core.MarkSlotProcessing(slot, agent)
+    ; Once (Core.ClaimEnd): no other look re-enters during the calls and waits below, and none that saw the return in the
+    ; same moment tells it again. ClearSlotRestoreFollower does the full cleanup.
+    If !Core.ClaimEnd(slot, agent, "deliver_message")
+        Return
+    EndIf
 
     String targetName = Core.SlotTargetNames[slot]
     String agentName = agent.GetDisplayName()
     Actor player = Game.GetPlayer()
-    ; With the player: in their cell, or (out of doors, where a cell's border runs through every street) loaded and
-    ; within talking reach. The cell alone was asked, and an answer brought back across such a border was dropped.
-    Bool playerPresent = (agent.GetParentCell() == player.GetParentCell()) \
-        || (agent.Is3DLoaded() && player.Is3DLoaded() && agent.GetDistance(player) <= 1500.0)
+    Bool playerPresent = WithThePlayer(agent)
 
     ; A4: a question's answer is told on return whatever "report back" says (it is what the errand was for). An answer
     ; still on its way is waited for a few seconds at most; none at all is said as such.
@@ -3055,7 +3675,7 @@ EndFunction
 ; SEARCH FOR ACTOR STATE MACHINE
 ; =============================================================================
 
-Function HandleSearchState(Int slot, Actor agent, Int taskState)
+Function HandleSearchState(Int slot, Actor agent, Int taskState, Float began)
     Actor target = StorageUtil.GetFormValue(agent, "Intel_TargetNPC") as Actor
     ; A3: leading the player to a place is this same walk, with the place's marker for its goal (LeadTheWay).
     Bool toPlace = StorageUtil.GetIntValue(agent, "Intel_LeadPlace") == 1
@@ -3066,9 +3686,20 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
 
     ; (Disabled counts as gone, see HandleFetchState.)
     If goal == None || (!toPlace && (target.IsDead() || target.IsDisabled()))
+        If LeadIsOver(slot, agent, taskState, began)
+            Return
+        EndIf
         Core.NotifyPlayer(agent.GetDisplayName() + " could not find their target")
         Core.ClearSlot(slot, true)
         Core.ReleaseLinger(agent)
+        Return
+    EndIf
+
+    ; Whoever went through a door first waits for the other, or is followed by them.
+    If ADoorBetween(slot, agent, goal, taskState, began)
+        Return
+    EndIf
+    If taskState == 1 && BroughtBack(slot, agent, began)
         Return
     EndIf
 
@@ -3082,7 +3713,16 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
 
     If taskState == 1
         ; Searching - check departure, arrival, and player distance
-        If CheckDeparture(slot, agent)
+        ; A town's map marker may have no renderable mesh. Its persistent coordinates
+        ; still count when the guide is in that cell or exterior world.
+        Bool isThere = false
+        If goal.Is3DLoaded() || (toPlace && StorageUtil.GetIntValue(agent, "Intel_OutingGuide", 0) == slot + 1 && \
+                (agent.GetParentCell() == goal.GetParentCell() || (agent.GetWorldSpace() && agent.GetWorldSpace() == goal.GetWorldSpace())))
+            isThere = agent.GetDistance(goal) <= IntelEngine.GetArrivalThreshold(agent, goal)
+        EndIf
+        ; (Whoever is there has nowhere to set out to: asked at the very door of the place, the guide was still ending a sentence
+        ; there when the lead was called off, as somebody who never left. Mikael before Dragonsreach, test game, 2026-12-23.)
+        If !isThere && CheckDeparture(slot, agent)
             Return
         EndIf
         ; Reached a waypoint the stuck recovery sent them to (Layer B): on to the target again. The other
@@ -3091,19 +3731,16 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
         If Core.CheckWaypointArrival(slot, agent, goal)
             Return
         EndIf
-        If goal.Is3DLoaded()
-            Float distToTarget = agent.GetDistance(goal)
-            If distToTarget <= IntelEngine.GetArrivalThreshold(agent, goal)
-                ; Arrived at target! (At a place: once the player has caught up, and from the doorstep when they go in.)
-                If !toPlace
+        If isThere
+            ; Arrived at target! (At a place: once the player has caught up, and from the doorstep when they go in.)
+            If !toPlace
+                ArrivedOnLead(slot, agent, target, toPlace)
+                Return
+            ElseIf GuideMayFinish(agent)
+                If GuideIsAtTheDoor(agent, goal)
                     ArrivedOnLead(slot, agent, target, toPlace)
-                    Return
-                ElseIf GuideMayFinish(agent)
-                    If GuideIsAtTheDoor(agent, goal)
-                        ArrivedOnLead(slot, agent, target, toPlace)
-                    EndIf
-                    Return
                 EndIf
+                Return
             EndIf
         EndIf
 
@@ -3112,9 +3749,9 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
 
         ; Check if player fell behind
         Actor player = Game.GetPlayer()
-        If player.Is3DLoaded()
+        If player.Is3DLoaded() && SpaceOf(agent) == SpaceOf(player)
             Float distToPlayer = agent.GetDistance(player)
-            If distToPlayer > LEAD_PAUSE_DISTANCE
+            If distToPlayer > LEAD_PAUSE_DISTANCE && !LeadIsOver(slot, agent, taskState, began)
                 ; Player fell behind - pause and wait
                 Core.DebugMsg(agent.GetDisplayName() + " pausing to wait for player (dist=" + distToPlayer + ")")
                 Core.RemoveIntelPackages(agent, false)
@@ -3124,11 +3761,11 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
                 StorageUtil.UnsetFormValue(agent, "Intel_CurrentWaypoint")
                 ActorUtil.AddPackageOverride(agent, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
                 agent.EvaluatePackage()
-
-                Core.SetSlotState(slot, agent, 5)  ; waiting for player
-                ; The wait had no end: with the player busy elsewhere in the same area the agent stood
-                ; there for good. After SEARCH_WAIT_MAX_HOURS the search is given up (HandleTaskTimeout).
-                Core.SetSlotDeadline(slot, Utility.GetCurrentGameTime() + SEARCH_WAIT_MAX_HOURS / 24.0)
+                ; 5: waiting for the player. The wait had no end: with the player busy elsewhere in the same area
+                ; the agent stood there for good. After SEARCH_WAIT_MAX_HOURS the search is given up (HandleTaskTimeout).
+                If !Core.SetStateOfTask(slot, agent, 5, began, Utility.GetCurrentGameTime() + SEARCH_WAIT_MAX_HOURS / 24.0)
+                    LeadIsOver(slot, agent, taskState, began, true)
+                EndIf
             EndIf
         EndIf
 
@@ -3137,18 +3774,21 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
         Actor player = Game.GetPlayer()
         If player.Is3DLoaded()
             Float distToPlayer = agent.GetDistance(player)
-            If distToPlayer <= LEAD_RESUME_DISTANCE
+            ; (Waiting at a door, they see the player come out, by another one too. And a player who went on alone is there.)
+            If distToPlayer <= LEAD_RESUME_DISTANCE || (distToPlayer <= LEAD_PAUSE_DISTANCE && StorageUtil.GetFormValue(agent, "Intel_LeadDoorway") != None) || \
+                    PlayerIsThere(agent, goal)
+                If LeadIsOver(slot, agent, taskState, began)
+                    Return
+                EndIf
                 ; Player caught up — resume search
+                StorageUtil.UnsetFormValue(agent, "Intel_LeadDoorway")
                 Core.DebugMsg(agent.GetDisplayName() + " resuming search, player caught up")
                 ActorUtil.RemovePackageOverride(agent, Core.SandboxNearPlayerPackage)
                 Package travelPkg = Core.GetTravelPackage(Core.SlotSpeeds[slot])
                 PO3_SKSEFunctions.SetLinkedRef(agent, goal, Core.IntelEngine_TravelTarget)
                 ActorUtil.AddPackageOverride(agent, travelPkg, Core.PRIORITY_TRAVEL, 1)
                 agent.EvaluatePackage()
-                Core.SetSlotState(slot, agent, 1)  ; back to searching
-                ; Standing still was the wait, not being stuck: the stuck counter starts afresh. And the
-                ; search gets its overall time limit back in place of the limit of the wait.
-                IntelEngine.ResetStuckSlot(slot, agent)
+                ; Back to searching (1), and the search gets its overall time limit back in place of the limit of the wait.
                 Float searchBegan = StorageUtil.GetFloatValue(agent, "Intel_TaskAllocatedAt", 0.0)
                 If searchBegan <= 0.0
                     searchBegan = Utility.GetCurrentGameTime()
@@ -3157,9 +3797,173 @@ Function HandleSearchState(Int slot, Actor agent, Int taskState)
                 If searchLimit < Utility.GetCurrentGameTime() + SEARCH_WAIT_MAX_HOURS / 24.0
                     searchLimit = Utility.GetCurrentGameTime() + SEARCH_WAIT_MAX_HOURS / 24.0
                 EndIf
-                Core.SetSlotDeadline(slot, searchLimit)
+                If !Core.SetStateOfTask(slot, agent, 1, began, searchLimit)
+                    LeadIsOver(slot, agent, taskState, began, true)
+                    Return
+                EndIf
+                IntelEngine.ArmProximityArrival(slot, agent as ObjectReference, goal, Self, "IntelEngine_NPCTasks", "OnProximityArrived")
+                ; Standing still was the wait, not being stuck: the stuck counter starts afresh.
+                IntelEngine.ResetStuckSlot(slot, agent)
             EndIf
         EndIf
+    EndIf
+EndFunction
+
+Form Function SpaceOf(Actor who)
+    {Where somebody is, to say whether two people are together: the room indoors, the land out of doors.}
+    Cell here = who.GetParentCell()
+    If here != None && here.IsInterior()
+        Return here
+    EndIf
+    Return who.GetWorldSpace()
+EndFunction
+
+Function LeadBegins(Actor agent)
+    {The place the two set out from (ADoorBetween keeps it up to date): who is still there later is the one behind.}
+    StorageUtil.UnsetFormValue(agent, "Intel_LeadDoorway")
+    StorageUtil.UnsetFormValue(agent, "Intel_LeadShared")
+    Form here = SpaceOf(agent)
+    If here != None && here == SpaceOf(Game.GetPlayer())
+        StorageUtil.SetFormValue(agent, "Intel_LeadShared", here)
+    EndIf
+EndFunction
+
+Bool Function BeingReleased(Int slot, Actor agent, String taskType)
+    {A target missing because the task is over and they are just being let go, called off or given another one in the middle
+    of this look: nobody is told that they could not find it, and the other task goes on.}
+    Return !Core.SlotHolds(slot, agent) || StorageUtil.GetIntValue(agent, "Intel_State", -1) < 0 || Core.SlotTaskTypes[slot] != taskType
+EndFunction
+
+Bool Function LeadIsOver(Int slot, Actor agent, Int taskState, Float began, Bool putOn = false)
+    {Is the lead over that this look began with? A look takes several frames, and in any of them the lead can be called off
+    or the guide be given another task (called off in a test game, 2026-12-23, and in the same second they were waiting
+    beyond the door and could not find their target). Asked before something is put on the guide and once more after it
+    (putOn): Core.ReleaseAgent takes Intel_State off first of all and only then what they carry, so whatever came too
+    late for it comes off again here.}
+    Int stateNow = StorageUtil.GetIntValue(agent, "Intel_State", -1)
+    Bool sameLead = StorageUtil.GetFloatValue(agent, "Intel_TaskAllocatedAt", -1.0) == began
+    If stateNow == taskState && sameLead && Core.SlotHolds(slot, agent)
+        Return false
+    EndIf
+    If putOn && (stateNow < 0 || !sameLead) && StorageUtil.GetIntValue(agent, "Intel_LingerPhase", 0) == 0
+        StorageUtil.UnsetFormValue(agent, "Intel_LeadDoorway")
+        StorageUtil.UnsetFloatValue(agent, "Intel_LeadDoorAgain")
+        Core.TakeOffLate(agent)
+    EndIf
+    Return true
+EndFunction
+
+Bool Function ADoorBetween(Int slot, Actor agent, ObjectReference goal, Int taskState, Float began)
+    {4.3: the guide and the player are not under one roof: one of them went through a door first. A guide who went ahead
+    waits on the far side of the door they took, as anybody would, until the player comes after them. The same when the
+    player looks in at a house on the way: the guide waits at its door.
+    This used to read as "the player fell behind" (through a door no distance can be told, the game answers with the
+    largest number there is), and the wait was put on them while the game was just letting go of them: they were run to
+    the end of their way at once, and when the player came out ten or twenty seconds later the game set them down among the
+    rocks behind the inn, where nobody can take a step (Uthgerd, every time, in a test game of 2026-12-23).
+    When the player is the one who went ahead, the guide comes after them on their own walk, and nobody "falls behind"
+    through a door (HandleSearchState).
+    True: they wait at a door, and that is all there is to look at this time.}
+    Actor player = Game.GetPlayer()
+    Form here = SpaceOf(agent)
+    Form there = SpaceOf(player)
+    If here == None || there == None
+        Return false
+    EndIf
+    ObjectReference doorway = StorageUtil.GetFormValue(agent, "Intel_LeadDoorway") as ObjectReference
+    Bool waiting = taskState == 5 && doorway != None
+    Bool goes = here != there && PlayerIsThere(agent, goal)
+    If here == there
+        If StorageUtil.GetFormValue(agent, "Intel_LeadShared") != here
+            StorageUtil.SetFormValue(agent, "Intel_LeadShared", here)
+            Core.StepsOntoGround(agent)      ; (the player came right behind them, see there)
+        EndIf
+        If waiting && agent.Is3DLoaded() && agent.GetDistance(player) > LEAD_RESUME_DISTANCE && !Core.PlayerCanSee(agent)
+            Core.SetBesideDoor(agent, doorway, goal, false)   ; (the player was through before the second time below, and the game has misplaced them)
+        EndIf
+        Return false
+    EndIf
+    If waiting && !goes
+        ; Set there a second time a moment later: whoever has only just gone through the door is still on the way they were
+        ; on, and the game goes by that when the player comes out, wherever they were set down in between (seen in a test
+        ; game: 4 of 5 on the rocks; after the second time, at the door each time). And out of sight the game can send
+        ; them off to their own day, whatever package they carry (see CheckLingeringTargets).
+        Float again = StorageUtil.GetFloatValue(agent, "Intel_LeadDoorAgain", 0.0)
+        Float toGo = again - Utility.GetCurrentRealTime()
+        Bool due = again > 0.0 && (toGo <= 0.0 || toGo > 30.0)   ; (30: from before the game was restarted)
+        Core.SetBesideDoor(agent, doorway, goal, due)
+        If due
+            StorageUtil.UnsetFloatValue(agent, "Intel_LeadDoorAgain")
+        EndIf
+        Return true
+    EndIf
+    Bool ahead = StorageUtil.GetFormValue(agent, "Intel_LeadShared") == there
+    If !ahead
+        ; Out of doors while the player looks in somewhere: at that door.
+        ahead = there == (player.GetParentCell() as Form) && here != (agent.GetParentCell() as Form)
+    EndIf
+    If ahead && !goes
+        doorway = IntelEngine_Speech.DoorAhead(agent, player)
+        If doorway != None && doorway != goal
+            WaitBeyondDoor(slot, agent, doorway, goal, taskState, began)
+            Return true
+        EndIf
+    EndIf
+    Return false
+EndFunction
+
+Bool Function BroughtBack(Int slot, Actor agent, Float began)
+    {Who finds no way for a quarter of a minute (the player stands in it, in a corner of a porch) is put at the end of it by
+    the game, however far that is: a guide stood at the palace while the two had only just left the inn (a test game,
+    2026-12-23). They are back with the player before the next look, past them, and go on. Twice in one lead at the most.}
+    Float[] back = IntelEngine_Speech.CarriedOff(agent, slot)
+    If back.Length < 3
+        Return false
+    ElseIf LeadIsOver(slot, agent, 1, began)
+        Return true
+    EndIf
+    Core.DebugMsg(agent.GetDisplayName() + " was put at the end of the way in one step, far from the player: back to them")
+    agent.MoveTo(Game.GetPlayer(), back[0], back[1], back[2])
+    If !LeadIsOver(slot, agent, 1, began)
+        IntelEngine.ResetStuckSlot(slot, agent)
+        If agent.Is3DLoaded()
+            agent.EvaluatePackage()
+        EndIf
+    EndIf
+    Return true
+EndFunction
+
+Bool Function PlayerIsThere(Actor agent, ObjectReference goal)
+    {The player went on alone and is under the roof the two are going to: whoever leads them waits no longer and comes in
+    to them (GuideGoesIn).}
+    Actor player = Game.GetPlayer()
+    If !player.IsInInterior()
+        Return false
+    ElseIf goal.GetParentCell() == player.GetParentCell()
+        Return true
+    EndIf
+    ObjectReference inside = IntelEngine_Speech.GuideDoor(agent, goal, false)
+    Return inside != None && IntelEngine_Speech.InRoomOf(player, inside)
+EndFunction
+
+Function WaitBeyondDoor(Int slot, Actor agent, ObjectReference doorway, ObjectReference goal, Int taskState, Float began)
+    {The wait of a guide who is through the door ahead of the player (ADoorBetween). They are out of sight: the wait is
+    put on them first, and then they are set at the door, whatever the game made of the way they were on.}
+    If LeadIsOver(slot, agent, taskState, began)
+        Return
+    EndIf
+    Core.DebugMsg(agent.GetDisplayName() + " is through the door ahead of the player and waits on the other side")
+    IntelEngine.DisarmProximityArrival(slot)
+    StorageUtil.SetFormValue(agent, "Intel_LeadDoorway", doorway)
+    StorageUtil.SetFloatValue(agent, "Intel_LeadDoorAgain", Utility.GetCurrentRealTime() + 2.5)
+    StorageUtil.UnsetFormValue(agent, "Intel_CurrentWaypoint")
+    Core.RemoveIntelPackages(agent, false)
+    PO3_SKSEFunctions.SetLinkedRef(agent, agent as ObjectReference, Core.IntelEngine_TravelTarget)
+    ActorUtil.AddPackageOverride(agent, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
+    agent.EvaluatePackage()
+    Core.SetBesideDoor(agent, doorway, goal, true)
+    If !Core.SetStateOfTask(slot, agent, 5, began, Utility.GetCurrentGameTime() + SEARCH_WAIT_MAX_HOURS / 24.0)
+        LeadIsOver(slot, agent, taskState, began, true)      ; (called off or replaced while the move was made)
     EndIf
 EndFunction
 
@@ -3203,46 +4007,94 @@ Function GuideGoesIn(Actor agent, ObjectReference inside, String place)
     If StorageUtil.GetIntValue(agent, "Intel_LingerPhase", 0) > 0
         ClearLingerSlot(agent)
     EndIf
+    HoldForTheWait(agent)
+    IntelEngine_Doors.StaysIn(agent, inside)      ; 4.3: the lead is over, and the door is kept open while they wait in there
     PO3_SKSEFunctions.SetLinkedRef(agent, agent as ObjectReference, Core.IntelEngine_TravelTarget)
     ActorUtil.AddPackageOverride(agent, Core.SandboxNearPlayerPackage, Core.PRIORITY_SANDBOX, 1)
     If agent.Is3DLoaded()
         agent.EvaluatePackage()
     EndIf
     Bool playerInside = IntelEngine_Speech.InRoomOf(player, inside)
-    Core.SetAtDoor(agent, inside)
+    If playerInside
+        Core.SetAtDoor(agent, inside)
+    Else
+        Core.SetBesideDoor(agent, inside, None, true)   ; (the player comes in after them, by the same door)
+    EndIf
     If playerInside
         ; The player was there first: they come in to them.
         Utility.Wait(0.3)
         StartTargetLinger(agent, player)
-        Core.SendTaskNarration(agent, agent.GetDisplayName() + " led " + player.GetDisplayName() + " to " + place + ".", player)
+        ; 4.3: said as it is by now. "led to" alone left them at the door in their own mind: they went on asking the
+        ; player in (Farsilus, 22 Dec 2026). Only when the two really are in there.
+        String arrived = agent.GetDisplayName() + " led " + player.GetDisplayName() + " to " + place
+        If IntelEngine_Speech.InRoomOf(agent, inside) && IntelEngine_Speech.InRoomOf(player, inside)
+            arrived += " and came in after them. Both are inside now"
+        EndIf
+        Core.SendTaskNarration(agent, arrived + ".", player)
         Return
     EndIf
     StorageUtil.SetIntValue(agent, "Intel_LingerPhase", 3)
-    StorageUtil.SetIntValue(agent, "Intel_LingerGuide", 1)
+    ; (1 gone in ahead of the player; 2 the door has not let them through yet, or nobody can say who was first.)
+    String led = agent.GetDisplayName() + " led " + player.GetDisplayName() + " to " + place
+    If IntelEngine_Speech.InRoomOf(agent, inside)
+        StorageUtil.SetIntValue(agent, "Intel_LingerGuide", 1)
+        led += " and went in ahead"
+    Else
+        StorageUtil.SetIntValue(agent, "Intel_LingerGuide", 2)
+    EndIf
     StorageUtil.SetFormValue(agent, "Intel_LingerAgent", player)
     StorageUtil.SetStringValue(agent, "Intel_LingerDestName", place)
     StorageUtil.SetFloatValue(agent, "Intel_LingerStart", Utility.GetCurrentGameTime())
     StorageUtil.SetFormValue(agent, "Intel_LingerDestRef", inside)
     StorageUtil.FormListAdd(self, "Intel_LingeringTargets", agent, false)
-    Core.SendTransientEvent(agent, player, agent.GetDisplayName() + " led " + player.GetDisplayName() + " to " + place + " and went in ahead.")
+    Core.SendTransientEvent(agent, player, led + ".")
     Core.DebugMsg(agent.GetDisplayName() + " went in ahead and waits inside for the player")
     Core.RequestTick(Core.UPDATE_INTERVAL)
 EndFunction
 
 Function ArrivedOnLead(Int slot, Actor agent, Actor target, Bool toPlace)
     {The end of a lead: at the person (SearchForActor) or at the place (LeadTheWay).}
+    If IntelEngine_API.GuideFollowWait(agent)
+        Return
+    EndIf
     If !toPlace
-        OnArrivedAtSearchTarget(slot, agent, target)
+        If Core.ClaimGuideArrival(slot, agent, target, false)
+            OnArrivedAtSearchTarget(slot, agent, target)
+        EndIf
         Return
     EndIf
     String place = Core.SlotTargetNames[slot]
     Actor player = Game.GetPlayer()
     ObjectReference goal = StorageUtil.GetFormValue(agent, "Intel_DestMarker") as ObjectReference
+    If StorageUtil.GetIntValue(agent, "Intel_OutingGuide", 0) == slot + 1 && StorageUtil.GetStringValue(agent, "Intel_TaskOrigin") == "Outing"
+        Location site = Game.GetFormEx(StorageUtil.GetIntValue(agent, "Intel_OutingPlace", 0)) as Location
+        If !site || !agent.Is3DLoaded() || !player.IsInLocation(site) || !agent.IsInLocation(site) || agent.GetDistance(player) > LEAD_PAUSE_DISTANCE
+            Return
+        EndIf
+        If agent.GetParentCell() != player.GetParentCell() && (agent.IsInInterior() || player.IsInInterior() || agent.GetWorldSpace() != player.GetWorldSpace())
+            Return
+        EndIf
+        If StorageUtil.GetIntValue(agent, "Intel_OutingGuide", 0) != slot + 1 || !Core.ClaimGuideArrival(slot, agent, goal, true)
+            Return
+        EndIf
+        StorageUtil.SetIntValue(agent, "Intel_OutingGuide", -1)
+        StorageUtil.SetFloatValue(agent, "Intel_OutingThere", Utility.GetCurrentGameTime())
+        StorageUtil.SetStringValue(agent, "Intel_Result", "success")
+        StorageUtil.UnsetFloatValue(agent, "Intel_LeadDoorSince")
+        Core.ClearSlotRestoreFollower(slot, agent)
+        IntelEngine_Quests keeper = Quest.GetQuest("IntelEngine_QuestKeeper") as IntelEngine_Quests
+        If keeper
+            keeper.ContinueOuting(agent, Core)
+        EndIf
+        Core.SendTransientEvent(agent, player, agent.GetDisplayName() + " and " + player.GetDisplayName() + " reached " + place + " together for their outing.")
+        Return
+    EndIf
     ; (Read before the slot's end wipes them.) Who is of the player's party goes on following them, in and out: a stay
     ; put on top of that took them away from it.
     Bool party = StorageUtil.GetIntValue(agent, "Intel_WasFollower") == 1 || Core.IsFollowingPlayer(agent) || IntelEngine.StoryPartyHeld(agent)
-    ; The poll and the DLL's word of the arrival both come here: the first one has it.
-    Core.MarkSlotProcessing(slot, agent)
+    If !Core.ClaimGuideArrival(slot, agent, goal, true)
+        Return
+    EndIf
     Core.DebugMsg(agent.GetDisplayName() + " led the way to " + place)
     Bool together = agent.GetParentCell() == player.GetParentCell() || (agent.Is3DLoaded() && player.Is3DLoaded() && agent.GetDistance(player) <= LEAD_PAUSE_DISTANCE)
     If together
@@ -3252,13 +4104,29 @@ Function ArrivedOnLead(Int slot, Actor agent, Actor target, Bool toPlace)
     If !party
         inside = IntelEngine_Speech.GuideDoor(agent, goal, true)
     EndIf
+    ; 4.3: a door that stays shut for them is told as it is: they stand before it.
+    String shut = ""
+    If inside == None && goal != None
+        Int way = IntelEngine_Doors.WayAtGoal(agent, player, goal)
+        Int home = StorageUtil.GetIntValue(agent, "Intel_LeadHome")
+        If way == 2 && home != 0      ; (a home that is known by a mark before the house, not by its door)
+            way = IntelEngine_Doors.OpenFor(home, agent, player)
+        EndIf
+        If way == 0
+            shut = " The door there is locked, and they stay outside."
+        ElseIf way == 1
+            shut = " It is somebody else's home, and they stay outside."
+        EndIf
+    EndIf
+    If inside != None
+        IntelEngine_API.GuideFollowDoor(agent, goal)
+    EndIf
     Core.RemoveIntelPackages(agent, false)
     PO3_SKSEFunctions.SetLinkedRef(agent, None, Core.IntelEngine_TravelTarget)
     StorageUtil.SetStringValue(agent, "Intel_Result", "success")
-    StorageUtil.UnsetIntValue(agent, "Intel_LeadPlace")
     StorageUtil.UnsetFloatValue(agent, "Intel_LeadDoorSince")
     ; The slot first: whoever holds one is no longer handled as staying (CheckLingeringTargets), and its end takes our
-    ; packages off.
+    ; packages off (and Intel_LeadPlace, once their history has it that they led the way).
     Core.ClearSlotRestoreFollower(slot, agent)
     If inside != None
         GuideGoesIn(agent, inside, place)
@@ -3272,9 +4140,9 @@ Function ArrivedOnLead(Int slot, Actor agent, Actor target, Bool toPlace)
         StartTargetLinger(agent, player)
     EndIf
     If together
-        Core.SendTaskNarration(agent, agent.GetDisplayName() + " led " + player.GetDisplayName() + " to " + place + ".", player)
+        Core.SendTaskNarration(agent, agent.GetDisplayName() + " led " + player.GetDisplayName() + " to " + place + "." + shut, player)
     Else
-        Core.SendTransientEvent(agent, player, agent.GetDisplayName() + " reached " + place + ".")
+        Core.SendTransientEvent(agent, player, agent.GetDisplayName() + " reached " + place + "." + shut)
     EndIf
 EndFunction
 
@@ -3292,9 +4160,10 @@ Function OnArrivedAtSearchTarget(Int slot, Actor agent, Actor target)
     Core.ClearSlotRestoreFollower(slot, agent)
     Core.ReleaseLinger(agent)   ; see OnReturnedWithTarget: one with no routine of their own is walked home
 
-    ; Narration — player should be here (they were being led), but check anyway
+    ; An interior can span a whole dungeon. Only say they arrived
+    ; together if the player actually caught up with the guide.
     Actor player = Game.GetPlayer()
-    If agent.GetParentCell() == player.GetParentCell()
+    If agent.GetParentCell() == player.GetParentCell() && agent.GetDistance(player) <= LEAD_PAUSE_DISTANCE
         Core.SendTaskNarration(agent, agent.GetDisplayName() + " arrived with " + player.GetDisplayName() + " at " + target.GetDisplayName() + "'s location.")
     Else
         Core.SendTransientEvent(agent, target, agent.GetDisplayName() + " found " + target.GetDisplayName() + ".")
@@ -3347,12 +4216,22 @@ Function HandleDepartureFailure(Int slot, Actor agent)
         ; Player isn't looking — teleport silently to destination instead of cancelling
         ObjectReference dest = StorageUtil.GetFormValue(agent, "Intel_DestMarker") as ObjectReference
         If dest != None
+            If Core.AtShutDoor(agent, dest) > 0      ; 4.3: before the door, when that is locked for them
+                Core.DebugMsg(agentName + " failed to depart (off-screen) - on the way to a locked door")
+                If agent.Is3DLoaded()
+                    agent.EvaluatePackage()
+                EndIf
+                Return
+            EndIf
             Core.DebugMsg(agentName + " failed to depart (off-screen) - teleporting to destination")
             ; (Not onto a spot in front of the player, see CheckIfStuck.)
             If !Core.PlaceForUnseenArrival(agent, dest)
                 agent.MoveTo(dest, 0.0, 0.0, 50.0)
+                Utility.Wait(0.3)
             EndIf
-            agent.EvaluatePackage()
+            If agent.Is3DLoaded()
+                agent.EvaluatePackage()
+            EndIf
             Return
         EndIf
     EndIf
@@ -3402,6 +4281,10 @@ Function CheckIfStuck(Int slot, Actor npc)
         ; Moving normally — nothing to do
         Return
     EndIf
+    If Core.GoesThroughDoor(npc)
+        IntelEngine.ResetStuckSlot(slot, npc)
+        Return
+    EndIf
 
     String taskType = Core.SlotTaskTypes[slot]
     Int taskState = Core.SlotStates[slot]
@@ -3415,25 +4298,24 @@ Function CheckIfStuck(Int slot, Actor npc)
         dest = StorageUtil.GetFormValue(npc, "Intel_DestMarker") as ObjectReference
     EndIf
 
+    ; 4.3: before the door of whom they go to, and it stays locked for them: they wait there and are not stuck.
+    Int shutDoor = 0
+    If !isReturning
+        shutDoor = Core.AtShutDoor(npc, dest, status == 3)
+    EndIf
+    If shutDoor == 2
+        IntelEngine.ResetStuckSlot(slot, npc)
+        If StorageUtil.GetIntValue(npc, "Intel_ToldShutDoor") != 1 && Core.PlayerCanSee(npc)
+            StorageUtil.SetIntValue(npc, "Intel_ToldShutDoor", 1)
+            Core.SendTaskNarration(npc, npc.GetDisplayName() + " stands at the door behind which " + Core.SlotTargetNames[slot] + " is. It is locked, and they wait outside.", Game.GetPlayer())
+        EndIf
+        Return
+    EndIf
+
     If status == 1
-        ; First stuck attempt + on-screen — narrate once so the NPC reacts in-character
-        ; Double guard: C++ counter == 1 AND StorageUtil flag to prevent any repeat
-        If npc.Is3DLoaded() && IntelEngine.GetStuckRecoveryAttempts(slot) == 1 \
-                && StorageUtil.GetIntValue(npc, "Intel_TaskStuckNarrated") != 1
-            StorageUtil.SetIntValue(npc, "Intel_TaskStuckNarrated", 1)
-            String npcName = npc.GetDisplayName()
-            String target = Core.SlotTargetNames[slot]
-            If taskType == "fetch_npc"
-                Core.SendTaskNarration(npc, npcName + " felt their feet catch on something and couldn't move for a moment, stumbling on the way to " + target + ".")
-            ElseIf taskType == "deliver_message"
-                Core.SendTaskNarration(npc, npcName + " felt their feet catch on something and couldn't move for a moment, stumbling on the way to deliver a message to " + target + ".")
-            ElseIf taskType == "search_for_actor"
-                Core.SendTaskNarration(npc, npcName + " felt their feet catch on something and couldn't move for a moment, stumbling while searching.")
-            ElseIf taskType == "escort_target"
-                Core.SendTaskNarration(npc, npcName + " felt their feet catch on something and couldn't move for a moment, stumbling while escorting " + target + ".")
-            Else
-                Core.SendTaskNarration(npc, npcName + " felt their feet catch on something and couldn't move for a moment.")
-            EndIf
+        ; First stuck attempt: said the same as on a trip, once a day a person (Travel.TellHalt).
+        If IntelEngine.GetStuckRecoveryAttempts(slot) == 1
+            Travel.TellHalt(npc)
         EndIf
 
         Core.SoftStuckRecovery(npc, slot, dest)
@@ -3450,7 +4332,8 @@ Function CheckIfStuck(Int slot, Actor npc)
             Return
         EndIf
 
-        If taskType == "search_for_actor"
+        Bool toPlace = taskType == "search_for_actor" && StorageUtil.GetIntValue(npc, "Intel_LeadPlace") == 1
+        If taskType == "search_for_actor" && !toPlace
             ; No waypoint found. After 4+ failed teleport cycles (~80s stuck),
             ; bring the search target to the player area as a last resort.
             ; Looks like the target wandered into range naturally.
@@ -3478,9 +4361,19 @@ Function CheckIfStuck(Int slot, Actor npc)
             Return
         EndIf
 
-        If isReturning
+        If isReturning || toPlace
             ; Progressive distance from C++ StuckDetector
             Float distance = IntelEngine.GetTeleportDistance(slot)
+            If toPlace
+                ; 4.3: a place cannot come to its guide as somebody they look for can, and nothing at all was done here: they
+                ; stood at the wall until the day was over. They go on from where the player has got to, and not from so far
+                ; behind that the player would have "fallen behind" (LEAD_PAUSE_DISTANCE).
+                If distance > 500.0
+                    distance = 500.0
+                EndIf
+                StorageUtil.UnsetFormValue(npc, "Intel_CurrentWaypoint")
+                PO3_SKSEFunctions.SetLinkedRef(npc, dest, Core.IntelEngine_TravelTarget)
+            EndIf
             Core.DebugMsg("Teleport behind player at " + distance + " units for " + npc.GetDisplayName())
             PlaceNearPlayerUnseen(npc, distance, true)
             If !Core.SlotHolds(slot, npc)
@@ -3494,14 +4387,22 @@ Function CheckIfStuck(Int slot, Actor npc)
                 ActorUtil.AddPackageOverride(npc, travelPkg, Core.PRIORITY_TRAVEL, 1)
             EndIf
             npc.EvaluatePackage()
+        ElseIf shutDoor == 1
+            IntelEngine.ResetStuckSlot(slot, npc)      ; 4.3: never beside whom they go to, behind a locked door
+            If npc.Is3DLoaded()
+                npc.EvaluatePackage()
+            EndIf
         ElseIf dest != None
             Core.DebugMsg("Task stuck recovery exhausted - teleporting " + npc.GetDisplayName())
             ; Not onto a spot in front of the player when the one they are going to stands there: then
             ; they are put at the way in (indoors) or well behind the player, and walk the rest.
             If !Core.PlaceForUnseenArrival(npc, dest)
                 npc.MoveTo(dest, 0.0, 0.0, 50.0)
+                Utility.Wait(0.3)
             EndIf
-            npc.EvaluatePackage()
+            If npc.Is3DLoaded()
+                npc.EvaluatePackage()
+            EndIf
         EndIf
     EndIf
 EndFunction
@@ -3518,6 +4419,23 @@ Function SetDistanceBasedDeadline(Int slot, Actor agent, ObjectReference target,
     IntelEngine_Speech.ErrandProgress(slot, agent)   ; (H35: where they set off from, for StillOnTheWay)
 EndFunction
 
+Function TimeForNextLeg(Int slot, Actor agent, ObjectReference goal)
+    {4.3: an errand has two ways (there and back; to somebody and on with them), and one limit covered both, a messenger's
+    even the first alone. A slow way there used all of it up: it ran out five seconds after two had found each other, and the
+    fetch ended as failed (a test game, 2026-12-24); an answer on its way back was lost the same way. So the second way has a
+    limit of its own from the moment it begins, by the distance from here, and how far they have come is counted from here as
+    well (StillOnTheWay). One that runs longer still stays as it is. None running: HandleTaskTimeout is at work and sets the
+    next one itself (RearmDeadlineAfterTimeout).}
+    Float limit = Core.SlotDeadlines[slot]
+    If limit <= 0.0
+        Return
+    EndIf
+    SetDistanceBasedDeadline(slot, agent, goal, false)
+    If limit > Core.SlotDeadlines[slot]
+        Core.SetSlotDeadline(slot, limit)
+    EndIf
+EndFunction
+
 Bool Function StillOnTheWay(Int slot, Actor agent, String taskType, Int taskState)
     {The time limit of an errand ran out while the player is looking on, the one sent still on the way out. The limit
     is there for somebody who is getting nowhere. One sent to a person indoors gets the shortest there is (one game
@@ -3526,8 +4444,10 @@ Bool Function StillOnTheWay(Int slot, Actor agent, String taskType, Int taskStat
     couldn't get going and gave up" (the user, 2026-12-14: "why couldn't Nimriel fetch Severio"; set at 5:50, called
     off at 7:00, see ROADMAP H35). So in the player's sight: whoever has come ERRAND_PROGRESS_UNITS since the limit was
     last looked at, or is kept talking, gets another MIN_TASK_HOURS, up to MAX_TASK_HOURS in all. Whoever has not is
-    called off as before. Out of sight nothing changes (they are set down at the place, unseen).}
-    If taskState != 1 || (taskType != "fetch_npc" && taskType != "deliver_message")
+    called off as before. Out of sight nothing changes (they are set down at the place, unseen).
+    The same for two on an escort, for one who has handed a message over and is on the way back, and for one who brings
+    somebody along (state 3).}
+    If !(taskState == 3 && (taskType == "escort_target" || taskType == "deliver_message" || taskType == "fetch_npc")) && (taskState != 1 || (taskType != "fetch_npc" && taskType != "deliver_message"))
         Return false
     EndIf
     Float now = Utility.GetCurrentGameTime()
@@ -3536,7 +4456,7 @@ Bool Function StillOnTheWay(Int slot, Actor agent, String taskType, Int taskStat
         Return false
     EndIf
     Float moved = IntelEngine_Speech.ErrandProgress(slot, agent)
-    If moved >= 0.0 && moved < ERRAND_PROGRESS_UNITS && !Core.IsHeldByTalk(agent)
+    If moved >= 0.0 && moved < ERRAND_PROGRESS_UNITS && !Core.IsHeldByTalk(agent) && !(taskState == 3 && taskType == "fetch_npc" && WaitsForTheOther(agent))
         Return false
     EndIf
     Float until = now + MIN_TASK_HOURS / 24.0
@@ -3547,6 +4467,18 @@ Bool Function StillOnTheWay(Int slot, Actor agent, String taskType, Int taskStat
     Core.SetSlotDeadline(slot, until)
     Core.DebugMsg(agent.GetDisplayName() + " is past the time limit but still getting there in the player's sight (" + moved + " units since) -> more time")
     Return true
+EndFunction
+
+Bool Function WaitsForTheOther(Actor agent)
+    {4.3: the one sent to fetch somebody is back with the player, and the one they brought is still walking up. How far the one
+    sent has come says nothing then: the limit ran out with her in sight, fifteen metres away and coming nearer, and it was
+    told as "found Ysolda but could not bring them over" (a test game, 2026-12-24). That wait has an end of its own
+    (CheckReturnArrival: there, or no nearer for TARGET_WAIT_SECONDS), so the errand goes on for as long as it does.}
+    If StorageUtil.GetIntValue(agent, "Intel_TargetWaitCycles") < 1
+        Return false
+    EndIf
+    Float waited = Utility.GetCurrentRealTime() - StorageUtil.GetFloatValue(agent, "Intel_TargetWaitSince", 0.0)
+    Return waited >= 0.0 && waited < TARGET_WAIT_SECONDS
 EndFunction
 
 String Function TimeUpWords(String taskType, Int taskState, String targetName)
@@ -3564,6 +4496,16 @@ String Function TimeUpWords(String taskType, Int taskState, String targetName)
     Return IntelEngine.BuildStuckNarration(taskType)
 EndFunction
 
+String Function LockedOutWords(String taskType, String targetName)
+    {4.3: what is told of an errand that ended before a locked door (HandleTaskTimeout).}
+    If taskType == "deliver_message"
+        Return "set out with a message for " + targetName + ", found the door locked and nobody to open it, and gave the errand up."
+    ElseIf taskType == "fetch_npc"
+        Return "set out to fetch " + targetName + ", found the door locked and nobody to open it, and gave the errand up."
+    EndIf
+    Return "found the door of " + targetName + " locked and nobody to open it, and gave the errand up."
+EndFunction
+
 Function TellNobody(Actor akAgent, String targetName)
     {A name that stands for nobody in the game, told to the one who was to go to them. When a story they have a part
     in speaks of that name it is somebody the story only talks about. "X could not be found" was then read as "X is
@@ -3576,12 +4518,22 @@ Function TellNobody(Actor akAgent, String targetName)
         Core.TellFailure(akAgent, targetName + " is out of reach: not here, and nowhere " + who + " could lead anyone. " + who + " cannot go looking for " + targetName + " and can only tell what they know of them.")
         Return
     EndIf
-    String suggestion = GetNPCSuggestion(targetName)
-    If suggestion != ""
-        Core.TellFailure(akAgent, targetName + " could not be found. The closest known name is " + suggestion + ".")
-    Else
-        Core.TellFailure(akAgent, targetName + " could not be found.")
+    Core.TellFailure(akAgent, UnresolvedTargetLine(akAgent, targetName))
+EndFunction
+
+String Function UnresolvedTargetLine(Actor agent, String targetName)
+    ; Lookup deliberately excludes the acting NPC. A suggestion can still
+    ; name that same actor. Do not tell them that they are missing.
+    If agent != None && targetName == agent.GetDisplayName()
+        Return targetName + " recognizes their own name and is unsure who else was meant."
     EndIf
+    String suggestion = GetNPCSuggestion(targetName)
+    If suggestion == targetName
+        Return targetName + " is known by name, but no clear destination could be determined."
+    ElseIf suggestion != ""
+        Return targetName + " could not be found. The closest known name is " + suggestion + "."
+    EndIf
+    Return targetName + " could not be found."
 EndFunction
 
 String Function GetNPCSuggestion(String searchedName)

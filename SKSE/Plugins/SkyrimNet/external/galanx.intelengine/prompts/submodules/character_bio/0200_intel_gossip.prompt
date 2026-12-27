@@ -6,7 +6,11 @@
 {% set renderedGossip = replace(replace(replace(replace(replace(replace(replace(renderedGossip, "%07", "\u0007"), "%09", "\t"), "%0A", "\n"), "%0B", "\u000b"), "%0C", "\f"), "%0D", "\r"), "%1B", "\u001b") %}
 {% set renderedGossip = replace(renderedGossip, "%25", "%") %}
 {% if renderedGossip != "" %}
+{# A sheet kept by a version before 4.3 still says how long ago each rumor was told, as of the day it was written ("just now"
+   for weeks). Since then no age stands there; so none is shown from the old ones either. #}
+{% for sheetWord in [" (just now)\n", " (a few minutes ago)\n", " (a short while ago)\n", " (earlier today)\n", " (yesterday)\n", " (a day ago)\n", " (a couple of days ago)\n", " (a few days ago)\n", " (several days ago)\n", " (some time ago)\n"] %}{% set renderedGossip = replace(renderedGossip, sheetWord, "\n") %}{% endfor %}
 {{ renderedGossip }}
+This is hearsay. Only name my own source. I may be mistaken. Never claim I saw it. Let it rest unless it matters to this conversation.
 {% endif %}
 {% else %}
 {% set gossipHeard = papyrus_util("GetStringList", actorUUID, "Intel_GossipHeard") %}
@@ -18,6 +22,7 @@
 {% set currentTime = get_global_value("GameDaysPassed") %}
 {% if length(gossipHeard) > 0 %}
 ## Rumors Heard
+These are secondhand accounts. Keep each source and uncertainty intact.
 
 {% for _entry in gossipHeard %}{% set idx = length(gossipHeard) - loop.index1 %}{% set rumor = at(gossipHeard, idx) %}{% set source = at(gossipHeardFrom, idx) %}{% set hoursPassed = (currentTime - at(gossipHeardTimes, idx)) * 24.0 %}
 - {{ source }} told {{ decnpc(actorUUID).name }}: {{ rumor }} ({% if hoursPassed < 1.0 %}just now{% elif hoursPassed < 3.0 %}a short while ago{% elif hoursPassed < 12.0 %}earlier today{% elif hoursPassed < 24.0 %}yesterday{% elif hoursPassed < 48.0 %}a day ago{% elif hoursPassed < 72.0 %}a couple of days ago{% elif hoursPassed < 120.0 %}a few days ago{% elif hoursPassed < 168.0 %}several days ago{% else %}some time ago{% endif %})

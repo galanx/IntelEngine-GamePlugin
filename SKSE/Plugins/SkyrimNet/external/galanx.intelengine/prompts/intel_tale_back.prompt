@@ -1,0 +1,33 @@
+{# IntelEngine tales: with what the player goes back to whoever asked, where they have just decided that something stays unsaid (TaleVoice::Backs;
+   the last look at a new story in TaleAuthor.cpp).
+   Context: player_name, asker_name, asker_work, ask, asked / asked_why (when it was asked for in talk), known (as for the player's words: what
+   holds on every way), ways (facts: what came besides on that way, the decision first), text_language. #}
+[ system ]
+You keep the journal of one person in a Skyrim story: {{ player_name }}. Answer with ONLY one raw JSON object.
+
+[ user ]
+# What {{ player_name }} knows, in the order it came
+- {{ asker_name }}, {{ asker_work }}, {% if exists("asked") %}asked {{ player_name }} {{ asked }}.{% if asked_why != "" %} The reason they gave: "{{ asked_why }}"{% endif %}{% else %}asked {{ player_name }} for help: "{{ ask }}"{% endif %}
+{% for f in known %}{% if f.how == "told" %}- {{ f.who }} told {{ player_name }}: {{ f.text }}
+{% else if f.how == "answered" %}- {{ f.who }} answered: {{ f.text }}
+{% else if f.how == "said" %}- {{ player_name }} decided, and said to {{ f.who }}: "{{ f.text }}"
+{% else if f.how == "has" %}- {{ player_name }} has this now: {{ f.thing }}
+{% else if f.how == "read" %}- {{ player_name }} has read what stands in it ({{ f.thing }}): "{{ f.text }}"
+{% else if f.how == "gave" %}- {{ player_name }} gave this to {{ f.who }}: {{ f.thing }}
+{% else if f.how == "came" %}- {{ f.text }}
+{% else %}- From {{ player_name }}'s journal: {{ f.text }}
+{% endif %}{% endfor %}
+# How it came out{% if length(ways) > 1 %}: one of these ways{% endif %}
+{% for w in ways %}{{ loop.index1 }}.{% for f in w.facts %}{% if f.how == "told" %} {{ f.who }} told {{ player_name }}: {{ f.text }}.{% else if f.how == "answered" %} {{ f.who }} answered: {{ f.text }}.{% else if f.how == "said" %} {{ player_name }} decided, and said to {{ f.who }}: "{{ f.text }}"{% else if f.how == "has" %} {{ player_name }} has this now: {{ f.thing }}.{% else if f.how == "read" %} {{ player_name }} has read ({{ f.thing }}): "{{ f.text }}"{% else if f.how == "gave" %} {{ player_name }} gave this to {{ f.who }}: {{ f.thing }}.{% else if f.how == "came" %} {{ f.text }}{% else %} From the journal: {{ f.text }}{% endif %}{% endfor %}
+
+{% endfor %}
+# Now {{ player_name }} goes back to {{ asker_name }}, who asked and was not there for any of it
+For each way:
+"kept": the words of that way, copied, that say {{ player_name }} keeps something from somebody: a secret held, a silence promised, a lie to be told. "" where no words there say so. That somebody keeps or gives away a thing, that something is still open, or that another takes the blame or will not speak, is no such word. What {{ asker_name }} told {{ player_name }} themselves, asked for or had a part in is no secret from them.
+"from": the name of the one who is not to know it by those words, or "". Often it is {{ asker_name }}, and often somebody else.
+"secret": where it is {{ asker_name }}, what they must not learn, then: whose secret it is, and what it is.
+"goal": where it is {{ asker_name }}, the line in {{ player_name }}'s journal for this last talk, one sentence of at most 100 characters: "Tell {speaker} how it ended, and keep ... to yourself", with the secret in two to six words that {{ player_name }} knows it by ("Tell {speaker} how it ended, and keep the boy's hiding place to yourself"). It says nothing else, and nothing about what {{ asker_name }} is to hear.
+Where it is somebody else or nobody, "secret" and "goal" are "": {{ asker_name }} may hear all of it.
+Answer exactly like {"ways":[{"kept":"","from":"","secret":"","goal":""}{% if length(ways) > 1 %},{"kept":"...","from":"{{ asker_name }}","secret":"...","goal":"Tell {speaker} how it ended, and keep ... to yourself"}{% endif %}{% if length(ways) > 2 %},{"kept":"...","from":"...","secret":"","goal":""}{% endif %}]}
+{% if text_language != "" %}Write "goal" in {{ text_language }}, as an order to {{ player_name }}, with the name of {{ asker_name }} in it in place of {speaker}.
+{% endif %}

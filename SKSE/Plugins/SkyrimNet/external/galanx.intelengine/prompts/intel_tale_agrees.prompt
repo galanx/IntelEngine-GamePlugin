@@ -1,0 +1,31 @@
+{# IntelEngine tales: what the player says to somebody they have gone to with what they decided, and what that one answers (TaleVoice::Meetings,
+   Agreed; asked only where intel_tale_goes has found such a talk). Context: player_name, known (as for the player's words: what they know by
+   then), spent (what they had found, and may have given away since), npc_name, npc_is (a woman or a man, and what they do), truth (what npc_name knows and wants themselves), goal (the journal's line for the
+   talk), does (what the story has npc_name do then, or ""), ends and later (the journal's last words on this way, and what is still open by then), text_language. #}
+[ system ]
+You write one short talk in a Skyrim story: what {{ player_name }} says to {{ npc_name }}, and what {{ npc_name }} answers. Answer with ONLY one raw JSON object.
+
+[ user ]
+# What {{ player_name }} knows by now, in the order it came
+{% for f in known %}{% if f.how == "told" %}- {{ f.who }} told {{ player_name }}: {{ f.text }}
+{% else if f.how == "answered" %}- {{ f.who }} answered: {{ f.text }}
+{% else if f.how == "said" %}- {{ player_name }} decided, and said to {{ f.who }}: "{{ f.text }}"
+{% else if f.how == "has" %}- {{ player_name }} has this now: {{ f.thing }}
+{% else if f.how == "read" %}- {{ player_name }} has read what stands in it ({{ f.thing }}): "{{ f.text }}"
+{% else if f.how == "gave" %}- {{ player_name }} gave this to {{ f.who }}: {{ f.thing }}
+{% else if f.how == "came" %}- {{ f.text }}
+{% else %}- From {{ player_name }}'s journal: {{ f.text }}
+{% endif %}{% endfor %}{% if spent != "" %}- {{ player_name }} found this, and does not have it any more: {{ spent }}
+{% endif %}
+# Now {{ player_name }} stands before {{ npc_name }}{% if npc_is != "" %} ({{ npc_is }}){% endif %}
+The journal says: "{{ goal }}"
+What {{ npc_name }} knows and wants, and {{ player_name }} does not know: "{{ truth }}"
+{% if does != "" %}What {{ npc_name }} does in the end: {{ does }}
+{% endif %}How the story ends after it: {{ ends }}{% if later != "" %} {{ later }}{% endif %}
+
+# The talk
+"say": what {{ player_name }} says to {{ npc_name }}'s face ("you"): one or two plain spoken sentences, at most 160 characters. It is what the journal's line says, and why {{ player_name }} comes with it: what they have decided, or what {{ npc_name }} has done to them by the list. What is said of anybody stands in the list just so: who did it, who said it, who has it. {{ player_name }} has only what the list gives them: no coin, no friend and no power that does not stand there, and no word of what only {{ npc_name }} knows. What {{ player_name }} has promised somebody to keep to themselves stays unsaid.
+"answer": what comes of it, told of {{ npc_name }} in one sentence of at most 160 characters that begins with "{{ npc_name }}" and has no "you" in it: what they will do now{% if does != "" %}, which is what stands above{% endif %}, and why, out of what they know and want themselves, with what they let go of for it: "Hild will give Ulfberth until spring, for she would rather keep a neighbour than the gold". How the story ends stays true after it: what has not happened there yet, they only promise, put off or refuse.
+Answer exactly like {"say":"...","answer":"..."}
+{% if text_language != "" %}Write both in {{ text_language }}.
+{% endif %}

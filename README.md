@@ -1,12 +1,21 @@
 # IntelEngine
+
+![IntelEngine 4.3](https://raw.githubusercontent.com/galanx/IntelEngine-GamePlugin/v4.3.0/media/cover-4.3.0.png)
+
+[Download the full installer for 4.3.0](https://github.com/galanx/IntelEngine-GamePlugin/releases/download/v4.3.0/IntelEngine-v4.3.0.zip) · [Read the release notes](https://github.com/galanx/IntelEngine-GamePlugin/releases/tag/v4.3.0)
+
+Use the installer ZIP for Mod Organizer 2 or Vortex. The automatic source downloads omit bundled components.
+
 ### NPC Autonomy, Faction Politics & Player-Driven Task Framework for SkyrimNet
 
 > [!IMPORTANT]
-> **IntelEngine 4.2.0** requires **SkyrimNet 1.3.1 or newer**. The installer includes **Magelight UI 1.11.0**. Keep it enabled unless another mod provides that version or newer.
+> **IntelEngine 4.3.0** requires **SkyrimNet 1.3.1 or newer**. Install Magelight UI for the dashboard and choices. Phantasm adds optional character previews. Both are included. [Check which copies to install](#choosing-the-ui-components).
 >
-> Install the full release ZIP over 4.1.1. Your saves and settings carry over. Task approval now defaults to **Everyone**. Switch off **Stories may kill real people** if you prefer fictional victims.
+> **Ready for SkyrimNet 1.5.** IntelEngine uses Actions V2 when available and supports classic actions on earlier SkyrimNet versions.
 >
-> Read the [4.2 changelog](CHANGELOG.md) for visits, companion awareness, story controls, upgrade details and testing. The release build was played on Skyrim SE 1.5.97 with SkyrimNet 1.4.2.
+> **Updating from 4.2** — Back up your paired .ess and .skse files and any custom settings. Install the full release ZIP into a fresh mod in Mod Organizer. Disable the old IntelEngine folder and enable the new one in the same position. Keep one active copy of IntelEngine.esp. Preserve your own settings.yaml, factions.yaml and factions.d files under SKSE/Plugins/SkyrimNet/config/plugins/IntelEngine/. If SKSE/Plugins/IntelEngine/data lies in the old mod's folder, take it along too: faction politics are kept there. Actions you switched off on the dashboard are on again after an update. Switch them off once more under Shift+7 → Actions, and don't copy the old action files. No converter is needed for 4.2 saves. For rollback, restore the old mod together with the original save pair.
+>
+> Open **Shift+7 → World** for the map, timeline, connections and quests. See the [4.3 changelog](CHANGELOG.md) and the [FAQ](FAQ.md) for companion orders, family data and the difference between a lead and an active quest.
 >
 > IntelEngine was created by [Galanx](https://github.com/galanx).
 > **Have issues? Report them here:** [IntelEngine GamePlugin issues](https://github.com/galanx/IntelEngine-GamePlugin/issues). Include your Skyrim, SKSE, SkyrimNet and IntelEngine versions and relevant logs with personal information removed.
@@ -23,6 +32,22 @@ IntelEngine has two parts that work together to make Skyrim's NPCs feel alive.
 **Part 1 — Player-Driven Actions:** You tell NPCs what to do through natural conversation and they follow through physically across the entire game world. Scheduling is the core — meetings, fetches, and deliveries all support future time expressions.
 
 **Part 2 — Dungeon Master (AI-Driven Stories):** An LLM Dungeon Master observes the world state and decides when NPCs should act on their own — seeking you out, ambushing you, spreading gossip, delivering messages, offering quests, and interacting with each other.
+
+---
+
+## Your First Evening
+
+Nothing of IntelEngine comes before you are out of Helgen. After that, walk into a town and talk to somebody who lives there. Give it a few minutes, and the town has its first story. Somebody you know a little may come over with it, or it goes round as talk and you hear of it by asking: innkeepers hear the most. A question mark under **Shift+7 → World → Map** shows where somebody may have work for you.
+
+What you do comes back to you. How a story ended is talked about in the inn, and the people in it remember. Letters, visits and people who miss you take a few days and some history with you. While one of the game's own quests is moving on, the town's stories wait their turn.
+
+**Shift+7** opens the map, the talk of the day and your stories. The first page of the MCM shows the key.
+
+### Still Quiet After an Hour?
+
+Look under **Shift+7 → Tasks**. When the model that writes the stories gives no answer, *What Went Wrong* comes first on that page and says where to look. A short notice on the screen tells you once a session, too. The place is SkyrimNet's AI Models page: `intel_story_dm` needs a model, the account needs credit, and the answers may need more room (**4,096** tokens).
+
+If nothing of the kind stands there, stay in one town a little longer and talk with the people who live in it. **Stories** should be on, and **How alive the world is** on Rumors or Lives. **How often something happens** sets the pace.
 
 ---
 
@@ -73,7 +98,7 @@ Through natural conversation, any NPC can:
 Without any player input, NPCs autonomously:
 
 - **Seek you out** over unfinished business, old friendships, or something they overheard
-- **Share gossip** traced to real events, spreading through chains of up to 10 people
+- **Share gossip** with nearby acquaintances, remembering who actually told them
 - **Ambush you** for real grudges — with stealth approach, combat, and a yield system
 - **Secretly follow you** out of obsession until caught
 - **Deliver messages** from NPCs who can't come themselves
@@ -89,7 +114,7 @@ A living political system where 9 factions (configurable) scheme, trade, and wag
 - **Faction wars** with morale, army strength, off-screen battles, and **player-present battles** with 5 waves of spawned soldiers (22 per side)
 - **Faction quests** — when your standing is 40+ with a faction, they call on you for combat missions, rescue operations, and full-scale battles that affect war outcomes (battles you happen upon: you join automatically at standing 20+)
 - **Political awareness** — NPCs know about recent political events and react to them in conversation
-- **In-game dashboard** (Magelight UI recommended, PrismaUI fallback) with a Politics tab showing all faction relations, active wars, and player standings
+- **In-game dashboard** (Magelight UI) with a Politics tab showing all faction relations, active wars, and player standings
 
 ### Part 4 — The Living World (4.0)
 
@@ -220,13 +245,15 @@ Unlike Fetch — where the NPC goes alone — Search means you travel **together
 > *"Hurry up." / "Run!" / "Pick up the pace."*
 > *"Slow down." / "Walk." / "No rush."*
 
-Adjust an NPC's travel pace on the fly — walk, jog, or run — without interrupting their current task.
+Adjust an NPC's travel pace on the fly — walk, jog, or run — without interrupting their current task. Out of earshot, a click does it: **Shift+7 → Tasks** has Walk, Jog and Run on the card of whoever is travelling, fetching somebody or carrying a message for you. Out of your sight it counts as well: at a run, the rest of the way there takes half as long as at a walk.
 
 ### Cancel Task
 
 > *"Stop." / "Wait." / "Hold on." / "Come back."*
 
 Immediately halts the NPC's current active task. Scheduled tasks are unaffected — those still fire at their appointed time.
+
+On SkyrimNet builds with Actions V2 your word counts right beside them, from the moment they set off. On older builds they have to be a little way off (about 11 to 35 metres) and at least 45 seconds into the task, so that nobody drops an errand on their own. The dashboard cancels a task at any time.
 
 ---
 
@@ -287,7 +314,7 @@ NPCs remember how meetings went. Did the player show up on time? Late? Not at al
 When a message is delivered, the recipient retains who sent it, who carried it, what it said, and when it arrived. This information stays in their character context so they can react naturally — *"Farengar told me about the dragon sighting. That was your warning?"*
 
 ### Known Facts
-Everything the NPC learned through story events — gossip heard, ambush outcomes, stalker catches, quest results. Displayed with natural time references: *"just now"*, *"earlier today"*, *"a few days ago."* Facts expire over time, so recent events feel vivid while old news fades.
+Everything the NPC learned through story events — gossip heard, ambush outcomes, stalker catches, quest results. Displayed with natural time references: *"just now"*, *"earlier today"*, *"a few days ago."* Everybody keeps the last ten, and the oldest makes room for the newest.
 
 ### Gossip Network
 Both rumors the NPC has heard (and from whom) and rumors they've shared (and to whom). Creates a visible web of social information — *"Ysolda told me that Nazeem was seen lurking near the warehouse."*
@@ -315,7 +342,7 @@ When an NPC has travelled to find you, they remember why they came, so their fir
 Four pages in the SkyUI Mod Configuration Menu:
 
 ### Active Tasks
-Real-time view of all 5 task slots — what each NPC is doing, where, and current status. Clear individual tasks or reset everything.
+Real-time view of all 5 task slots — what each NPC is doing, where, and current status. Clear individual tasks or reset everything. Beside them stands the key that opens the dashboard.
 
 ### Scheduled Tasks
 View all pending scheduled tasks with times and targets. Cancel individually or clear all.
@@ -330,7 +357,7 @@ Every setting has one name: the MCM, the dashboard's Settings tab and SkyrimNet'
 | NPCs on a task at once | 5 | 1-5 | How many NPCs can be active at once |
 | Wait at a destination (game hours) | 48 | 6-168 | How long an NPC you sent somewhere waits there for you |
 | Visit ends when you walk away (units) | 800 | 300-2000 | How far you walk before an NPC who stayed with you after a task goes back to their own day |
-| Ask before starting | Everyone | Disabled / Followers only / Everyone | Set per action. The question is a bar at the bottom of the screen and the game goes on (since 4.2: before, it paused the game, and only followers were asked about by default): say your answer, or press Home to choose with keys, mouse or pad. No answer within 30 seconds counts as a silent deny. Director actions never ask |
+| Ask before starting | Everyone | Disabled / Followers only / Everyone | Set per action. The question is a bar at the bottom of the screen and the game goes on (since 4.2: before, it paused the game, and only followers were asked about by default): say your answer, or press Home to choose with keys, mouse or pad. "Not now" is told only to the one who asked, in a friendly way; "Say nothing", or no answer within 30 seconds, leaves it without a word. Not asked at all: a journey that is only a companion's own idea while they are with you (since 4.3), which stays talk. With SkyrimNet 1.5.0, people who don't follow you also deliver a message, fetch or escort somebody without this question, because SkyrimNet checks by itself that they agreed; `AskAfterActionCheck=always` under `[General]` in `IntelEngine.ini` (beside IntelEngine.log) brings it back. Director actions never ask |
 | What followers can be asked to do | All on | On/Off per action | Off: that action is refused for your active followers, without a prompt |
 | Report back after a delivery | On | On/Off | Messengers narrate delivery completion |
 | Wait for you at a meeting (game hours) | 5 | 1-12 | How long NPCs wait at meeting spots |
@@ -346,14 +373,13 @@ How far each kind of story may reach for its NPC ("Stories: how far NPCs travel"
 | Setting | Default | Description |
 |---|---|---|
 | Stories | On | The Story Engine itself: the Dungeon Master |
-| Check interval (game hours) | 3 | How often the Dungeon Master evaluates the world (0.5–168) |
+| Check interval (game hours) | 3 | How often the Dungeon Master evaluates the world (0.5–168). Only at Classic; otherwise "How often something happens" sets the pace |
 | Long absence (days) | 3 | After this many days without meeting you an NPC becomes a candidate; one who has just come to you is left alone for at least as long (1–14) |
 | Longest journey (days) | 1 | How long a story NPC stays on the road before being brought to the end of the journey (0.25–3) |
 | Move a stuck traveller along | On | A story NPC who cannot get on is placed further along, out of your sight; off, they give up |
 | NPCs sent into dangerous places | Block civilians only | Who can be dispatched to dangerous areas (Allow all NPCs / Block civilians only / Allow followers only / Block all NPCs) |
 | NPCs sent into your home | Allow all NPCs | Who can visit when you're at home (the same four) |
-| Quest kinds | All on | One switch each: Clear out enemies, Rescue someone, Find an item, Fight a faction's enemies, Rescue for a faction, Join a faction's battle |
-| Quest expires after (days) | 1 | A quest you were offered and did not finish ends after this many days (1–30) |
+| Quest expires after (days) | 1 | A quest you were offered and did not finish ends after this many days (1–30). A story of the town says in its offer how long it waits |
 | NPCs visit and talk to each other | On | What NPCs do among themselves, with its two kinds (one NPC goes to see another, gossip passed on), a check interval (1.5 game hours) and a rest per NPC (24 game hours) |
 
 ### Story types
@@ -375,15 +401,43 @@ One switch per kind of story. The switch carries a name in plain words; the Dire
 
 ## In-Game Dashboard
 
-IntelEngine provides an optional real-time React dashboard via [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1 or newer** (it comes with IntelEngine's installer since 4.2), with [PrismaUI](https://www.prismaui.dev/) as a frozen fallback. With neither usable host, the dashboard is unavailable but IE gameplay and the MCM remain enabled. The dashboard pauses the game while it is open; IntelEngine's windows do not.
+The dashboard and choice windows use [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1 or newer**. The installer includes Magelight 1.12.5. Select it if a separate installation does not supply 1.12.5 or newer. The dashboard pauses Skyrim while open. The default choice bar leaves the game running.
 
-**IntelEngine's windows** (a story's offer, a decision, a knock at your door, a task to allow, a call to arms) are a bar at the bottom of the screen since 4.2, and the game goes on behind them, in VR too. You keep your controls while a bar is up. Each answer shows an arrow: hold that arrow on the keyboard, or the same direction on a pad's D-pad, until the answer has filled. Those three buttons are kept from the game and from other mods meanwhile; the bar goes by the device you play with (a pad when one is connected, else the keyboard): if one of its three buttons is bound to something you do while playing (moving, fighting), nothing is held and the bar takes the keys itself. Home hands the bar the keys and the mouse (arrows and Enter, 1-3, a click), and Escape gives them back. Or say your answer to the person it is about (it is read from your talk, in any language). The setting "Answer windows by" switches to a window that pauses the game and takes the controls. In VR the bar takes the pointer, or you say your answer; the game goes on there with either setting, because the window host does not pause a VR game. Unanswered, the bar slides away after its time: an offer is neither taken nor refused, a task is not allowed. In `IntelEngine.ini` under `[General]`: `ChoiceKey` (the key, as a DirectInput code; 199 = Home), `ChoiceHoldMs` (how long an answer is held, 700; 0 = not answered by holding), `ChoiceHoldKeys`, `ChoiceHoldPad` and `ChoiceHoldVR` (the three buttons for the first, second and third answer: the arrow keys, the D-pad, and none for a headset's controllers), `ChoiceFocus` (where an answer cannot be held: 1 = the bar takes the keys by itself, 0 = it waits for its key), `ChoicePause=1` (the old window that pauses the game, only as a way back), `ActionFormat` (`auto`, `1` or `2`: SkyrimNet's older action format or Actions V2).
+#### Choosing the UI components
 
-Open with the configured hotkey (default: Shift+7). Skyrim must have foreground focus and exactly the configured Ctrl/Shift/Alt modifiers; release a held combo after returning focus. Another host's input ownership blocks opening without stealing focus or showing a notice. Magelight preserves the dashboard's game pause and supports Escape close; PrismaUI retains its existing X/hotkey close behavior without new Escape support.
+Disable the old IntelEngine folder before upgrading. In Vortex, deploy that change before checking components. Install into a fresh folder or choose Replace. This keeps the installer from detecting a component that will disappear when the old folder is removed. SeverActions 4.9.5 and later no longer supply either component.
 
-Host selection is fixed until restart. In `Data/SKSE/Plugins/SkyrimNet/config/plugins/IntelEngine/settings.yaml`, set `ui.host` to `auto` (default, prefer Magelight), `magelight` (prefer Magelight), or `prismaui` (prefer PrismaUI). Each preference falls back to the other usable host; unknown values warn and use auto. Restart Skyrim after changing this setting; Reload UI does not switch hosts. A missing, too-old or unusable Magelight host logs the reason for PrismaUI fallback.
+* Select **Magelight UI 1.12.5** for the dashboard if it is missing or older. For 3D previews, select **Phantasm 1.3.5** if it is missing or older. Leave each equal or newer standalone copy in control. Preserve custom Phantasm.ini settings.
+* The standard installer checks each DLL separately. When the manager can see DLLs, missing components start selected. Detected components start unselected. The standard installer cannot read versions. In managers that hide DLLs both boxes may start empty. Check them against your mod list before continuing.
+* For automatic version comparisons on Windows, see [the optional profile check](fomod/RuntimeCheck.md). It prepares a separate ZIP with the two defaults set for one profile. Both boxes remain editable.
 
-Change the dashboard hotkey in the dashboard's Settings tab or on the SkyrimNet settings page (click Save); both apply immediately. The MCM has no hotkey option.
+**IntelEngine's windows** appear at the bottom of the screen for story offers, decisions, knocks, tasks and calls to arms. Play continues while the bar is visible. You can also speak your answer when someone is listening. If time runs out, an offer is neither accepted nor declined and a task is not approved.
+
+**Desktop.** Hold the arrow shown on the answer or the corresponding D-pad direction until the bar fills. If these controls conflict with gameplay, the window takes focus instead. Home gives the bar keyboard and mouse focus. Use arrows and Enter, 1–3 or a click. Escape returns focus to the game. The dashboard setting **Answer windows by** can also switch to a window that pauses desktop play.
+
+**VR.** Hold the button shown on your answer for 0.7 seconds. On the stock Oculus layout the two choices use X and B. A third choice adds Y in the middle. IntelEngine checks your current Skyrim mappings for menu shortcuts each time a bar opens. Controls shared with movement, combat, activation or other gameplay actions are excluded. SteamVR overrides and mods that read the hardware directly may be invisible to this check. When there are too few safe buttons, point at your answer or speak where available. VR keeps running in either answer mode.
+
+While the bar is waiting, short taps of the displayed buttons cancel the hold and do not open their menus. Opening another menu gives that menu priority. After the bar closes, release any button you were holding. The next press works normally. The mod never rewrites your bindings.
+
+**Settings.** In `IntelEngine.ini` under `[General]`, `ChoiceHoldVR=auto` selects menu controls by default. If an existing file contains `ChoiceHoldVR=0,0,0`, it keeps pointer mode until you change it to `auto`. Explicit numeric button codes are also preserved. `ChoiceHoldMs=700` sets the duration in milliseconds and 0 disables holds. `ChoiceHoldKeys` and `ChoiceHoldPad` set desktop buttons. `ChoiceKey=199` is Home. `ChoiceFocus=1` gives the bar focus when holding is unavailable and 0 waits for the focus key. `ChoicePause=1` forces the legacy window. `ActionFormat` accepts `auto`, `1` or `2` for SkyrimNet's action format.
+
+Press **Shift+7** while Skyrim has focus, or use the hotkey you configured. Release any held keys after returning to the game. Escape closes the dashboard. If another mod owns keyboard input, finish with that window first.
+
+A missing or incompatible Magelight installation leaves the dashboard unavailable. Check IntelEngine.log, enable the bundled runtime and restart Skyrim. Older UI host preferences are ignored.
+
+**World → Map** shows your current and former companions on a chart of Skyrim or Solstheim. The chart reads actor positions when you open or refresh the dashboard. A location marker can stand for a building or town, and positions for unloaded actors can lag behind their journeys. Select a pin or a name, then choose **Track in journal** to follow that person with a Miscellaneous objective. One person can be tracked at a time. Finding them clears the reminder. **Stop tracking** cancels it without changing their routine.
+
+**The relief map and character previews in 4.3.** Select a person to see their latest known activity. Zoom in and drag to explore nearby terrain. When the game has their model loaded, the map can show a live full-body view. This uses the bundled Phantasm 1.3.5 renderer and Magelight GPU texture images. If your mod list supplies a newer Phantasm, keep the newer copy. Opening the map leaves NPCs on their current schedules. The information you see here stays private to you. Use the controls below the portrait to turn the view or zoom. They appear while Phantasm is showing a live image.
+
+**How they know.** Open **World → Timeline**. Expand **How word spread** beneath a rumor to see who told you. **Show everything (spoilers)** adds the routes through other holds, private talk and who was asked the way to your home. Arrows show the direction information traveled. A refusal appears as text. Older saves can have gaps because earlier builds kept fewer details.
+
+**A private invitation.** Someone you invited can ask a friend who has been to your home for directions. Trust and past exchanges matter. If the friend declines, the visitor can try another person on a later day. The directions apply to that invitation alone. Whoever you told of the house yourself needs nobody's directions to it. Neither person learns who is inside the house. A companion who actually accompanied you inside can remember the address.
+
+**A missed visit.** Some visitors leave a handwritten note or letter outside a home they know. You can read it there or take it with you. Silence can lead to a note. Sending a visitor away ends that attempt. A person you invited may also call while you are away. A writer can ask about the visit later, but has no way of knowing whether you read the paper. Reading a note tied to an offer can bring the conversation forward when you meet. You still decide whether to help.
+
+**Answering an offer.** Choose **Ask me later** to leave the matter open for another meeting or **No, thanks** to turn it down. You can also answer aloud or in chat. For some new stories you can agree on a modest change in the cash reward. Give a clear price, such as “I'll do it for 150 gold.” The other person has to agree to the same amount. Ambiguous or unsupported terms leave the decision with you. The initial price check understands English with digits and gold or septims.
+
+Change the dashboard hotkey in the dashboard's Settings tab or on the SkyrimNet settings page (click Save); both apply immediately. The first page of the MCM shows the key.
 
 ### Tabs
 
@@ -418,7 +472,7 @@ IntelEngine operates as two tightly integrated layers, with a third connecting i
 - **Time parsing** — natural language to game-hour conversion for scheduling
 - **Stuck & departure detection** — native position polling at engine speed, independent per task slot
 - **Cell analysis** — door enumeration, exterior/interior classification, directional scanning
-- **Dashboard bridge** — shared C++ host bridge for Magelight UI (preferred) and PrismaUI with thread-safe C++/Papyrus event routing and JSON state serialization
+- **Dashboard bridge** — C++ bridge for Magelight UI with thread-safe C++/Papyrus event routing and JSON state serialization
 
 **Papyrus Scripts** — game engine integration:
 - AI package management (travel, sandbox, and escort packages at three speed tiers)
@@ -445,6 +499,20 @@ factions:
 
 ---
 
+## IntelEngine writing model
+
+The recommended installer option sets up **Gemma 4 31B** for IntelEngine on your existing provider. Fateless uses `fateless/gemma-4-31b` and OpenRouter uses `google/gemma-4-31b-it`. Other SkyrimNet tasks and custom IntelEngine choices stay in place. Choose **Keep SkyrimNet routing** to skip automatic setup. Both options include the calibrated prompts.
+
+Each quest is written in three drafts at the same time. Every draft is held to the rules of the game, short questions choose the best of those that hold, and your own lines are then put into words by what you know at each step. With Gemma 4 31B that is 16 to 20 requests and about one US cent a quest at list price, see [what it costs](FAQ.md#how-much-does-it-cost-in-tokens). No stronger model is needed. If you want one all the same, an optional last reader can go over each finished quest, see [the last reader](FAQ.md#can-a-stronger-model-check-the-quests).
+
+For an upgrade, a manual install or a mixed-provider setup, see [which model should write the stories](FAQ.md#which-model-should-write-the-stories).
+
+**For contributors: a changed prompt is a new prompt.** Whatever changes what a model reads from IntelEngine is tried again before a release on Gemma 4 31B, DeepSeek V4.1 Flash, DeepSeek V3.2 and Claude Sonnet 5.6. That goes for a prompt's text, a file it includes, its `_chat` form and its form under `decisions`, the lines a script or the DLL adds, and a prompt that is added or removed.
+
+- Say in the pull request which prompts you touched and why. A small change counts too. Line ends and comments do not.
+- The trial uses invented people and talks, and some cases the wording was not fitted to. Nobody's own game goes into it.
+- It is run in development, never by the installer, by a build or while somebody plays, and it costs you nothing: you need not run it yourself. A release waits until every model's results for the present words are in. What could not be tried is named as open, never as passed.
+
 ## Story Engine — The Dungeon Master
 
 The Story Engine is Part 2 of IntelEngine. Every few in-game hours, an LLM Dungeon Master observes the full world state — your location, time of day, NPC memories and relationships — and decides if something should happen. World facts shared by every candidate are shown once, while each NPC's additional knowledge remains attached to them for silent fact-checking. No random dice rolls. Every event is grounded in the actual history of your playthrough.
@@ -462,7 +530,7 @@ Ten story types, each individually toggleable via MCM:
 - **Quest: Rescue** — NPCs plead for help rescuing someone who's been taken. The victim is pre-placed deep inside the dungeon before you enter — restrained in prisoner furniture when available, or found injured in the boss room. The compass guides you through the dungeon to them.
 - **Quest: Find Item** — NPCs send you to retrieve a specific item from a dungeon. A quest chest is placed at the boss room with a guardian enemy. The compass points directly at the chest.
 - **NPC Interaction** — Two NPCs interact independently of you. Arguments, deals, training, whispered conspiracies. Happens whether you're watching or not.
-- **NPC Gossip** — Rumors spread through chains of up to 10 people. Information travels realistically through the world.
+- **NPC Gossip** — Once two people have spoken, the story can stop there or spread through nearby acquaintances. Calm, Normal and Lively allow up to three, four or five people in the whole chain. Only the original exchange adds long-term SkyrimNet memories.
 
 **Background events in SkyrimNet History — implemented, pending live acceptance:** persistent `intel_social` and `intel_story` schemas categorize executed NPC interactions, gossip exchanges and story/seek/informant outcomes. Matching generic memories are replaced rather than duplicated; travel proposals, rejections and cooldown blocks do not emit these types. SkyrimNet's existing automatic-audience distance/configuration filters still apply, so off-screen registration does not guarantee History retention. Politics remains in IntelEngine's Politics tab: SkyrimNet currently has no History-only sink excluded from NPC prompts/memory.
 
@@ -474,7 +542,7 @@ Every event injects facts into NPC bios that persist and influence all future di
 
 ## The Living World (4.0)
 
-Six settings under "Living world" (SkyrimNet's plugin settings page, the MCM's Stories page and the dashboard) decide how much of it you get:
+The main settings under "Living world" (SkyrimNet's plugin settings page, the MCM's Settings page and the dashboard) decide how much of it you get:
 
 | Setting | Choices | Default |
 |---|---|---|
@@ -556,7 +624,7 @@ It preserves the originals in `<stem>_IEbackup/` and creates sibling `<stem>_IEc
 
 Do not repeat conversion or mix original and converted companions. Writer provenance cannot be proved from the save; BEL-to-space is owner policy. Rollback requires the original pair, matching old components and corresponding IntelEngine/SkyrimNet external-data backups; the converter backs up only the pair.
 
-**If you skip conversion:** fixed templates interpret recognized literal percent escapes as controls (for example, `%0A` becomes a newline); `%250A` becomes literal `%0A` without recursion. This does not make native restoration of raw legacy saves safe. See the [API conversion record](docs/DLL_API.md#player-fix-mode-how-to-convert-an-old-save) for exact decoder results and offline byte comparisons.
+**If you skip conversion:** fixed templates interpret recognized literal percent escapes as controls (for example, `%0A` becomes a newline); `%250A` becomes literal `%0A` without recursion. This does not make native restoration of raw legacy saves safe. See the [API conversion record](https://github.com/galanx/IntelEngine-GamePlugin/blob/main/docs/DLL_API.md#player-fix-mode-how-to-convert-an-old-save) for exact decoder results and offline byte comparisons.
 
 In the unconverted VR observation, the Travel task restored and progressed, but three of four original populated facts caches read back empty, the fourth only as a header, and both original rendered histories read back empty despite some raw history remaining. One earlier process crashed; its cause is unproven, and the evidence does not establish that it read the unconverted pair. A restored task is not evidence that skipping conversion is safe.
 
@@ -576,12 +644,14 @@ Both preserved legacy pairs reproduced their verified converted bytes through th
 - [SkyUI](https://www.nexusmods.com/skyrimspecialedition/mods/12604) (MCM)
 - [PapyrusUtil](https://www.nexusmods.com/skyrimspecialedition/mods/13048) (persistent storage)
 - [powerofthree's Papyrus Extender](https://www.nexusmods.com/skyrimspecialedition/mods/22854) (package management, linked refs)
-- [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1+** (comes with IntelEngine's installer, 1.11.0, recommended option; untick it when another mod already gives you 1.11.0 or newer). It draws IntelEngine's windows and the dashboard. Without it no window is shown: offers wait for another meeting and tasks that ask first are not allowed. (Papyrus MessageBox is no longer needed: no window pauses the game.)
+- [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1+** (comes with IntelEngine's installer, 1.12.5, selectable separately). The dashboard pauses the game while open. The default choice bar keeps the game running. Without Magelight UI 1.7.1 or newer the dashboard stays closed, offers wait for another meeting, and tasks go ahead without a question; only item errands are refused.
 
 ### Optional
 
-- [PrismaUI](https://www.prismaui.dev/) — optional frozen dashboard fallback; no new features or fixes on this path. Neither host is required for IE gameplay.
-- SkyrimNet Relationships (2.1 or later) and SkyrimNet Kinship (1.10 or later) — read through their own interfaces for who someone is to you (bond, romance, your children). IntelEngine keeps its own reading of how people stand with you without them.
+IntelEngine works in full without either of these two.
+
+- SkyrimNet Relationships 2.1 or later can supply relationship standings (2.7 or later recommended).
+- SkyrimNet Kinship 1.10 or later can supply your children and their recorded parents, including children added during play (1.13 or later recommended: with it the wider family is known too). World → Connections → Family shows them. Skyrim's own family links and ordinary relationships are there without Kinship. SkyrimNet Relationships alone does not supply parentage.
 
 ---
 

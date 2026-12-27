@@ -1,0 +1,11 @@
+{# Keep temporary local news out of cached bios, warmups, diaries and narration.
+   No event or no explicit participants means no report. #}
+{% if render_mode == "full" and exists("npc") and exists("responseTarget") and exists("triggeringEvent") %}
+{% if default(responseTarget.type, "") == "player" and default(responseTarget.UUID, 0) != 0 and default(npc.UUID, 0) != 0 %}
+{% if default(triggeringEvent.originatingActor, 0) == responseTarget.UUID and default(triggeringEvent.targetActor, 0) == npc.UUID and isValidActor(npc.UUID) %}
+{% set intelTurn = default(triggeringEvent.type, "") %}
+{% if intelTurn == "dialogue_player" or intelTurn == "dialogue_player_text" or intelTurn == "dialogue_player_stt" %}
+{% set intelAccount = get_intelengine_quest_news(npc.UUID) %}
+{% if intelAccount != "" %}
+Only if asked for local news and this fits, you may mention one thing you heard. {{ intelAccount }} Keep it hearsay. Don't guess at the reason or add details. Trust firsthand knowledge over this report.
+{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}

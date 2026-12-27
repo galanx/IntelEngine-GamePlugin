@@ -19,11 +19,13 @@ parameterMapping:
   - type: dynamic
     name: answer
     description: >
-      Your answer for the one who asked, in a sentence of your own: what {{ player.name }} is to tell them.
+      Your answer for the one who asked, in a sentence of your own: what the player is to tell them.
       "none" when you only go along.
   - type: dynamic
     name: comeAlong
-    description: 1 if you go with {{ player.name }} to see them now, 0 if not.
+    optional: true
+    default: 0
+    description: 1 if you go with the player to see them now, 0 if not.
 
 eligibilityRules:
   - conditions:
@@ -34,6 +36,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

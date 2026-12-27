@@ -1,18 +1,23 @@
 version: 2
 name: Intel_ScheduleDelivery
-label: deliver a message later
-summary: "Agree to carry someone's words to a named person at a set later time; you stay here until then."
+label: arrange a later message
+summary: "Agree now, in this line, to go to a named person at a set later time and tell or ask them something."
 description: >
-  You agree, in this line, to relay a specific message to a specific person at a later time, because someone
-  asked you to. You stay where you are now and go when the time comes.
+  In this line you agree to go to a specific person at a specific later time and tell or ask them something, because
+  someone asked you to go then and not now. Agreeing is the action, and it happens in this line; you stay where you are
+  now and go when the time comes.
 
   Do NOT use this when:
-  - the message is to be delivered now (that is delivering a message);
-  - a person is to be brought later (that is fetching someone later);
-  - it is a place you are to go to later (that is meeting there later);
+  - you are to go now, or no time to go was set (that is telling or asking now);
+  - only the words themselves speak of a later time, "ask her if she is free tomorrow", "tell him I'll pay on Fredas"
+    (that is telling or asking now);
+  - a person is to be brought later (that is arranging a later fetch);
+  - it is a place you are to go to later (that is arranging a meeting);
+  - you refuse, or promise nothing;
   - nobody asked you: never give yourself this task.
 category: movement
 risk: medium
+minConfidence: 0.5
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_Schedule
@@ -35,14 +40,16 @@ parameterMapping:
     description: >
       Who gets the message: a named person or a hold guard ("Nazeem", "Riften Guard"), never a made-up role
       ("Soldier", "Courier", "Traveler"). The name exactly as it stands in the game and the conversation, in the
-      game's language and in its plain form: no case ending, no article, never translated.
+      game's language and in its plain form: no case ending, no article, never translated. When only the title of
+      the hold's jarl, steward or court wizard was said, that title, with its hold if one was named ("the jarl",
+      "the steward of Riften"), never a guessed name.
   - type: dynamic
     name: msgContent
     slot: message
     kind: text
     description: >
-      The words to relay. Place names in them exactly as they stand in the game and the conversation, in the
-      game's language, never translated.
+      The words to relay, or the question you are to ask. Place names in them exactly as they stand in the game and
+      the conversation, in the game's language, never translated.
   - type: dynamic
     name: timeCondition
     slot: when
@@ -84,6 +91,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

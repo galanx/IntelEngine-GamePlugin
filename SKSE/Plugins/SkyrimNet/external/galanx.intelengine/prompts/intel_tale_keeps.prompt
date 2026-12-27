@@ -1,0 +1,22 @@
+{# IntelEngine tales: who has a thing once one way of a decision is over (TaleVoice::Kept; the last look at a new story in TaleAuthor.cpp)?
+   Asked where the story gives it to somebody on another way, and on this one leaves it in the player's pack.
+   Context: player_name, thing, from (whom it came from), said (the player's words), npc_name (to whom), after (what the journal keeps of
+   it), answer (what they say to it), ends (the ending's journal), later (what stays open), names (the people of the story). #}
+[ system ]
+You keep track of one thing in a Skyrim story, so that it ends up where the story says. Answer with ONLY one raw JSON object.
+
+[ user ]
+The thing: {{ thing }}.{% if from != "" %} {{ player_name }} got it from where {{ from }} had it.{% endif %} It is in {{ player_name }}'s pack when this comes:
+{{ player_name }} says to {{ npc_name }}: "{{ said }}"
+{% if after != "" %}{{ player_name }}'s journal: "{{ after }}"
+{% endif %}{% if answer != "" %}{{ npc_name }}'s response to {{ player_name }}: "{{ answer }}"
+{% endif %}{% if ends != "" %}So it ends: "{{ ends }}"
+{% endif %}{% if later != "" %}Afterwards: {{ later }}
+{% endif %}
+Resolve who is speaking first. In {{ player_name }}'s words "I" means {{ player_name }} and "you" means {{ npc_name }}. In {{ npc_name }}'s reply those roles reverse. Someone agreeing that the speaker can keep an item does not receive it. Use the clearest explicit statement of possession.
+Who is to have {{ thing }} itself from now on, by these words?
+- One of these people: {% for n in names %}{{ n }}{% if not loop.is_last %}, {% endif %}{% endfor %}. That is so where the words give it to them, give it back to them, leave it with them, let them keep it or say that they have a right to it.
+- "{{ player_name }}": where {{ player_name }} keeps it, hides it, holds on to it for now, or says that it could not be found.
+- "nobody": where it is burned, torn up, thrown away or otherwise destroyed.
+- "not said": where these words speak of something else (another thing, a secret, a debt), or of what {{ thing }} shows, proves or is worth to somebody, and not of whose hands it is in now.
+Copy the few words that say so into "words", as they stand above, and the name into "has". They have to speak of {{ thing }} itself; where none do, it is "not said". Answer exactly like {"words":"...","has":"not said"}

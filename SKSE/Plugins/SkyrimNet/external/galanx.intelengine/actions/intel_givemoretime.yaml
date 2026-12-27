@@ -1,0 +1,71 @@
+version: 2
+name: Intel_GiveMoreTime
+label: give more time
+summary: "Accept, gladly or grumbling, that {{ player.name }} needs longer for what you asked of them."
+description: >
+  {{ player.name }} needs longer for what you asked of them earlier (you remember it under "What I asked of
+  {{ player.name }}"), and in this line you accept that, gladly or grumbling: "take your time", "a few days, then",
+  "I suppose I can wait", "very well, but don't keep me waiting forever". Accepting the wait is the action, and it
+  happens in this line; {{ player.name }}'s journal follows it.
+
+  Do NOT use this when:
+  - you do not accept the delay, want it sooner, no longer need it or want something else (changing your request is for
+    that);
+  - {{ player.name }} only says how it stands or that they are at it, and asks for no more time;
+  - {{ player.name }} will not do it at all.
+category: world
+risk: medium
+minConfidence: 0.4
+
+questEditorId: IntelEngine_Threads
+scriptName: IntelEngine_Threads
+executionFunctionName: ChangeWhatIAsked
+
+enabled: true
+defaultPriority: 5
+availableForVirtualNpc: false
+useConfirmationWindow: false
+tags: []
+
+parameterMapping:
+  - type: speaker
+    name: akNPC
+    description: You (the one who asked)
+  - type: static
+    name: change
+    value: "more_time"
+  - type: static
+    name: subject
+    value: "none"
+  - type: static
+    name: place
+    value: "none"
+  - type: static
+    name: gold
+    value: 0
+  - type: static
+    name: reason
+    value: "none"
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_not_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: get_intelengine_open_storyline
+        arguments: ["currentActor"]
+        comparisonOperator: "is_not_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+
+eventString: "{{ actor.name }} gave {{ player.name }} more time for what they asked"
+isShortLived: true

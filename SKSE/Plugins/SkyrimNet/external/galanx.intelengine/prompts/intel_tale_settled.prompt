@@ -1,0 +1,18 @@
+{# IntelEngine tales: is one of the things that were asked for settled in a draft of the story (TaleParts.h; TaleAuthor.cpp asks it
+   for every draft that holds, with the pick)?
+   Context: player_name, asker_name, asked, part (the one thing), story (the draft, scene by scene). #}
+[ system ]
+You read the plan of a story and say whether one thing is settled in it. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ asker_name }} asked {{ player_name }} {{ asked }}.
+
+The story, as {{ player_name }} lives through it:
+{{ story }}
+
+One thing that was asked for: {{ part }}
+
+Is this very thing settled in the story? Something to be found out is settled where somebody says it or {{ player_name }} reads it: the answer itself, not only something near it. Something to be got, allowed or done is settled where it is given, granted, done, or plainly refused.
+"line": the line of the story that comes nearest to settling it, copied; empty where there is none.
+"answer": what {{ player_name }} can now tell {{ asker_name }} about this very thing, out of that line, in at most 12 words: the thing that was pledged, the name of whoever did it, what became of it. "nothing" where the line does not say it: that somebody owes a debt is no answer to what they pledged for it, and that they are afraid is none to what they saw.
+Answer exactly like {"line":"...","answer":"...","settled":true} or {"line":"...","answer":"nothing","settled":false}

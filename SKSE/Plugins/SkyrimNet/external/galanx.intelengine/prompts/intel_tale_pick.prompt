@@ -1,0 +1,29 @@
+{# IntelEngine tales: which of two drafts of one story is told (TaleDrafts.h; TaleAuthor.cpp asks it for every two of them, both ways
+   round, for a small model leans towards the one it reads second). Each is told as it is lived through, scene by scene.
+   Context: player_name, asker, work, asked / why (what was asked for in talk; empty for a story nobody asked for), one, two,
+   look (facts: what turns, what it costs, what does not hold; told: what there would be to tell of it). #}
+[ system ]
+{% if look == "facts" %}You choose, for a story game, which of two drafts of a quest is told. You name facts first and judge last. Answer with ONLY one raw JSON object.
+{% else %}You play story games a lot and say honestly which of two quests you would rather have played. Answer with ONLY one raw JSON object.
+{% endif %}
+[ user ]
+{% if asked != "" %}Two quests were written from the same request.
+{{ asker }}, {{ work }}, asks {{ player_name }} {{ asked }}
+The reason they give: "{{ why }}"
+{% else %}Two quests were written for the same person, who comes to {{ player_name }} with a trouble of their own: {{ asker }}, {{ work }}.
+{% endif %}
+QUEST ONE
+{{ one }}
+
+QUEST TWO
+{{ two }}
+
+{% if look == "facts" %}For each quest write down, from what stands above and nothing else:
+- "turn": what comes out that is not what {{ player_name }} was led to believe, and in which scene. "none" where the first person asked tells it all, or it only confirms what was claimed.
+- "cost": what the decision costs somebody who has a fair claim, and whether {{ player_name }} sees it happen. "none" where one answer is plainly right, or where the ways end alike.
+- "hole": the scene {{ player_name }} has no reason to go to, or that contradicts another, or what was asked for left unsettled. "none" where there is none.
+Then "better": the quest with the truer turn and the harder decision. A bad hole outweighs a small turn.
+Answer exactly like {"one":{"turn":"...","cost":"...","hole":"..."},"two":{"turn":"...","cost":"...","hole":"..."},"better":"one"} or "better":"two". At most 20 words in each.
+{% else %}Imagine telling a friend about each of them afterwards: what surprised you, whom you felt for, and what you had to decide. The better quest is the one with more to tell: something turned out otherwise than you thought, somebody had a reason of their own that you came to understand, your decision hurt somebody whichever way you went, and you saw it happen. A quest in which you only go and hear that what you were told is true, or in which one answer is plainly right, has nothing to tell. One in which you do not know why you are sent somewhere, or people contradict what happened, annoys you.
+Answer exactly like {"one":"[what you would tell of it, at most 25 words]","two":"[what you would tell of it, at most 25 words]","better":"one"} or "better":"two".
+{% endif %}

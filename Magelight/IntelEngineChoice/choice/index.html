@@ -12,7 +12,8 @@
                                                  "bar":true,"hint":".."}')
          Magelight.Call(view, "ieChoicePick", "1")   the answer was given in talk: show it, then answer with it
   IN  -- "hold": 700 in the payload: the bar is answered by HOLDING a key or a pad button while the game goes on (the
-         DLL reads the keys, IntelEngine's ChoiceHoldInput). Each answer shows its arrow; the DLL calls
+         DLL reads the keys, IntelEngine's ChoiceHoldInput). The optional "vr" gives active controller labels in
+         answer order, e.g. "Inventory|Menu" for two answers. Otherwise held answers show arrows. The DLL calls
          window.ieChoicePress("1|700") when answer 1 is taken up (its button fills for 700 ms), ieChoicePress("-1")
          when it is let go, and ieChoiceTaken("1") once it has been held for its time: the page lights it and answers.
   OUT -- window.ieChoice("r1|<index>")  index 0..N-1, or "r1|t" when the timer ran out.
@@ -23,12 +24,11 @@
 -->
 <style>
   :root {
-    --bg-panel: rgba(15, 15, 20, 0.92);
-    --bg-slot: rgba(30, 30, 40, 0.9);
-    --border-color: rgba(100, 100, 120, 0.3);
-    --gray-200: #e5e7eb; --gray-400: #9ca3af; --gray-500: #6b7280; --gray-600: #4b5563;
-    --blue-400: #60a5fa; --blue-500: 59, 130, 246;
-    --red-300: #fca5a5; --red-700: 185, 28, 28; --red-900: 127, 29, 29;
+    --bg-panel: rgba(13, 22, 25, 0.96);
+    --bg-slot: rgba(35, 49, 53, 0.86);
+    --border-color: rgba(181, 199, 193, .23);
+    --gray-200: #f3ecda; --gray-400: #c4d1cf; --gray-500: #a2b3b5; --gray-600: #8c9a9d;
+    --brass: #e4c28e; --brass-rgb: 228, 194, 142;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent !important;
@@ -36,28 +36,28 @@
   body { display: flex; align-items: center; justify-content: center; }
 
   .panel { display: none; pointer-events: auto; width: 380px; max-width: 100%; max-height: 100%; overflow: auto; background: var(--bg-panel);
-           border: 1px solid var(--border-color); backdrop-filter: blur(12px); border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+           border: 1px solid rgba(var(--brass-rgb),.40); backdrop-filter: blur(12px); border-radius: 7px; box-shadow: 0 10px 36px rgba(0,0,0,.52); }
   .panel.visible { display: block; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,.1); }
-  .head h1 { margin: 0; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; overflow-wrap: anywhere; }
-  .head .tag { font-size: 12px; color: var(--gray-500); }
+  .head h1 { margin: 0; font: normal 18px/1.22 Georgia, 'Times New Roman', serif; color: var(--brass); overflow-wrap: anywhere; }
+  .head h1::before { content: ''; display: inline-block; vertical-align: .13em; width: 7px; height: 7px; margin: 0 11px 0 2px;
+                     border: 1px solid currentColor; transform: rotate(45deg); }
+  .head .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: var(--gray-500); }
   .body { padding: 12px 16px 14px; }
   .kind { font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+  .kind:empty { display: none; }
   .prompt { background: var(--bg-slot); border: 1px solid var(--border-color); border-radius: 4px; padding: 8px 12px;
             font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
   .timer { height: 4px; margin-top: 10px; border-radius: 2px; background: rgba(100,100,120,.25); overflow: hidden; }
-  .timer i { display: block; height: 100%; width: 100%; background: var(--blue-400); transform-origin: left; }
+  .timer i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #9a7548, var(--brass)); transform-origin: left; }
   .timer-label { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: var(--gray-500); }
   .btns { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
   .btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 8px 12px; font: inherit; font-size: 13px;
          font-weight: 500; border: 1px solid transparent; border-radius: 4px; cursor: pointer; transition: background .15s; }
   .btn kbd { font: 10px ui-monospace, Consolas, monospace; color: var(--gray-500); border: 1px solid var(--border-color); border-radius: 3px; padding: 0 5px; }
-  .btn.primary { background: rgba(var(--blue-500), .2); color: var(--blue-400); }
-  .btn.primary:hover { background: rgba(var(--blue-500), .3); }
-  .btn.neutral { background: rgba(255,255,255,.05); color: var(--gray-400); border-color: var(--border-color); }
-  .btn.neutral:hover { background: rgba(255,255,255,.1); color: var(--gray-200); }
-  .btn.danger { background: rgba(var(--red-900), .4); color: var(--red-300); border-color: rgba(var(--red-700), .3); }
-  .btn.danger:hover { background: rgba(var(--red-900), .6); }
+  .btn { background: rgba(255,255,255,.05); color: var(--gray-400); border-color: var(--border-color); }
+  .btn:hover, .btn:focus, .btn.holding { background: rgba(var(--brass-rgb),.12); border-color: rgba(var(--brass-rgb),.42); color: #f2d5a9; }
+  .btn span { min-width: 0; overflow-wrap: anywhere; }
   .btn:focus { outline: 2px solid #fbbf24; outline-offset: 1px; }    /* what a pad or the arrow keys have selected */
   .btn.picked { filter: brightness(1.5); }
   .foot { margin-top: 10px; font-size: 10px; color: var(--gray-500); text-align: right; }
@@ -69,11 +69,11 @@
   body.bar { align-items: flex-end; }
   .panel.bar { width: 960px; max-width: 94vw; margin-bottom: 4vh; transition: opacity .35s, transform .35s; }
   .panel.bar .head { padding: 6px 14px; }
-  .panel.bar .head h1 { font-size: 13px; }
+  .panel.bar .head h1 { font-size: 17px; }
   .panel.bar .body { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 14px 10px; }
   .panel.bar .text { flex: 1 1 300px; min-width: min(300px, 100%); }
   .panel.bar .kind { margin-bottom: 4px; }
-  .panel.bar .prompt { font-size: 13px; padding: 6px 10px; }
+  .panel.bar .prompt { font-size: 14px; padding: 0; border: 0; background: none; }
   .panel.bar .btns { flex-direction: row; flex-wrap: wrap; flex: 0 1 auto; min-width: 0; max-width: 100%; margin-top: 0;
                      margin-left: auto; justify-content: flex-end; }
   .panel.bar .btn { width: auto; flex: 0 1 auto; min-width: 120px; max-width: 100%; text-align: left; }
@@ -100,6 +100,9 @@
   .btn kbd.cap { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 5px;
                  color: var(--gray-200); border-color: rgba(229,231,235,.6); background: rgba(0,0,0,.4); }
   .btn kbd.cap svg { display: block; }
+  .btn kbd.cap.vr { font: 600 12px/1.2 'Segoe UI', Tahoma, sans-serif; color: var(--brass);
+                    max-width: 45%; height: auto; min-height: 24px; padding: 3px 7px;
+                    white-space: normal; overflow-wrap: anywhere; text-align: center; }
   .panel.hold .btn { justify-content: flex-start; }
   .panel.hold .btn kbd { order: -1; flex: 0 0 auto; }
   .btn.chosen span::before { content: '\2713  '; color: #34d399; }
@@ -127,6 +130,7 @@
   var panel = $('panel'), btnsEl = $('btns'), bar = $('bar');
   var token = '', buttons = [], timerHandle = null, tickHandle = null, heldKey = null, heldTimer = null, isBar = false;
   var holdMs = 0;   // > 0: the bar is answered by holding a key while the game goes on
+  var vrCaps = null; // Already in answer order. Only the DLL knows which controls are safe on this headset.
 
   // The arrow an answer is taken with: left, up, right for the first, second, third; with two answers left and right.
   var NS = 'http://www.w3.org/2000/svg';
@@ -142,23 +146,26 @@
     return svg;
   }
   function slotOf(i) { return buttons.length >= 3 ? i : (i === 0 ? 0 : 2); }
-  // The key caps: arrows while the bar is answered by holding, the numbers once the bar has the keys itself.
-  function setCaps(arrows) {
+  // Show the actual hold bindings until the bar takes focus for direct selection.
+  function setCaps(holding) {
     for (var i = 0; i < btnsEl.children.length; i++) {
       var k = btnsEl.children[i].querySelector('kbd');
       if (!k) continue;
       k.textContent = '';
-      if (arrows) {
+      k.removeAttribute('data-arrow');
+      if (holding && vrCaps && vrCaps[i]) {
+        k.className = 'cap vr';
+        k.textContent = 'Hold ' + vrCaps[i];
+      } else if (holding && !vrCaps) {
         k.className = 'cap';
         k.setAttribute('data-arrow', ['left', 'up', 'right'][slotOf(i)]);
         k.appendChild(arrow([0, 90, 180][slotOf(i)]));
       } else {
         k.className = '';
-        k.removeAttribute('data-arrow');
         k.textContent = String(i + 1);
       }
     }
-    panel.classList.toggle('hold', !!arrows);
+    panel.classList.toggle('hold', !!holding);
   }
   function clearPress() {
     for (var j = 0; j < btnsEl.children.length; j++) {
@@ -315,6 +322,12 @@
     });
     isBar = payload.bar === true || payload.bar === 1;   // (a number from the script: see parsePayload)
     holdMs = isBar ? (parseInt(payload.hold, 10) || 0) : 0;
+    vrCaps = null;
+    if (holdMs > 0 && typeof payload.vr === 'string' && payload.vr) {
+      vrCaps = payload.vr.split('|').map(function (name) { return name.trim(); });
+      // A partial mapping could tell someone to hold the wrong button. Keep plain numbering in that case.
+      if (vrCaps.length !== buttons.length || vrCaps.indexOf('') >= 0) vrCaps = [];
+    }
     heldLeft = null;
     panel.classList.toggle('bar', isBar);
     document.body.classList.toggle('bar', isBar);
@@ -331,7 +344,8 @@
     buttons.forEach(function (label, i) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'btn ' + (i === 0 ? 'primary' : i === buttons.length - 1 ? 'danger' : 'neutral');
+      // Order is only a key binding. The last answer can be a perfectly ordinary "Not now".
+      b.className = 'btn';
       b.setAttribute('data-index', String(i));
       var f = document.createElement('i'); f.className = 'fill';
       var s = document.createElement('span'); s.textContent = String(label);
@@ -399,7 +413,7 @@
     barHasKeys = has;
     if (holdMs > 0) {
       // The bar's own key gave it the keys and the mouse: numbers and a highlight, as a bar with the keys has them.
-      // Given back: the arrows again, and no highlight.
+      // Given back: restore the hold bindings and remove the highlight.
       clearPress();
       setCaps(!has);
       stackIfLong();

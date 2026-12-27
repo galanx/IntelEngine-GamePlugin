@@ -10,6 +10,7 @@ description: >
   - "warn Adrianne about the bandits"
   - "let Nazeem know I'm looking for him"
   - "go deliver this message to Jarl Balgruuf"
+  - "tell the jarl there is a dragon at the watchtower"
   - "go ask Alvor whether my sword is ready" (a question: fill question; you come back with the answer)
 
   NEVER trigger on your own initiative. NEVER trigger because:
@@ -24,6 +25,7 @@ description: >
   CRITICAL: The target must be a DIFFERENT NPC, NEVER {{ player.name }}. You cannot deliver a message to the person who is standing right in front of you. If someone wants to tell {{ player.name }} something, they should just say it directly.
 
   If the message asks the target to meet somewhere, fill meetLocation and meetTime.
+  A time within the message is not a delay. Only use ScheduleDelivery if asked to set out later.
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_NPCTasks
@@ -36,28 +38,35 @@ parameterMapping:
   - type: dynamic
     name: targetName
     description: >
-      Who to deliver the message to. Must be a named NPC or a hold guard.
-      NEVER {{ player.name }} — you cannot deliver a message to the player.
-      Valid: "Jarl Balgruuf", "Nazeem", "Adrianne Avenicci", "Whiterun Guard"
-      Write the name exactly as it stands in the game and the context, in the game's language and in its plain
+      Who to deliver the message to: a named NPC, a hold guard, or the hold's jarl, steward or court wizard by title.
+      NEVER the player — you cannot deliver a message to the player.
+      Valid: "Jarl Balgruuf", "Nazeem", "Adrianne Avenicci", "Whiterun Guard"; when only a title was said, the title,
+      with its hold if one was named: "the jarl", "the jarl of Riften", "the steward". Never guess a name.
+      Write a name exactly as it stands in the game and the context, in the game's language and in its plain
       form: no case ending, no article, never translated.
-      INVALID: "{{ player.name }}", made-up roles like "Stormcloak Messenger", "Imperial Soldier",
+      INVALID: "the player", made-up roles like "Stormcloak Messenger", "Imperial Soldier",
       "Bandit", "Courier", "Traveler", "Merchant", "Stranger" — these are NOT resolvable NPCs.
-      If you cannot identify a specific named NPC or guard, do NOT use this action.
+      If you cannot tell which NPC, guard or member of the court is meant, do NOT use this action.
   - type: dynamic
     name: msgContent
+    optional: true
+    default: "none"
     description: >
-      The specific message to deliver. Must be a concrete statement {{ player.name }} asked you to relay, or, when
+      The specific message to deliver. Must be a concrete statement the player asked you to relay, or, when
       you are only sent to ask something, the question itself.
       Copy any place names in the message EXACTLY from the game/context, in the game's language; NEVER translate them.
   - type: dynamic
     name: meetLocation
+    optional: true
+    default: "none"
     description: >
       If the message asks the target to MEET somewhere, provide the location.
       Copy the place name EXACTLY as it appears in the game/context, in the game's language; NEVER translate it.
       If NOT a meeting request: set this to "none"
   - type: dynamic
     name: meetTime
+    optional: true
+    default: "none"
     description: >
       If the message includes a MEETING TIME, provide it.
       Write it in English in one of these forms, whatever language you are speaking: "today 18:00",
@@ -70,9 +79,11 @@ parameterMapping:
     name: taskOrigin
   - type: dynamic
     name: question
+    optional: true
+    default: "none"
     description: >
-      Only when {{ player.name }} wants an answer brought back ("ask Alvor whether my sword is ready", "find out from
-      Ysolda if she will come", "ask Brenuin what he saw and come back"): the question to ask, as {{ player.name }}
+      Only when the player wants an answer brought back ("ask Alvor whether my sword is ready", "find out from
+      Ysolda if she will come", "ask Brenuin what he saw and come back"): the question to ask, as the player
       put it, in the language spoken. Otherwise "none" (in English).
 
 eligibilityRules:
@@ -84,6 +95,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

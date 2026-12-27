@@ -3,6 +3,8 @@
 #   meta   what language this is (code, codes, name, game = the word in Skyrim.ini's sLanguage, script)
 #   time   words of time. The key is English as the time reader knows it; the value is every form, | between them.
 #   place  words of place ("home", "outside", "upstairs"): the same way.
+#   title  who holds an office in a hold ("the jarl"): ruler, steward, wizard (the court's), housecarl; * other words
+#          of rank that may stand beside a name ("captain"). The same way.
 #   none   the words for "none" / "nobody" / "nothing".
 #   free   little words that stand beside a name and are no part of it (articles, prepositions).
 #   label  what the player reads: the English sentence with {1} {2} for names, then the same in this language.
@@ -60,6 +62,12 @@ place	kitchen	부엌|주방
 place	bath	목욕탕|욕탕|온천|목욕
 place	river	강가|강
 place	lake	호숫가|호수
+
+title	ruler	야를
+title	steward	집사
+title	wizard	궁정 마법사|궁정마법사
+title	housecarl	하우스칼
+title	*	테인|대장|선장|사령관
 
 none	none	없음|없다|없어|아무도 없음|아무도|아무것도|해당 없음|해당없음
 
@@ -170,7 +178,9 @@ label	Lead the way	앞장서세요
 label	Let them in	들여보내기
 label	Not interested	관심 없습니다
 label	Send them away	돌려보내기
+label	Ask {1} to let them in	{1}에게 문을 열어 달라고 하기
 label	{1} is knocking at your door.	{1}: 문을 두드리고 있습니다.
+label	{1} knocks firmly and asks for a word.	{1}: 문을 세게 두드리며 이야기를 청합니다.
 label	Give the {1} back to {2}?	{2}에게 돌려줄까요? ({1})
 label	Give {1} back to {2}?	{2}에게 돌려줄까요? ({1})
 label	Give {1} to {2}?	{2}에게 건네줄까요? ({1})
@@ -179,15 +189,39 @@ label	Bad Blood	불화
 label	Murder in {1}	{1}의 살인
 label	A Story	어떤 이야기
 label	Tell {1} how it ended	{1}에게 일이 어떻게 끝났는지 알리기
-label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} gold.	누군가 {1}을(를) 훔쳐 갔습니다. {2}이(가) 도둑을 찾아 물건을 되찾아 달라고 부탁합니다. 보상: {3}골드.
-label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} gold.	불화: {1}, {2} 두 사람이 {3}이(가) 빌린 200골드 때문에 틀어졌습니다. {4}이(가) {5}와(과)의 일을 어떻게든 매듭지어 달라고 부탁합니다. 보상: {6}골드.
-label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	불화: {1}이(가) 여관에서 {2}이(가) 사람들을 속인다고 떠들고 다닙니다. {3}이(가) {4}와(과)의 일을 어떻게든 매듭지어 달라고 부탁합니다. 보상: {5}골드.
-label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	불화: {1}이(가) 사람들 앞에서 {2}의 가족을 모욕했습니다. {3}이(가) {4}와(과)의 일을 어떻게든 매듭지어 달라고 부탁합니다. 보상: {5}골드.
-label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	불화: {1}이(가) {2}이(가) 주사위 노름에서 속임수를 썼다고 말합니다. {3}이(가) {4}와(과)의 일을 어떻게든 매듭지어 달라고 부탁합니다. 보상: {5}골드.
-label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1}이(가) {2}을(를) 죽인 자를 밝혀내 증거와 함께 지목해 달라고 부탁합니다. 보상: {3}골드.
-label	{1} Reward: {2} gold.	{1} 보상: {2}골드.
-label	{1} Reward: {2} gold and a lesson in their craft.	{1} 보상: {2}골드와 본업의 가르침.
-label	{1} Reward: {2} gold and something of their trade.	{1} 보상: {2}골드와 가게의 물건.
+label	Hear what {1} says to it	{1}의 대답을 듣기
+label	Hear what {1} has to say	{1}의 대답을 듣기
+label	Tell {1} that {2} is dead	{1}에게 부고를 전하기: {2}
+label	Find out who is following me	누가 내 뒤를 밟는지 알아내기
+label	Speak with {1}	{1}, 이 사람과 이야기하기
+label	Find {1} at the heart of {2}	{2}의 가장 깊은 곳에서 찾기: {1}
+label	{1} still has it: {2}.	{1}: 아직 가지고 있습니다 ({2}).
+label	{1} still has it at home: {2}.	{1}: 아직 집에 두고 있습니다 ({2}).
+label	What do you tell {1}?	{1}에게 무엇을 말하겠습니까?
+label	Only what I did and saw	제가 한 일과 본 것만
+label	What do you say to it?	어떻게 생각하십니까?
+label	What do you say to that?	어떻게 생각하십니까?
+label	Take the road to {1}	{1}(으)로 가는 길로 나서기
+label	An unsigned note found its way to me: "{1}"	서명 없는 쪽지가 내게 전해졌다: "{1}"
+label	Somebody left word for me and gave no name: "{1}"	누군가 이름도 밝히지 않고 내게 말을 남겼다: "{1}"
+label	A scrap of paper was slipped into my pack, and I never saw by whom: "{1}"	나도 모르는 사이에 누군가 내 짐에 종이쪽지를 넣어 두었다: "{1}"
+label	A letter with a blank seal was waiting for me: "{1}"	문장 없는 봉인이 찍힌 편지가 나를 기다리고 있었다: "{1}"
+label	If you want to know more, come alone to the road to {1}.	더 알고 싶으면 {1}(으)로 가는 길로 혼자 나와라.
+label	Their leader let me know who had sent them: "{1}"	누가 보냈는지 우두머리가 알려 주었다: "{1}"
+label	{1} paid us, and that is all you need to know.	우리에게 돈을 준 건 {1}. 그것만 알면 된다.
+label	They beat me down and left me lying in the road.	놈들은 나를 때려눕히고 길에 버려둔 채 떠났다.
+label	They did not find what I carry.	내가 지닌 것은 찾아내지 못했다.
+label	There is more to it	할 말이 더 있습니다
+label	I told {1} what I had done and seen, and no more than that.	{1}에게 제가 한 일과 본 것만 이야기했습니다.
+label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} septims.	누군가 {1}을(를) 훔쳐 갔습니다. {2}이(가) 도둑을 찾아 물건을 되찾아 달라고 부탁합니다. 보상: {3}골드.
+label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} septims.	불화: {1}, {2} 두 사람이 {3}이(가) 빌린 200골드 때문에 틀어졌습니다. {4}이(가) {5}와(과)의 일을 어떻게든 매듭지어 달라고 부탁합니다. 보상: {6}골드.
+label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	불화: {1}이(가) 여관에서 {2}이(가) 사람들을 속인다고 떠들고 다닙니다. {3}이(가) {4}와(과)의 일을 어떻게든 매듭지어 달라고 부탁합니다. 보상: {5}골드.
+label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	불화: {1}이(가) 사람들 앞에서 {2}의 가족을 모욕했습니다. {3}이(가) {4}와(과)의 일을 어떻게든 매듭지어 달라고 부탁합니다. 보상: {5}골드.
+label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	불화: {1}이(가) {2}이(가) 주사위 노름에서 속임수를 썼다고 말합니다. {3}이(가) {4}와(과)의 일을 어떻게든 매듭지어 달라고 부탁합니다. 보상: {5}골드.
+label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1}이(가) {2}을(를) 죽인 자를 밝혀내 증거와 함께 지목해 달라고 부탁합니다. 보상: {3}골드.
+label	{1} Reward: {2} septims.	{1} 보상: {2}골드.
+label	{1} Reward: {2} septims and a lesson in their craft.	{1} 보상: {2}골드와 본업에 대한 가르침.
+label	{1} Reward: {2} septims and something of their trade.	{1} 보상: {2}골드와 가게의 물건.
 label	Settle it with {1} here and now, with your fists?	지금 이 자리에서 {1}와(과) 주먹으로 결판을 낼까요?
 label	{1} stole {2}. What will you do with {3}?	{1}이(가) {2}을(를) 훔쳤습니다. {3}을(를) 어떻게 하시겠습니까?
 label	How will you settle it between {1} and {2}?	{1}, {2} 두 사람 사이의 일을 어떻게 매듭짓겠습니까?
@@ -199,32 +233,41 @@ label	Let {1} go	놓아주기: {1}
 label	Settle it with your fists against {1}	주먹으로 결판내기: {1}
 label	Talk them into making peace	화해하도록 설득하기
 label	Talk {1} round (Speech)	설득하기: {1} (화술)
-label	Pay {1} {2} gold to let it go	돈으로 덮기: {1} {2}골드
+label	Pay {1} {2} septims to let it go	돈으로 덮기: {1} {2}골드
 label	Accuse {1}	고발하기: {1}
 label	{1} (Speech)	{1} (화술)
 label	Bounty: {1}	현상금: {1}
 label	Into {1} with {2}	{2}와(과) 함께 {1}(으)로
 label	A Request	부탁
-label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1}이(가) 도둑맞은 {2}을(를) {3}에서 되찾아 달라고 부탁합니다. 보상: {4}골드.
-label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1}이(가) 도둑맞은 {2}을(를) {3}에서 되찾아 달라고 부탁합니다. 보상: {4}골드.
-label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1}이(가) 도둑맞은 {2}을(를) {3}에서 되찾아 달라고 부탁합니다. 보상: {4}골드.
-label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1}이(가) {3}에 있는 {2}을(를) 처리해 달라고 부탁합니다. 보상: {4}골드.
+label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} septims.	{1}이(가) 도둑맞은 {2}을(를) {3}에서 되찾아 달라고 부탁합니다. 보상: {4}골드.
+label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} septims.	{1}이(가) 도둑맞은 {2}을(를) {3}에서 되찾아 달라고 부탁합니다. 보상: {4}골드.
+label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} septims.	{1}이(가) 도둑맞은 {2}을(를) {3}에서 되찾아 달라고 부탁합니다. 보상: {4}골드.
+label	{1} asks you to deal with {2} at {3}. Reward: {4} septims.	{1}이(가) {3}에 있는 {2}을(를) 처리해 달라고 부탁합니다. 보상: {4}골드.
 label	{1} asks to be taken to {2}.	{1}이(가) {2}까지 데려다 달라고 부탁합니다.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1}, {2} 두 사람이 곧 {3}을(를) 소탕하려 하며, 함께 들어가자고 청합니다. 승낙하면 당신을 따라 들어가 찾은 것을 나누고, 거절하면 둘이서만 들어갑니다.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1}이(가) 곧 {2}을(를) 소탕하려 하며, 함께 들어가자고 청합니다. 승낙하면 {3}이(가) 당신을 따라 들어가 찾은 것을 나누고, 거절하면 {4}이(가) 혼자 들어갑니다.
 label	{1} and {2} are on their way to clear out {3} and ask you to come along. Say yes and they follow you there and share what you find; say no and they go alone.	{1}, {2} 두 사람이 {3}을(를) 소탕하러 가는 길이며, 함께 가자고 청합니다. 승낙하면 당신을 따라가 찾은 것을 나누고, 거절하면 둘이서만 갑니다.
 label	{1} is on the way to clear out {2} and asks you to come along. Say yes and {3} follows you there and shares what you find; say no and {4} goes alone.	{1}이(가) {2}을(를) 소탕하러 가는 길이며, 함께 가자고 청합니다. 승낙하면 {3}이(가) 당신을 따라가 찾은 것을 나누고, 거절하면 {4}이(가) 혼자 갑니다.
-label	Your share of the spoils: {1} gold.	전리품 중 당신 몫: {1}골드.
+label	Your share of the spoils: {1} septims.	전리품 중 당신 몫: {1}골드.
 label	{1} pleads for help rescuing {2} near {3}.	{1}이(가) {3} 근처에 있는 {2}을(를) 구해 달라고 애원합니다.
 label	{1} tells you about {2} near {3}.	{1}이(가) {3} 근처의 {2}에 대해 알려 줍니다.
 label	{1} rallies you to fight alongside the {2} near {3}.	{1}이(가) {3} 근처에서 {2} 편에 서서 싸우자고 호소합니다.
 label	{1} urges you to rescue {2} for the {3} near {4}.	{1}이(가) {3}을(를) 위해 {4} 근처에 있는 {2}을(를) 구하라고 재촉합니다.
 label	{1} tells you about trouble near {2}.	{1}이(가) {2} 근처에서 벌어진 말썽에 대해 알려 줍니다.
-label	You gave {1} {2} gold.	지급: {1} {2}골드.
+label	You gave {1} {2} septims.	지급: {1} {2}골드.
 label	{1} gave you {2} (2).	{1}에게서 받음: {2} (2).
 label	{1} gave you {2} gold.	{1}에게서 {2}골드를 받았습니다.
+label	{1} gave you {2} septims.	{1}에게서 {2}골드를 받았습니다.
+label	{1} gave {2} {3} septims for you.	{2} 편으로 {1}에게서 {3}골드가 옵니다.
 label	{1} showed you something of their craft ({2}).	{1}에게서 본업의 요령을 배웠습니다 ({2}).
 label	{1} gave you something of their trade.	{1}에게서 가게의 물건을 받았습니다.
+label	{1} has sent you {2} septims.	{1}에게서 {2}골드가 왔습니다.
+label	{1} had put {2} septims aside for you.	{1}의 유품에서 당신 몫으로 남겨 둔 {2}골드를 받았습니다.
+label	{1} had put {2} septims aside for you, and they have been sent on to you.	{1}의 유품에서 당신 몫으로 남겨 둔 {2}골드를 전해 받았습니다.
+label	{1} brought you notes on {2}'s craft ({3}).	{1} 편으로 {2}에게서 본업에 관한 메모가 왔습니다 ({3}).
+label	{1} has sent you notes on their craft ({2}).	{1}에게서 본업에 관한 메모가 왔습니다 ({2}).
+label	{1} brought you something of {2}'s trade.	{1} 편으로 {2}에게서 가게의 물건이 왔습니다.
+label	{1} has sent you something of their trade.	{1}에게서 가게의 물건이 왔습니다.
 label	What you did taught you something: {1}.	이번 일로 배운 것이 있습니다: {1}.
 label	You have two active stories. This offer will still be here later.	진행 중인 이야기가 이미 둘 있습니다. 이 제안은 나중에도 받을 수 있습니다.
 label	{1} gave you {2}.	{1}에게서 받음: {2}.
@@ -268,17 +311,25 @@ label	{1} could not find {2} to deliver the message.	{1}: 전갈을 전할 {2}�
 label	{1} delivered a message to {2} and is heading back	{1}: {2}에게 전갈을 전하고 돌아오는 중입니다
 label	{1} delivered the message	{1}: 전갈을 전했습니다
 label	{1} escorted {2} to {3}	{1}: {2}을(를) {3}까지 호위했습니다
+label	{1} escorted {2} to their destination	{1}: {2}을(를) 목적지까지 호위했습니다
+label	{1} could not get {2} to {3}	{1}: {2}을(를) {3}까지 데려다주지 못했습니다
+label	{1} could not get {2} to their destination	{1}: {2}을(를) 목적지까지 데려다주지 못했습니다
 label	{1} found {2}	{1}: {2}을(를) 찾았습니다
 label	{1} gave up the search for {2}	{1}: {2} 수색을 포기했습니다
 label	{1} is already right here; no delivery task started.	{1}: 이미 이 자리에 있습니다. 전달 임무는 시작되지 않았습니다.
+label	{1} is already right here; no delivery was arranged.	{1}: 이미 이 자리에 있습니다. 전달 약속은 잡히지 않았습니다.
+label	{1} cannot tell who is meant by {2}: {3}.	{1}: {2}이(가) 누구를 말하는지 알 수 없습니다: {3}.
 label	{1} is escorting {2} to {3}	{1}: {2}을(를) {3}까지 호위하는 중입니다
+label	{1} is escorting {2} to their destination	{1}: {2}을(를) 목적지까지 호위하는 중입니다
 label	{1} is going to escort {2} to {3}	{1}: {2}을(를) {3}까지 호위하기로 했습니다
 label	{1} is going to search for {2}	{1}: {2}을(를) 찾으러 갑니다
 label	{1} lost their escort target	{1}: 호위하던 사람을 놓쳤습니다
+label	{1} goes their own way instead of going along with {2}	{1}: {2}와(과) 함께 가지 않고 제 갈 길을 갔습니다
 label	{1} returned from delivering message to {2}	{1}: {2}에게 전갈을 전하고 돌아왔습니다
 label	{1} went to deliver a message to {2}	{1}: {2}에게 전갈을 전하러 갔습니다
 label	{1} went to find {2}	{1}: {2}을(를) 데리러 갔습니다
 label	{1}: {2} refused - {3}	{1}: {2}의 거절 - {3}
+label	{1}: {2} refused - was busy	{1}: {2}의 거절 - 바쁘다고 합니다
 label	{1} wants to go fetch {2}.	{1}이(가) {2}을(를) 데리러 가려 합니다.
 label	{1} wants to help search for {2}.	{1}이(가) {2} 수색을 돕고 싶어 합니다.
 label	{1} wants to escort {2} to {3}.	{1}이(가) {2}을(를) {3}까지 호위하려 합니다.
@@ -339,11 +390,17 @@ label	{1} can no longer lead the way. The map marker shows where to go.	{1}: 더
 label	{1} didn't make it.	{1}: 끝내 살아남지 못했습니다.
 label	{1} has been freed!	{1}: 풀려났습니다!
 label	{1} gave you an answer for {2}.	{1}에게서 {2}에게 전할 답을 받았습니다.
+label	{1} gave you an answer for them.	{1}에게서 전할 답을 받았습니다.
 label	{1} gave you more time.	{1}: 시간을 더 주었습니다.
 label	{1} is coming with you to see {2}.	{1}: {2}을(를) 만나러 당신과 함께 갑니다.
+label	{1} is coming with you to see them.	{1}: 당신과 함께 갑니다.
 label	{1} needs it within half a day now.	{1}: 이제 반나절 안에 필요하다고 합니다.
 label	{1} no longer needs your help with it.	{1}: 그 일에 더는 당신의 도움이 필요 없다고 합니다.
+label	Reach {1} and stay until the danger passes.	{1}에게 가서 위험이 지나갈 때까지 곁에 머무르십시오.
+label	Stay with {1} until the fighting ends.	싸움이 끝날 때까지 {1} 곁에 머무르십시오.
+label	{1} survived the encounter.	{1}: 싸움에서 살아남았습니다.
 label	{1} will come with you to see {2} once done here.	{1}: 여기 일이 끝나는 대로 {2}을(를) 만나러 함께 갑니다.
+label	{1} will come with you to see them once done here.	{1}: 여기 일이 끝나는 대로 함께 갑니다.
 label	{1} will give you {2} gold for it.	{1}: 그 대가로 {2}골드를 주겠다고 합니다.
 label	{1} arrived at {2}	{1}: {2}에 도착했습니다
 label	{1} arrived late to {2} and eventually gave up waiting for you	{1}: {2}에 늦게 도착했고, 결국 당신을 기다리다 포기했습니다
@@ -357,6 +414,28 @@ label	Stay a while longer	조금만 더 있어 줘
 label	Go well	잘 가
 label	{1} headed off to {2}	{1}: {2}(으)로 떠났습니다
 label	{1} left {2}	{1}: {2}을(를) 떠났습니다
+label	{1} is going outside	{1}: 밖으로 가는 중입니다
+label	{1} is going inside	{1}: 안으로 가는 중입니다
+label	{1} is going upstairs	{1}: 위층으로 가는 중입니다
+label	{1} is going downstairs	{1}: 아래층으로 가는 중입니다
+label	{1} is going to the back	{1}: 뒤쪽으로 가는 중입니다
+label	{1} is outside now	{1}: 지금 밖에 있습니다
+label	{1} is inside now	{1}: 지금 안에 있습니다
+label	{1} is upstairs now	{1}: 지금 위층에 있습니다
+label	{1} is downstairs now	{1}: 지금 아래층에 있습니다
+label	{1} is in the back now	{1}: 지금 뒤쪽에 있습니다
+label	{1} is at the door now	{1}: 지금 문 앞에 있습니다
+label	{1} has moved on	{1}: 다시 길을 떠났습니다
+label	{1} wants to go outside.	{1}이(가) 밖으로 가려 합니다.
+label	{1} wants to go inside.	{1}이(가) 안으로 가려 합니다.
+label	{1} wants to go upstairs.	{1}이(가) 위층으로 가려 합니다.
+label	{1} wants to go downstairs.	{1}이(가) 아래층으로 가려 합니다.
+label	{1} wants to go to the back.	{1}이(가) 뒤쪽으로 가려 합니다.
+label	{1} wants to go outside, then meet you at {2}.	{1}은(는) 밖으로 간 뒤 {2}에서 당신을 만나려 합니다.
+label	{1} wants to go inside, then meet you at {2}.	{1}은(는) 안으로 간 뒤 {2}에서 당신을 만나려 합니다.
+label	{1} wants to go upstairs, then meet you at {2}.	{1}은(는) 위층으로 간 뒤 {2}에서 당신을 만나려 합니다.
+label	{1} wants to go downstairs, then meet you at {2}.	{1}은(는) 아래층으로 간 뒤 {2}에서 당신을 만나려 합니다.
+label	{1} wants to go to the back, then meet you at {2}.	{1}은(는) 뒤쪽으로 간 뒤 {2}에서 당신을 만나려 합니다.
 label	{1} met you at {2}	{1}와(과) {2}에서 만났습니다
 label	{1} never made it to the meeting at {2}	{1}: {2}에서의 만남에 끝내 오지 못했습니다
 label	The {1} now count you an Auxiliary.	{1}에서 당신의 계급이 올랐습니다: 보조병.
@@ -406,14 +485,26 @@ label	Page after page in the same hand: some entries a line long, some running o
 label	A few lines, written in haste.	급히 쓴 몇 줄.
 label	Press {1} to answer, or just say it.	{1} 키를 눌러 답하거나, 그냥 말로 하세요.
 label	Press {1} to answer.	{1} 키를 눌러 답하세요.
+label	Point at your answer, or just say it.	답을 가리키거나, 그냥 말로 하세요.
+label	Point at your answer.	답을 가리키세요.
 label	Arrows and Enter to answer. Esc to keep playing.	방향키와 Enter로 답하세요. Esc를 누르면 계속 플레이합니다.
 label	Hold the arrow shown on your answer, or answer them in your own words.	답에 표시된 방향키를 길게 누르거나, 자신의 말로 상대에게 답하세요.
 label	Hold the arrow shown on your answer.	답에 표시된 방향키를 길게 누르세요.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngine 창에는 Magelight UI 1.7.1 이상이 필요합니다. IntelEngine 설치 프로그램에 포함되어 있습니다.
+label	IntelEngine: the story model gives no answer, so the world stays quieter for now.	IntelEngine: 이야기를 쓰는 모델이 응답하지 않아 당분간 세상이 조용합니다.
+label	IntelEngine: the story model's answers are cut off, so it writes no new stories for now.	IntelEngine: 이야기를 쓰는 모델의 답변이 중간에 끊겨 당분간 새 이야기를 쓰지 못합니다.
+label	Tasks on the dashboard ({1}) says where to look.	확인할 곳은 대시보드({1})의 "Tasks"에 나와 있습니다.
+label	SkyrimNet's AI Models page is the place to look.	SkyrimNet의 "AI Models" 페이지를 확인해 보세요.
+label	IntelEngine: {1} opens the map, the talk of the day and your stories.	IntelEngine: {1} 키로 지도, 오늘의 소문, 당신의 이야기를 엽니다.
+label	Ctrl	Ctrl
+label	Shift	Shift
+label	Alt	Alt
 label	{1} wants to travel to {2}, then meet you at {3}.	{1}은(는) {2}(으)로 간 뒤 {3}에서 당신을 만나려 합니다.
 label	{1} wants to lead you to {2}.	{1}이(가) 당신을 {2}(으)로 안내하려 합니다.
 label	{1} is leading the way to {2}	{1}: {2}(으)로 길을 안내합니다
 label	{1} brought you to {2}	{1}: {2}에 도착했습니다
+label	{1} found the door of {2} locked and gave up	{1}: {2}의 문이 잠겨 있어 포기했습니다
+label	The door stays locked. {1} waits outside.	문이 잠긴 채 열리지 않습니다. {1}: 밖에서 기다리는 중입니다.
 label	{1} gave up leading the way to {2}	{1}: {2} 안내를 포기했습니다
 label	{1} asks you to come for a drink with them at {2}.	{1}이(가) {2}에서 함께 한잔하자고 합니다.
 label	{1} asks you to come for a drink with them at the inn.	{1}이(가) 여관에서 함께 한잔하자고 합니다.
@@ -422,3 +513,51 @@ label	{1} asks you to share a meal with them at the inn.	{1}이(가) 여관에�
 label	{1} asks you to go round the market in {2} with them.	{1}이(가) {2} 시장을 함께 둘러보자고 합니다.
 label	{1} asks you to go hunting with them.	{1}이(가) 함께 사냥하러 가자고 합니다.
 label	{1} asks you to take a walk with them.	{1}이(가) 함께 산책하자고 합니다.
+label	Ask me later	나중에 다시 물어보세요
+label	No, thanks	아니요, 괜찮습니다
+label	Auto-follow	자동으로 따라가기
+label	Cannot send {1} right now.	{1}: 지금은 보낼 수 없습니다.
+label	Choose a nearby, available follower and a public destination.	가까이 있고 손이 비는 동료와, 누구나 드나들 수 있는 목적지를 고르십시오.
+label	Choose two different people for a conversation or rumor.	대화나 소문을 나눌 서로 다른 두 사람을 고르십시오.
+label	Could not change pace. Check the current travel task.	걷는 속도를 바꾸지 못했습니다. 현재 이동 임무를 확인하십시오.
+label	Follow manually	직접 따라가기
+label	Keep following	계속 따라가기
+label	Meeting from the letter cancelled.	편지로 약속한 만남이 취소되었습니다.
+label	Quest designer: check the draft or wait for the writer to finish.	퀘스트 제작: 초안을 확인하거나, 이야기가 다 쓰일 때까지 기다리십시오.
+label	Quest designer: checking the story with the local cast.	퀘스트 제작: 이야기가 현지 인물들과 맞는지 확인하는 중입니다.
+label	Say nothing	아무 말도 하지 않기
+label	Stop following automatically and take control?	자동으로 따라가기를 멈추고 직접 움직일까요?
+label	Take control	직접 움직이기
+label	These two have already exchanged this news.	이 두 사람은 이미 이 소식을 주고받았습니다.
+label	{1} cannot be sent now: another visitor is on the way to you, or it is about the hour of your wedding.	{1}: 지금은 보낼 수 없습니다. 다른 손님이 이미 당신에게 오는 중이거나, 당신의 결혼식 시간이 가깝습니다.
+label	{1} arrived - {2} has not arrived yet	{1} 도착 - {2}: 아직 오지 않음
+label	{1} found {2} but could not bring them over	{1}: {2}을(를) 찾았지만 데려오지 못했습니다
+label	Go together	함께 가기
+label	I'll lead	제가 앞장서겠습니다
+label	No guide slot is free right now.	지금은 빈 길잡이 슬롯이 없습니다.
+label	The route is no longer available.	그 길은 이제 이용할 수 없습니다.
+label	Who should lead?	누가 앞장설까요?
+label	The meeting from the letter has fallen through.	편지로 약속한 만남이 무산되었습니다.
+label	The meeting from the letter has passed.	편지로 약속한 만남의 시간이 지났습니다.
+label	{1} is here for your meeting.	{1}이(가) 약속한 만남에 나왔습니다.
+label	{1} wrote the unsigned invitation.	서명 없는 초대장은 {1}이(가) 쓴 것입니다.
+label	A challenge	도전
+label	A letter was entrusted to Skyrim's courier.	스카이림의 배달부에게 편지가 맡겨졌습니다.
+label	A letter was left at a familiar front door.	낯익은 집 문 앞에 편지가 놓였습니다.
+label	A letter was left with an innkeeper.	여관 주인에게 편지가 맡겨졌습니다.
+label	Hear them out	먼저 이야기 듣기
+label	No letter sent. Check letter timing and available delivery routes.	편지를 보내지 않았습니다. 편지 간격과 이용할 수 있는 전달 방법을 확인하십시오.
+label	Settle this with fists, or hear them out?	주먹으로 결판을 낼까요, 아니면 먼저 이야기를 들을까요?
+label	{1} couldn't reach the door. {2} is waiting outside.	{1}: 문까지 가지 못했습니다. {2}: 밖에서 기다리는 중입니다.
+label	Another social trip has started. Refresh before replacing it.	다른 방문 일정이 시작되었습니다. 교체하기 전에 새로 고치십시오.
+label	Choose news the other person can actually receive.	상대방에게 전할 수 있는 소식을 선택하십시오.
+label	No one is free to make this trip. No conversation took place.	이동할 수 있는 사람이 없어 대화가 이루어지지 않았습니다.
+label	No room for another trip under the current task limit.	현재 임무 수 제한으로 인해 이동 일정을 더 추가할 수 없습니다.
+label	Social trip changed. Refresh before replacing it.	방문 일정이 변경되었습니다. 교체하기 전에 새로 고치십시오.
+label	Social trip is already ending. Refresh before replacing it.	방문 일정이 이미 끝나 가고 있습니다. 교체하기 전에 새로 고치십시오.
+label	The pair moved apart before they could speak.	두 사람이 대화하기 전에 서로 멀어졌습니다.
+label	The previous trip no longer owns this person.	이 사람은 더 이상 이전 이동 일정을 맡고 있지 않습니다.
+label	These two cannot meet here. Choose people closer together.	이 두 사람은 여기서 만날 수 없습니다. 서로 더 가까이 있는 두 사람을 선택하십시오.
+label	These two cannot speak to each other right now.	두 사람은 지금 서로 대화할 수 없습니다.
+label	This conversation cannot start while a participant is occupied.	한쪽이 다른 일로 바쁜 동안에는 대화를 시작할 수 없습니다.
+label	This person has another task now.	이 사람은 이제 다른 임무를 맡고 있습니다.

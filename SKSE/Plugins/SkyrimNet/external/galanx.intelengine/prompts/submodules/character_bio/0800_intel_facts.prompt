@@ -6,6 +6,20 @@
 {% set renderedFacts = replace(replace(replace(replace(replace(replace(replace(renderedFacts, "%07", "\u0007"), "%09", "\t"), "%0A", "\n"), "%0B", "\u000b"), "%0C", "\f"), "%0D", "\r"), "%1B", "\u001b") %}
 {% set renderedFacts = replace(renderedFacts, "%25", "%") %}
 {% if renderedFacts != "" %}
+{# The sheet is written when something is added to it, with how long ago each line was on that day, and those words stood
+   there for good: on day 90 of a save all 148 sheets ended in "just now", half of them a month old (2026-12-25). So a word
+   that is younger than the sheet itself gives way to the one for the sheet's own age. No line is said to be older than it
+   is, and their order stays. The sheet is as old as the date kept with it, or as its newest line: a sheet from before the
+   date was kept has only that. With neither, it was some time ago. (A quarter of an hour, not the six minutes of "just now":
+   GameDaysPassed comes rounded to a hundredth of a day.) The same in 0801; RunKeptAgesRenderCheck holds both to the DLL. #}
+{% set sheetDay = papyrus_util("GetFloatValue", actorUUID, "Intel_FactsRenderedAt", 0.0) %}
+{% set sheetTimes = papyrus_util("GetFloatList", actorUUID, "Intel_FactTimes") %}
+{% if length(sheetTimes) > 0 %}{% if last(sheetTimes) > sheetDay %}{% set sheetDay = last(sheetTimes) %}{% endif %}{% endif %}
+{% set sheetHours = (get_global_value("GameDaysPassed") - sheetDay) * 24.0 %}
+{% set sheetWords = ["(just now)\n", "(a few minutes ago)\n", "(a short while ago)\n", "(earlier today)\n", "(yesterday)\n", "(a day ago)\n", "(a couple of days ago)\n", "(a few days ago)\n", "(several days ago)\n", "(some time ago)\n"] %}
+{% set sheetAge = 0 %}
+{% for sheetFrom in [0.25, 1.0, 3.0, 12.0, 24.0, 48.0, 72.0, 120.0, 168.0] %}{% if sheetHours >= sheetFrom %}{% set sheetAge = loop.index1 %}{% endif %}{% endfor %}
+{% for sheetWord in sheetWords %}{% if loop.index1 <= sheetAge %}{% set renderedFacts = replace(renderedFacts, sheetWord, at(sheetWords, sheetAge)) %}{% endif %}{% endfor %}
 {{ renderedFacts }}
 {% endif %}
 {% else %}

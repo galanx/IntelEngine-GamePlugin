@@ -3,6 +3,7 @@
 {% set intelLife = get_intelengine_life(actorUUID) %}
 {% if intelLife != "" %}
 {{ intelLife }}
+A plan stays a plan until an outcome is recorded.
 {% endif %}
 {% endif %}
 {% endif %}

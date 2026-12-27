@@ -3,6 +3,8 @@
 #   meta   what language this is (code, codes, name, game = the word in Skyrim.ini's sLanguage, script)
 #   time   words of time. The key is English as the time reader knows it; the value is every form, | between them.
 #   place  words of place ("home", "outside", "upstairs"): the same way.
+#   title  who holds an office in a hold ("the jarl"): ruler, steward, wizard (the court's), housecarl; * other words
+#          of rank that may stand beside a name ("captain"). The same way.
 #   none   the words for "none" / "nobody" / "nothing".
 #   free   little words that stand beside a name and are no part of it (articles, prepositions).
 #   label  what the player reads: the English sentence with {1} {2} for names, then the same in this language.
@@ -61,6 +63,12 @@ place	kitchen	në kuzhinë|kuzhinë|kuzhina|kuzhine|mutfak|n'mutfak
 place	bath	në banjë|banjë|banjo|banja|hamam|n'hamam
 place	river	te lumi|lumi|lum|në lum
 place	lake	te liqeni|liqeni|liqen
+
+title	ruler	jarl
+title	steward	kujdestar|kujdestare
+title	wizard	magjistari i oborrit|magjistarja e oborrit|magjistar i oborrit
+title	housecarl	housecarl
+title	*	kapiten|komandant
 
 none	none	asnjë|asnje|asnji|asgjë|asgje|askush|askënd|kurrkush|kërkush|kurrgja|kurrgjë|hiç|hic|s'ka|ska|jo|bosh
 
@@ -172,7 +180,9 @@ label	Lead the way	Pri përpara
 label	Let them in	Lene me hy
 label	Not interested	S'po due
 label	Send them away	Përzane
+label	Ask {1} to let them in	Thuej {1} me e hapë derën
 label	{1} is knocking at your door.	{1} po troket në derë.
+label	{1} knocks firmly and asks for a word.	{1} po troket fort në derë e do me folë me ty.
 label	Give the {1} back to {2}?	Me ia kthye {1} te {2}?
 label	Give {1} back to {2}?	Me ia kthye {1} te {2}?
 label	Give {1} to {2}?	Me ia dhanë {1} te {2}?
@@ -181,15 +191,39 @@ label	Bad Blood	Gjak i prishun
 label	Murder in {1}	Vrasje në {1}
 label	A Story	Nji histori
 label	Tell {1} how it ended	Tregoja {1} qysh mbaroi
-label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} gold.	Dikush ka vjedhë {1}. {2} të lut me e gjetë hajnin e me e kthye sendin. Shpërblimi: {3} flori.
-label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} gold.	Gjak i prishun: {1} e {2} u prishën për dyqind flori që {3} mori hua. {4} të lut me e zgjidhë punën me {5}, në nji mënyrë a në tjetrën. Shpërblimi: {6} flori.
-label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Gjak i prishun: {1} po flet nëpër han se {2} i mashtron njerëzit. {3} të lut me e zgjidhë punën me {4}, në nji mënyrë a në tjetrën. Shpërblimi: {5} flori.
-label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Gjak i prishun: {1} e fyu familjen e {2} para botës. {3} të lut me e zgjidhë punën me {4}, në nji mënyrë a në tjetrën. Shpërblimi: {5} flori.
-label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Gjak i prishun: {1} thotë se {2} ka ba hile në zare. {3} të lut me e zgjidhë punën me {4}, në nji mënyrë a në tjetrën. Shpërblimi: {5} flori.
-label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1} të lut me zbulue kush e vrau {2} e me e qitë në shesh me prova. Shpërblimi: {3} flori.
-label	{1} Reward: {2} gold.	{1} Shpërblimi: {2} flori.
-label	{1} Reward: {2} gold and a lesson in their craft.	{1} Shpërblimi: {2} flori dhe nji mësim në zanatin e vet.
-label	{1} Reward: {2} gold and something of their trade.	{1} Shpërblimi: {2} flori dhe diçka prej zanatit të vet.
+label	Hear what {1} says to it	Ndigjo çka thotë {1} për këtë
+label	Hear what {1} has to say	Ndigjo çka thotë {1} për këtë
+label	Tell {1} that {2} is dead	Tregoji {1} se {2} ka dekë
+label	Find out who is following me	Zbulo kush asht tue më ndjekë
+label	Speak with {1}	Fol me {1}
+label	Find {1} at the heart of {2}	Gjej {1} në zemër të vendit: {2}
+label	{1} still has it: {2}.	{1} e ka ende: {2}.
+label	{1} still has it at home: {2}.	{1} e ka ende në shpi: {2}.
+label	What do you tell {1}?	Çka i thue {1}?
+label	Only what I did and saw	Veç çka bana e çka pashë
+label	What do you say to it?	Çka thue për këtë?
+label	What do you say to that?	Çka thue për këtë?
+label	Take the road to {1}	Merr rrugën për {1}
+label	An unsigned note found its way to me: "{1}"	Më ra në dorë nji letër pa firmë: "{1}"
+label	Somebody left word for me and gave no name: "{1}"	Dikush më la fjalë dhe nuk e tha emnin: "{1}"
+label	A scrap of paper was slipped into my pack, and I never saw by whom: "{1}"	Dikush ma shtini nji copë letër n'strajcë pa u pa: "{1}"
+label	A letter with a blank seal was waiting for me: "{1}"	Po më priste nji letër me vulë të zbrazët: "{1}"
+label	If you want to know more, come alone to the road to {1}.	Nëse don me dijtë ma shumë, eja vetëm te rruga për {1}.
+label	Their leader let me know who had sent them: "{1}"	I pari i tyne më tregoi kush i kishte çue: "{1}"
+label	{1} paid us, and that is all you need to know.	{1} na ka pague, e kaq të mjafton me dijtë.
+label	They beat me down and left me lying in the road.	Më rrëzuen e më lanë shtri në rrugë.
+label	They did not find what I carry.	Atë që kam me vedi nuk e gjetën.
+label	There is more to it	Ka edhe ma shumë
+label	I told {1} what I had done and seen, and no more than that.	I kallxova {1} veç çka bana e çka pashë.
+label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} septims.	Dikush ka vjedhë {1}. {2} të lut me e gjetë hajnin e me e kthye sendin. Shpërblimi: {3} flori.
+label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} septims.	Gjak i prishun: {1} e {2} u prishën për dyqind flori që {3} mori hua. {4} të lut me e zgjidhë punën me {5}, në nji mënyrë a në tjetrën. Shpërblimi: {6} flori.
+label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Gjak i prishun: {1} po flet nëpër han se {2} i mashtron njerëzit. {3} të lut me e zgjidhë punën me {4}, në nji mënyrë a në tjetrën. Shpërblimi: {5} flori.
+label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Gjak i prishun: {1} e fyu familjen e {2} para botës. {3} të lut me e zgjidhë punën me {4}, në nji mënyrë a në tjetrën. Shpërblimi: {5} flori.
+label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Gjak i prishun: {1} thotë se {2} ka ba hile në zare. {3} të lut me e zgjidhë punën me {4}, në nji mënyrë a në tjetrën. Shpërblimi: {5} flori.
+label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1} të lut me zbulue kush e vrau {2} e me e qitë në shesh me prova. Shpërblimi: {3} flori.
+label	{1} Reward: {2} septims.	{1} Shpërblimi: {2} flori.
+label	{1} Reward: {2} septims and a lesson in their craft.	{1} Shpërblimi: {2} flori dhe nji mësim në zanatin e vet.
+label	{1} Reward: {2} septims and something of their trade.	{1} Shpërblimi: {2} flori dhe diçka prej zanatit të vet.
 label	Settle it with {1} here and now, with your fists?	Me e zgjidhë me {1} ktu e tash, me grushta?
 label	{1} stole {2}. What will you do with {3}?	{1} vodhi {2}. Çka ke me ba me {3}?
 label	How will you settle it between {1} and {2}?	Qysh ke me e zgjidhë punën mes {1} e {2}?
@@ -201,32 +235,41 @@ label	Let {1} go	Lene {1} me shku
 label	Settle it with your fists against {1}	Zgjidhe me grushta kundër {1}
 label	Talk them into making peace	Bindi me ba paqe
 label	Talk {1} round (Speech)	Bindi {1} (Gojëtari)
-label	Pay {1} {2} gold to let it go	Paguja {1} {2} flori me e lanë
+label	Pay {1} {2} septims to let it go	Paguja {1} {2} flori me e lanë
 label	Accuse {1}	Akuzo {1}
 label	{1} (Speech)	{1} (Gojëtari)
 label	Bounty: {1}	Shpërblim për kokë: {1}
 label	Into {1} with {2}	Në {1} me {2}
 label	A Request	Nji kërkesë
-label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1} të lut me ia kthye sendin e vjedhun ({2}) prej {3}. Shpërblimi: {4} flori.
-label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1} të lut me ia kthye sendin e vjedhun ({2}) prej {3}. Shpërblimi: {4} flori.
-label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1} të lut me ia kthye sendin e vjedhun ({2}) prej {3}. Shpërblimi: {4} flori.
-label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1} të lut me e qitë qafe {2} te {3}. Shpërblimi: {4} flori.
+label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} septims.	{1} të lut me ia kthye sendin e vjedhun ({2}) prej {3}. Shpërblimi: {4} flori.
+label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} septims.	{1} të lut me ia kthye sendin e vjedhun ({2}) prej {3}. Shpërblimi: {4} flori.
+label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} septims.	{1} të lut me ia kthye sendin e vjedhun ({2}) prej {3}. Shpërblimi: {4} flori.
+label	{1} asks you to deal with {2} at {3}. Reward: {4} septims.	{1} të lut me e qitë qafe {2} te {3}. Shpërblimi: {4} flori.
 label	{1} asks to be taken to {2}.	{1} të lut me e çue. Ku: {2}.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1} e {2} janë gati me e pastrue {3} e të lusin me hy me ta. Thuaj po e të ndjekin mbrenda e ndajnë çka të gjeni; thuaj jo e hyjnë pa ty.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1} asht gati me e pastrue {2} e të lut me hy edhe ti. Thuaj po e {3} të ndjek mbrenda e ndan çka të gjeni; thuaj jo e {4} hyn pa ty.
 label	{1} and {2} are on their way to clear out {3} and ask you to come along. Say yes and they follow you there and share what you find; say no and they go alone.	{1} e {2} janë rrugës me e pastrue {3} e të lusin me ardhë me ta. Thuaj po e të ndjekin deri atje e ndajnë çka të gjeni; thuaj jo e shkojnë pa ty.
 label	{1} is on the way to clear out {2} and asks you to come along. Say yes and {3} follows you there and shares what you find; say no and {4} goes alone.	{1} asht rrugës me e pastrue {2} e të lut me ardhë. Thuaj po e {3} të ndjek deri atje e ndan çka të gjeni; thuaj jo e {4} shkon pa ty.
-label	Your share of the spoils: {1} gold.	Pjesa jote e plaçkës: {1} flori.
+label	Your share of the spoils: {1} septims.	Pjesa jote e plaçkës: {1} flori.
 label	{1} pleads for help rescuing {2} near {3}.	{1} të lutet me e shpëtue {2} afër {3}.
 label	{1} tells you about {2} near {3}.	{1} të tregon për {2} afër {3}.
 label	{1} rallies you to fight alongside the {2} near {3}.	{1} të thërret me luftue përkrah palës {2} afër {3}.
 label	{1} urges you to rescue {2} for the {3} near {4}.	{1} të shtyn me e shpëtue {2} për palën {3} afër {4}.
 label	{1} tells you about trouble near {2}.	{1} të tregon për nji telash afër {2}.
-label	You gave {1} {2} gold.	I dhe {1} {2} flori.
+label	You gave {1} {2} septims.	I dhe {1} {2} flori.
 label	{1} gave you {2} (2).	{1} të dha {2} (2).
 label	{1} gave you {2} gold.	{1} të dha {2} flori.
+label	{1} gave you {2} septims.	{1} të dha {2} flori.
+label	{1} gave {2} {3} septims for you.	{1} i dha {2} {3} flori për ty.
 label	{1} showed you something of their craft ({2}).	{1} të tregoi diçka prej zanatit të vet ({2}).
 label	{1} gave you something of their trade.	{1} të dha diçka prej zanatit të vet.
+label	{1} has sent you {2} septims.	{1} të dërgoi {2} flori.
+label	{1} had put {2} septims aside for you.	{1} t'i kishte lanë mënjanë {2} flori.
+label	{1} had put {2} septims aside for you, and they have been sent on to you.	{1} t'i kishte lanë mënjanë {2} flori, e t'i kanë dërguar.
+label	{1} brought you notes on {2}'s craft ({3}).	{1} të solli nga {2} shënime për zanatin ({3}).
+label	{1} has sent you notes on their craft ({2}).	{1} të dërgoi shënime për zanatin e vet ({2}).
+label	{1} brought you something of {2}'s trade.	{1} të solli nga {2} diçka prej zanatit.
+label	{1} has sent you something of their trade.	{1} të dërgoi diçka prej zanatit të vet.
 label	What you did taught you something: {1}.	Ajo që bane të mësoi diçka: {1}.
 label	You have two active stories. This offer will still be here later.	Ke dy histori të hapuna. Kjo ofertë ka me të pritë.
 label	{1} gave you {2}.	{1} të dha {2}.
@@ -270,17 +313,25 @@ label	{1} could not find {2} to deliver the message.	{1} s'e gjeti {2} me ia dor
 label	{1} delivered a message to {2} and is heading back	{1} ia dorëzoi porosinë {2} e po kthehet
 label	{1} delivered the message	{1} e dorëzoi porosinë
 label	{1} escorted {2} to {3}	{1} e përcolli {2} deri te {3}
+label	{1} escorted {2} to their destination	{1} e përcolli {2} deri në vend
+label	{1} could not get {2} to {3}	{1} nuk arriti ta çonte {2} deri te {3}
+label	{1} could not get {2} to their destination	{1} nuk arriti ta çonte {2} deri në vend
 label	{1} found {2}	{1} e gjeti {2}
 label	{1} gave up the search for {2}	{1} hoqi dorë prej kërkimit të {2}
 label	{1} is already right here; no delivery task started.	{1} asht tashma ktu; s'nisi kurrfarë pune dorëzimi.
+label	{1} is already right here; no delivery was arranged.	{1} asht tashma ktu; s'u caktue kurrfarë dorëzimi.
+label	{1} cannot tell who is meant by {2}: {3}.	{1} s'e di kush nënkuptohet me {2}: {3}.
 label	{1} is escorting {2} to {3}	{1} po e përcjell {2} deri te {3}
+label	{1} is escorting {2} to their destination	{1} po e përcjell {2} deri në vend
 label	{1} is going to escort {2} to {3}	{1} ka me e përcjellë {2} deri te {3}
 label	{1} is going to search for {2}	{1} niset me kërkue {2}
 label	{1} lost their escort target	{1} e humbi atë që po përcillte
+label	{1} goes their own way instead of going along with {2}	{1} po shkon në rrugën e vet, jo me {2}
 label	{1} returned from delivering message to {2}	{1} u kthye mbasi i çoi porosinë {2}
 label	{1} went to deliver a message to {2}	{1} shkoi me i çue nji porosi {2}
 label	{1} went to find {2}	{1} shkoi me e gjetë {2}
 label	{1}: {2} refused - {3}	{1}: {2} refuzoi - {3}
+label	{1}: {2} refused - was busy	{1}: {2} refuzoi - ka punë
 label	{1} wants to go fetch {2}.	{1} don me shku me e marrë {2}.
 label	{1} wants to help search for {2}.	{1} don me ndihmue në kërkimin e {2}.
 label	{1} wants to escort {2} to {3}.	{1} don me e përcjellë {2} deri te {3}.
@@ -341,11 +392,17 @@ label	{1} can no longer lead the way. The map marker shows where to go.	{1} s'mu
 label	{1} didn't make it.	{1} s'ia doli.
 label	{1} has been freed!	{1} u lirue!
 label	{1} gave you an answer for {2}.	{1} të dha nji përgjigje për {2}.
+label	{1} gave you an answer for them.	{1} të dha nji përgjigje me çue.
 label	{1} gave you more time.	{1} të dha ma shumë kohë.
 label	{1} is coming with you to see {2}.	{1} po vjen me ty te {2}.
+label	{1} is coming with you to see them.	{1} po vjen me ty.
 label	{1} needs it within half a day now.	{1} e ka nevojë tash brenda gjysë dite.
 label	{1} no longer needs your help with it.	{1} s'ka ma nevojë për ndihmën tande për këtë.
+label	Reach {1} and stay until the danger passes.	Arrij te {1} e rri aty deri sa të kalojë rreziku.
+label	Stay with {1} until the fighting ends.	Rri me {1} deri sa të mbarojë lufta.
+label	{1} survived the encounter.	{1} shpëtoi gjallë.
 label	{1} will come with you to see {2} once done here.	{1} ka me ardhë me ty te {2} sa të mbarojë ktu.
+label	{1} will come with you to see them once done here.	{1} ka me ardhë me ty sa të mbarojë ktu.
 label	{1} will give you {2} gold for it.	{1} ka me të dhanë {2} flori për këtë.
 label	{1} arrived at {2}	{1} arriti te {2}
 label	{1} arrived late to {2} and eventually gave up waiting for you	{1} arriti vonë te {2} e në fund hoqi dorë prej pritjes
@@ -359,6 +416,28 @@ label	Stay a while longer	Rri edhe pak
 label	Go well	Rrugë e mbarë
 label	{1} headed off to {2}	{1} u nis për në {2}
 label	{1} left {2}	{1} u largue prej {2}
+label	{1} is going outside	{1} po shkon jashtë
+label	{1} is going inside	{1} po shkon mbrenda
+label	{1} is going upstairs	{1} po shkon nalt
+label	{1} is going downstairs	{1} po shkon poshtë
+label	{1} is going to the back	{1} po shkon mbrapa
+label	{1} is outside now	{1} tash asht jashtë
+label	{1} is inside now	{1} tash asht mbrenda
+label	{1} is upstairs now	{1} tash asht nalt
+label	{1} is downstairs now	{1} tash asht poshtë
+label	{1} is in the back now	{1} tash asht mbrapa
+label	{1} is at the door now	{1} tash asht te dera
+label	{1} has moved on	{1} vazhdoi rrugën
+label	{1} wants to go outside.	{1} don me shku jashtë.
+label	{1} wants to go inside.	{1} don me shku mbrenda.
+label	{1} wants to go upstairs.	{1} don me shku nalt.
+label	{1} wants to go downstairs.	{1} don me shku poshtë.
+label	{1} wants to go to the back.	{1} don me shku mbrapa.
+label	{1} wants to go outside, then meet you at {2}.	{1} don me shku jashtë, mandej me të taku në {2}.
+label	{1} wants to go inside, then meet you at {2}.	{1} don me shku mbrenda, mandej me të taku në {2}.
+label	{1} wants to go upstairs, then meet you at {2}.	{1} don me shku nalt, mandej me të taku në {2}.
+label	{1} wants to go downstairs, then meet you at {2}.	{1} don me shku poshtë, mandej me të taku në {2}.
+label	{1} wants to go to the back, then meet you at {2}.	{1} don me shku mbrapa, mandej me të taku në {2}.
 label	{1} met you at {2}	{1} u takue me ty te {2}
 label	{1} never made it to the meeting at {2}	{1} s'arriti kurrë në takimin te {2}
 label	The {1} now count you an Auxiliary.	{1}: tash të kanë për Ndihmës.
@@ -408,14 +487,26 @@ label	Page after page in the same hand: some entries a line long, some running o
 label	A few lines, written in haste.	Disa rreshta, të shkruem me ngut.
 label	Press {1} to answer, or just say it.	Shtyp {1} me u përgjigjë, ose thuej veç me fjalë.
 label	Press {1} to answer.	Shtyp {1} me u përgjigjë.
+label	Point at your answer, or just say it.	Drejto kah përgjigjja jote, ose thuej veç me fjalë.
+label	Point at your answer.	Drejto kah përgjigjja jote.
 label	Arrows and Enter to answer. Esc to keep playing.	Shigjetat dhe Enter me u përgjigjë. Esc me vazhdue lojën.
 label	Hold the arrow shown on your answer, or answer them in your own words.	Mbaje shtypun shigjetën e përgjigjes sate, ose përgjigju me fjalët e tua.
 label	Hold the arrow shown on your answer.	Mbaje shtypun shigjetën e përgjigjes sate.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Dritaret e IntelEngine-it lypin Magelight UI 1.7.1 a ma të ri: vjen bashkë me instaluesin e IntelEngine-it.
+label	IntelEngine: the story model gives no answer, so the world stays quieter for now.	IntelEngine: modeli i historive s'po përgjigjet, prandaj bota mbetet ma e qetë tash për tash.
+label	IntelEngine: the story model's answers are cut off, so it writes no new stories for now.	IntelEngine: përgjigjet e modelit të historive po priten, prandaj tash për tash s'po shkruen histori të reja.
+label	Tasks on the dashboard ({1}) says where to look.	Faqja "Tasks" në panel ({1}) tregon ku me shikue.
+label	SkyrimNet's AI Models page is the place to look.	Shiko faqen "AI Models" të SkyrimNet-it.
+label	IntelEngine: {1} opens the map, the talk of the day and your stories.	IntelEngine: {1} hap hartën, fjalët e ditës dhe historitë tueja.
+label	Ctrl	Ctrl
+label	Shift	Shift
+label	Alt	Alt
 label	{1} wants to travel to {2}, then meet you at {3}.	{1} don me shku në {2}, mandej me të taku në {3}.
 label	{1} wants to lead you to {2}.	{1} don me t'çue deri te {2}.
 label	{1} is leading the way to {2}	{1} po t'prin deri te {2}
 label	{1} brought you to {2}	{1} të çoi deri te {2}
+label	{1} found the door of {2} locked and gave up	{1} e gjeti të kyçur derën te {2} dhe hoqi dorë
+label	The door stays locked. {1} waits outside.	Dera mbetet e kyçur. {1} pret jashtë.
 label	{1} gave up leading the way to {2}	{1} hoqi dorë prej rrugës deri te {2}
 label	{1} asks you to come for a drink with them at {2}.	{1} të fton me pi një gotë bashkë te {2}.
 label	{1} asks you to come for a drink with them at the inn.	{1} të fton me pi një gotë bashkë në han.
@@ -424,3 +515,51 @@ label	{1} asks you to share a meal with them at the inn.	{1} të fton me hangër
 label	{1} asks you to go round the market in {2} with them.	{1} të fton me u endë bashkë nëpër tregun e {2}.
 label	{1} asks you to go hunting with them.	{1} të fton me dalë bashkë për gjah.
 label	{1} asks you to take a walk with them.	{1} të fton me dalë bashkë për shëtitje.
+label	Ask me later	Më pyet ma vonë
+label	No, thanks	Jo, faleminderit
+label	Auto-follow	Ndiqe automatikisht
+label	Cannot send {1} right now.	{1} s'mundet me u nisë tash.
+label	Choose a nearby, available follower and a public destination.	Zgjidh nji shoqnues të lirë afër teje dhe nji vend ku hyn kushdo.
+label	Choose two different people for a conversation or rumor.	Zgjidh dy njerëz të ndryshëm për nji bisedë a nji thashethem.
+label	Could not change pace. Check the current travel task.	S'u mujt me ndërrue hapin. Kqyre punën e udhëtimit që po bahet.
+label	Follow manually	Ndiqe vetë
+label	Keep following	Vazhdo me ndjekë
+label	Meeting from the letter cancelled.	Takimi prej letrës u anulue.
+label	Quest designer: check the draft or wait for the writer to finish.	Krijimi i detyrave: kqyre skicën ose prit sa të shkruhet historia.
+label	Quest designer: checking the story with the local cast.	Krijimi i detyrave: po kqyret historia me njerëzit e vendit.
+label	Say nothing	Mos thuej gja
+label	Stop following automatically and take control?	Me e lanë ndjekjen automatike e me drejtue vetë?
+label	Take control	Drejto vetë
+label	These two have already exchanged this news.	Këta dy veta ia kanë kallxue tashma njani-tjetrit këtë lajm.
+label	{1} cannot be sent now: another visitor is on the way to you, or it is about the hour of your wedding.	{1} s'mundet me u nisë tash: dikush tjetër asht tashma rrugës te ti, ose po afron ora e dasmës tande.
+label	{1} arrived - {2} has not arrived yet	{1} arriti - {2} hala s'ka arritë
+label	{1} found {2} but could not bring them over	{1} e gjeti {2}, por s'mujti me e pru deri ktu
+label	Go together	Me shku bashkë
+label	I'll lead	Prij unë
+label	No guide slot is free right now.	S'ka tash vend të lirë për udhërrëfyes.
+label	The route is no longer available.	Kjo rrugë s'asht ma e hapun.
+label	Who should lead?	Kush ka me pri?
+label	The meeting from the letter has fallen through.	Takimi prej letrës s'ka me u ba.
+label	The meeting from the letter has passed.	Koha e takimit prej letrës kaloi.
+label	{1} is here for your meeting.	{1} asht ktu për takimin me ty.
+label	{1} wrote the unsigned invitation.	{1} e ka shkrue ftesën pa nënshkrim.
+label	A challenge	Nji sfidë
+label	A letter was entrusted to Skyrim's courier.	Nji letër iu besue korrierit të Skyrimit.
+label	A letter was left at a familiar front door.	Nji letër u la te dera e nji shpie të njohun.
+label	A letter was left with an innkeeper.	Nji letër u la në nji han.
+label	Hear them out	Ndigjoje ma parë
+label	No letter sent. Check letter timing and available delivery routes.	S'u dërgue asnji letër. Kqyre kohën mes letrave e rrugët e dorëzimit.
+label	Settle this with fists, or hear them out?	Me e zgjidhë me grushta, apo me e ndigjue ma parë?
+label	{1} couldn't reach the door. {2} is waiting outside.	{1} s'mujti me arritë te dera. {2} po pret jashtë.
+label	Another social trip has started. Refresh before replacing it.	Ka nisë nji udhëtim tjetër për takim. Rifresko para se me e zëvendësue.
+label	Choose news the other person can actually receive.	Zgjidh nji lajm që tjetri mundet me e marrë.
+label	No one is free to make this trip. No conversation took place.	Askush s'asht i lirë me e ba këtë udhëtim. Biseda nuk u zhvillue.
+label	No room for another trip under the current task limit.	Kufini i punëve s'lejon nji udhëtim tjetër.
+label	Social trip changed. Refresh before replacing it.	Udhëtimi për takim ka ndryshue. Rifresko para se me e zëvendësue.
+label	Social trip is already ending. Refresh before replacing it.	Udhëtimi për takim asht tue mbarue. Rifresko para se me e zëvendësue.
+label	The pair moved apart before they could speak.	Të dy u larguen prej njani-tjetrit pa mujtë me folë.
+label	The previous trip no longer owns this person.	Ky person s'asht ma i caktuem për udhëtimin e ma parshëm.
+label	These two cannot meet here. Choose people closer together.	Këta të dy s'munden me u takue këtu. Zgjidh dy veta ma afër njani-tjetrit.
+label	These two cannot speak to each other right now.	Këta të dy nuk mund të flasin me njëri-tjetrin tani.
+label	This conversation cannot start while a participant is occupied.	Biseda s'mundet me nisë sa kohë njeni prej tyne asht i zanë.
+label	This person has another task now.	Ky person tash ka nji punë tjetër.

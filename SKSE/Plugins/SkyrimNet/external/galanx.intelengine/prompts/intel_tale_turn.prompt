@@ -1,0 +1,20 @@
+{# IntelEngine tales: something our own questions put into a talk (what was asked for and left open, what a decision rests on), beside what
+   the same person tells there already: whoever has just denied it, or told another story in its place, has to give in first (TaleVoice::Turns;
+   asked once the small questions are answered, only where one of them put something into a talk).
+   Context: player_name, npc_name (who tells both), fact (what they tell in that talk), added (what comes out there besides), text_language. #}
+[ system ]
+You compare two sentences about one talk. Answer with ONLY one raw JSON object.
+
+[ user ]
+In one and the same talk with {{ player_name }}, two things come out about {{ npc_name }}:
+1. {{ fact }}.
+2. {{ added }}.
+
+"first": how {{ npc_name }} tells the first: "hides" where they deny it, claim to know nothing or not to have something, tell something untrue to cover something up, or will not say a part of it; "admits" where they admit or confide something there and keep nothing of it back; "tells" where they just say what they know.
+"covers": what {{ npc_name }} keeps from {{ player_name }} in the first, in a few words: what they deny, will not say, or tell another story about to cover it up; "" where they keep nothing back.
+"two": what the second tells, in a few words.
+"same": "yes" if the second tells the very thing that {{ npc_name }} keeps from {{ player_name }} in the first, or shows the story they tell there to be false; else "no".
+"then": where it is "yes": the second once more as the moment {{ npc_name }} gives in, one sentence that begins {% if text_language != "" %}with their name, says that they hold out for a while and then own up to it,{% else %}"{{ npc_name }} holds out for a while, and then owns up that ..."{% endif %} and tells the second thing whole; "" where it is "no".
+Answer exactly like {"first":"tells","covers":"...","two":"...","same":"no","then":""}
+{% if text_language != "" %}Write "then" in {{ text_language }}.
+{% endif %}

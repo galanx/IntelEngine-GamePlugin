@@ -26,19 +26,27 @@ parameterMapping:
     description: Exactly one of call_off, more_time, hurry, raise_reward, new_subject.
   - type: dynamic
     name: subject
+    optional: true
+    default: ""
     description: >
       For new_subject: the new person's or item's name, exactly as they are called (e.g. "Ysolda", "Nord Mead").
       Otherwise "none".
   - type: dynamic
     name: place
+    optional: true
+    default: ""
     description: >
       For new_subject when you now want to be taken somewhere else: the new place (a town, an inn or a landmark).
       Otherwise "none".
   - type: dynamic
     name: gold
+    optional: true
+    default: 0
     description: For raise_reward, the new sum of gold you promised, as a number (e.g. 200). Otherwise 0.
   - type: dynamic
     name: reason
+    optional: true
+    default: "none"
     description: >
       Why, in a few words of your own (e.g. "she came home on her own"). "none" when no reason was given.
 

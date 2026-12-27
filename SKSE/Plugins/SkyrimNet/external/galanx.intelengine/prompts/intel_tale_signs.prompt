@@ -1,0 +1,22 @@
+{# IntelEngine tales: before a hunt the player looks at what was left of those who were killed, and names what did it. Whether each sign
+   fits the right answer (TaleVoice::Signs; TaleAuthor.cpp asks it with the player's words, of hunts only).
+   Context: player_name, right (what did it), others (the wrong answers), signs (n, text: what is seen there, or what the journal keeps of
+   it), kept (those the journal keeps, in quotes, or nothing), wrong (what the journal keeps of a wrong answer, or nothing), text_language. #}
+[ system ]
+You check the signs in a Skyrim story about a hunt. Answer with ONLY one raw JSON object.
+
+[ user ]
+Something kills by night. {{ player_name }} looks at what is left of the dead, and then says what did it. The three answers to choose from:
+- {{ right }} (this is the right one)
+{% for o in others %}- {{ o }}
+{% endfor %}
+What {{ player_name }} sees there and writes down:
+{% for s in signs %}{{ s.n }}. {{ s.text }}
+{% endfor %}
+Go through them one by one. "by": which of the three answers would leave this very sign, in the words of the list above. Blades, arrows, axes and robbed purses are the work of people; claws, teeth and eaten flesh that of beasts. Where it fits the right answer as well as another, or says nothing of what did it, "by" is the right answer.
+"new": only where "by" is not the right answer: the whole sentence again, from its first word on, with as few words changed as possible, so that it speaks of the same dead at the same place, and the wounds are such as {{ right }} would leave. It does not name what did it. Else "new" stays empty.
+{% if wrong != "" %}Whoever gives one of the other two answers is mistaken, and the journal says of it: {{ wrong }}
+"mistaken": the one sentence that comes right after it in the journal, in the past as well and with "I" for {{ player_name }}: what it really was, and how I came to see it: I had told it wrong, and only when I thought again of {% if kept != "" %}what I had written there ({{ kept }}){% else %}one of the signs above{% endif %} did I see that it was {{ right }}. The sentence says in words what sign that was (not which of them), and names what did it by these words and as no other kind of it, with the article that belongs before them: {{ right }}. (In another journal: "Then I thought of the tracks in a ring around the calf again, and saw that it had been wolves.") A sign that has a "new" counts as it reads there. At most 20 words.
+{% endif %}Answer exactly like {"signs":[{"n":1,"by":"...","new":""}{% if length(signs) > 1 %},{"n":2,"by":"...","new":"..."}{% endif %}]{% if wrong != "" %},"mistaken":"..."{% endif %}} with every number once.
+{% if text_language != "" %}Write "new"{% if wrong != "" %} and "mistaken"{% endif %} in {{ text_language }}.
+{% endif %}

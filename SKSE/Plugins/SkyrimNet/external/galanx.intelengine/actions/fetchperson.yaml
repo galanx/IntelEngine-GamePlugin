@@ -33,11 +33,11 @@ parameterMapping:
     name: targetName
     description: >
       The person to fetch. Must be a named NPC or hold guard.
-      NEVER {{ player.name }} — you cannot fetch the player.
+      NEVER the player — you cannot fetch the player.
       Valid: "Ysolda", "Nazeem", "Whiterun Guard"
       Write the name exactly as it stands in the game and the context, in the game's language and in its plain
       form: no case ending, no article, never translated.
-      INVALID: "{{ player.name }}", "Soldier", "Courier", "Messenger", "Bandit", "Traveler".
+      INVALID: "the player", "Soldier", "Courier", "Messenger", "Bandit", "Traveler".
       If you cannot name a specific person, do NOT use this action.
   - type: dynamic
     name: failReason
@@ -58,6 +58,14 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+      - decoratorName: get_intelengine_item_request
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

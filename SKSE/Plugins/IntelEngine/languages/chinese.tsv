@@ -3,6 +3,8 @@
 #   meta   what language this is (code, codes, name, game = the word in Skyrim.ini's sLanguage, script)
 #   time   words of time. The key is English as the time reader knows it; the value is every form, | between them.
 #   place  words of place ("home", "outside", "upstairs"): the same way.
+#   title  who holds an office in a hold ("the jarl"): ruler, steward, wizard (the court's), housecarl; * other words
+#          of rank that may stand beside a name ("captain"). The same way.
 #   none   the words for "none" / "nobody" / "nothing".
 #   free   little words that stand beside a name and are no part of it (articles, prepositions).
 #   label  what the player reads: the English sentence with {1} {2} for names, then the same in this language.
@@ -62,6 +64,12 @@ place	kitchen	厨房|廚房
 place	bath	浴室|澡堂|温泉|溫泉|洗澡
 place	river	河边|河邊|河
 place	lake	湖边|湖邊|湖
+
+title	ruler	領主|领主
+title	steward	總管|总管
+title	wizard	宮廷法師|宫廷法师
+title	housecarl	侍衛|侍卫
+title	*	武衛|武卫|隊長|队长|船長|船长|指揮官|指挥官
 
 none	none	无|無|没有|沒有|没有人|沒有人|无人|無人|什么都没有|什麼都沒有|不适用|不適用
 
@@ -172,7 +180,9 @@ label	Lead the way	帶路吧
 label	Let them in	請進來
 label	Not interested	沒興趣
 label	Send them away	打發走
+label	Ask {1} to let them in	請{1}開門
 label	{1} is knocking at your door.	{1}正在敲你的門。
+label	{1} knocks firmly and asks for a word.	{1}用力敲門，想和你談談。
 label	Give the {1} back to {2}?	把{1}還給{2}？
 label	Give {1} back to {2}?	把{1}還給{2}？
 label	Give {1} to {2}?	把{1}交給{2}？
@@ -181,15 +191,39 @@ label	Bad Blood	積怨
 label	Murder in {1}	{1}兇殺案
 label	A Story	一段故事
 label	Tell {1} how it ended	把結局告訴{1}
-label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} gold.	有人偷走了{1}。{2}請你找出竊賊並把東西帶回來。報酬：{3}金幣。
-label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} gold.	積怨：{1}和{2}為了{3}借的兩百金幣鬧翻了。{4}請你無論如何把與{5}的事了結。報酬：{6}金幣。
-label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	積怨：{1}在旅店裡到處說{2}坑人。{3}請你無論如何把與{4}的事了結。報酬：{5}金幣。
-label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	積怨：{1}當眾侮辱了{2}的家人。{3}請你無論如何把與{4}的事了結。報酬：{5}金幣。
-label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	積怨：{1}說{2}擲骰子時出老千。{3}請你無論如何把與{4}的事了結。報酬：{5}金幣。
-label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1}請你查明是誰殺了{2}，並拿出證據指認兇手。報酬：{3}金幣。
-label	{1} Reward: {2} gold.	{1} 報酬：{2}金幣。
-label	{1} Reward: {2} gold and a lesson in their craft.	{1} 報酬：{2}金幣，外加一堂本行的指點。
-label	{1} Reward: {2} gold and something of their trade.	{1} 報酬：{2}金幣，外加一些本行的貨品。
+label	Hear what {1} says to it	聽聽{1}怎麼說
+label	Hear what {1} has to say	聽聽{1}怎麼說
+label	Tell {1} that {2} is dead	把{2}的死訊告訴{1}
+label	Find out who is following me	查出是誰在跟蹤我
+label	Speak with {1}	與{1}交談
+label	Find {1} at the heart of {2}	在{2}的最深處找到{1}
+label	{1} still has it: {2}.	{1}還留著{2}。
+label	{1} still has it at home: {2}.	{1}還把{2}放在家裡。
+label	What do you tell {1}?	你要告訴{1}什麼？
+label	Only what I did and saw	只說我做過和看到的
+label	What do you say to it?	你怎麼說？
+label	What do you say to that?	你怎麼說？
+label	Take the road to {1}	踏上前往{1}的路
+label	An unsigned note found its way to me: "{1}"	有人給我送來一張沒有署名的字條："{1}"
+label	Somebody left word for me and gave no name: "{1}"	有人給我留了話，卻沒有說出名字："{1}"
+label	A scrap of paper was slipped into my pack, and I never saw by whom: "{1}"	有人趁我不注意，把一張紙條塞進了我的行囊："{1}"
+label	A letter with a blank seal was waiting for me: "{1}"	有一封信在等著我，封蠟上沒有任何印記："{1}"
+label	If you want to know more, come alone to the road to {1}.	想知道更多，就獨自到前往{1}的路上來。
+label	Their leader let me know who had sent them: "{1}"	他們的頭目讓我知道了是誰派他們來的："{1}"
+label	{1} paid us, and that is all you need to know.	付錢給我們的是{1}，你知道這些就夠了。
+label	They beat me down and left me lying in the road.	他們把我打倒，丟在路上就走了。
+label	They did not find what I carry.	我身上帶的東西，他們沒有找到。
+label	There is more to it	事情不只如此
+label	I told {1} what I had done and seen, and no more than that.	我只把做過和看到的告訴了{1}。
+label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} septims.	有人偷走了{1}。{2}請你找出竊賊並把東西帶回來。報酬：{3}金幣。
+label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} septims.	積怨：{1}和{2}為了{3}借的兩百金幣鬧翻了。{4}請你無論如何把與{5}的事了結。報酬：{6}金幣。
+label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	積怨：{1}在旅店裡到處說{2}坑人。{3}請你無論如何把與{4}的事了結。報酬：{5}金幣。
+label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	積怨：{1}當眾侮辱了{2}的家人。{3}請你無論如何把與{4}的事了結。報酬：{5}金幣。
+label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	積怨：{1}說{2}擲骰子時出老千。{3}請你無論如何把與{4}的事了結。報酬：{5}金幣。
+label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1}請你查明是誰殺了{2}，並拿出證據指認兇手。報酬：{3}金幣。
+label	{1} Reward: {2} septims.	{1} 報酬：{2}金幣。
+label	{1} Reward: {2} septims and a lesson in their craft.	{1} 報酬：{2}金幣，外加一堂本行的指點。
+label	{1} Reward: {2} septims and something of their trade.	{1} 報酬：{2}金幣，外加一些本行的貨品。
 label	Settle it with {1} here and now, with your fists?	此時此地，和{1}用拳頭了結？
 label	{1} stole {2}. What will you do with {3}?	{1}偷了{2}。你要怎麼處置{3}？
 label	How will you settle it between {1} and {2}?	你要怎麼了結{1}和{2}之間的事？
@@ -201,32 +235,41 @@ label	Let {1} go	放{1}走
 label	Settle it with your fists against {1}	用拳頭和{1}了結
 label	Talk them into making peace	勸他們講和
 label	Talk {1} round (Speech)	說服{1}（口才）
-label	Pay {1} {2} gold to let it go	花錢了事：{1} {2}金幣
+label	Pay {1} {2} septims to let it go	花錢了事：{1} {2}金幣
 label	Accuse {1}	指控{1}
 label	{1} (Speech)	{1}（口才）
 label	Bounty: {1}	懸賞：{1}
 label	Into {1} with {2}	與{2}同闖{1}
 label	A Request	一個請求
-label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1}請你從{3}取回被偷走的{2}。報酬：{4}金幣。
-label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1}請你從{3}取回被偷走的{2}。報酬：{4}金幣。
-label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1}請你從{3}取回被偷走的{2}。報酬：{4}金幣。
-label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1}請你去{3}解決{2}。報酬：{4}金幣。
+label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} septims.	{1}請你從{3}取回被偷走的{2}。報酬：{4}金幣。
+label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} septims.	{1}請你從{3}取回被偷走的{2}。報酬：{4}金幣。
+label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} septims.	{1}請你從{3}取回被偷走的{2}。報酬：{4}金幣。
+label	{1} asks you to deal with {2} at {3}. Reward: {4} septims.	{1}請你去{3}解決{2}。報酬：{4}金幣。
 label	{1} asks to be taken to {2}.	{1}請你護送前往{2}。
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1}和{2}正要清剿{3}，請你一起進去。答應的話，他們會跟著你進去並平分所得；拒絕的話，他們就自己進去。
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1}正要清剿{2}，請你也一起進去。答應的話，{3}會跟著你進去並平分所得；拒絕的話，{4}就獨自進去。
 label	{1} and {2} are on their way to clear out {3} and ask you to come along. Say yes and they follow you there and share what you find; say no and they go alone.	{1}和{2}正前往清剿{3}，請你同行。答應的話，他們會跟著你去並平分所得；拒絕的話，他們就自己去。
 label	{1} is on the way to clear out {2} and asks you to come along. Say yes and {3} follows you there and shares what you find; say no and {4} goes alone.	{1}正前往清剿{2}，請你同行。答應的話，{3}會跟著你去並平分所得；拒絕的話，{4}就獨自前往。
-label	Your share of the spoils: {1} gold.	你分得的戰利品：{1}金幣。
+label	Your share of the spoils: {1} septims.	你分得的戰利品：{1}金幣。
 label	{1} pleads for help rescuing {2} near {3}.	{1}懇求你幫忙營救{3}附近的{2}。
 label	{1} tells you about {2} near {3}.	{1}向你說起{3}附近的{2}。
 label	{1} rallies you to fight alongside the {2} near {3}.	{1}號召你到{3}附近與{2}並肩作戰。
 label	{1} urges you to rescue {2} for the {3} near {4}.	{1}催促你為了{3}去{4}附近營救{2}。
 label	{1} tells you about trouble near {2}.	{1}向你說起{2}附近出了麻煩。
-label	You gave {1} {2} gold.	你付給{1} {2}金幣。
+label	You gave {1} {2} septims.	你付給{1} {2}金幣。
 label	{1} gave you {2} (2).	{1}給了你{2}（2）。
 label	{1} gave you {2} gold.	{1}給了你{2}金幣。
+label	{1} gave you {2} septims.	{1}給了你{2}金幣。
+label	{1} gave {2} {3} septims for you.	{1}交給{2} {3}金幣，要轉交給你。
 label	{1} showed you something of their craft ({2}).	{1}向你傳授了一些本行的訣竅（{2}）。
 label	{1} gave you something of their trade.	{1}給了你一些本行的貨品。
+label	{1} has sent you {2} septims.	{1}給你送來了{2}金幣。
+label	{1} had put {2} septims aside for you.	{1}生前為你留下了{2}金幣。
+label	{1} had put {2} septims aside for you, and they have been sent on to you.	{1}生前為你留下了{2}金幣，已託人送到你手上。
+label	{1} brought you notes on {2}'s craft ({3}).	{1}給你帶來了{2}寫的本行筆記（{3}）。
+label	{1} has sent you notes on their craft ({2}).	{1}給你送來了自己寫的本行筆記（{2}）。
+label	{1} brought you something of {2}'s trade.	{1}給你帶來了{2}的一些本行貨品。
+label	{1} has sent you something of their trade.	{1}給你送來了一些本行的貨品。
 label	What you did taught you something: {1}.	這番經歷讓你有所長進：{1}。
 label	You have two active stories. This offer will still be here later.	你已有兩個進行中的故事。這個請求之後仍然有效。
 label	{1} gave you {2}.	{1}給了你{2}。
@@ -270,17 +313,25 @@ label	{1} could not find {2} to deliver the message.	{1}找不到{2}，口信沒
 label	{1} delivered a message to {2} and is heading back	{1}已把口信送到{2}手中，正在返回
 label	{1} delivered the message	{1}把口信送到了
 label	{1} escorted {2} to {3}	{1}已護送{2}抵達{3}
+label	{1} escorted {2} to their destination	{1}已護送{2}抵達目的地
+label	{1} could not get {2} to {3}	{1}未能將{2}送到{3}
+label	{1} could not get {2} to their destination	{1}未能將{2}送到目的地
 label	{1} found {2}	{1}找到了{2}
 label	{1} gave up the search for {2}	{1}放棄尋找{2}了
 label	{1} is already right here; no delivery task started.	{1}就在這裡；沒有開始送信任務。
+label	{1} is already right here; no delivery was arranged.	{1}就在這裡；沒有安排送信。
+label	{1} cannot tell who is meant by {2}: {3}.	{1}不確定{2}指的是誰：{3}。
 label	{1} is escorting {2} to {3}	{1}正護送{2}前往{3}
+label	{1} is escorting {2} to their destination	{1}正護送{2}前往目的地
 label	{1} is going to escort {2} to {3}	{1}將護送{2}前往{3}
 label	{1} is going to search for {2}	{1}要去尋找{2}
 label	{1} lost their escort target	{1}跟丟了護送的人
+label	{1} goes their own way instead of going along with {2}	{1}自己走了，沒有跟{2}同行
 label	{1} returned from delivering message to {2}	{1}給{2}送完口信回來了
 label	{1} went to deliver a message to {2}	{1}去給{2}送口信了
 label	{1} went to find {2}	{1}去找{2}了
 label	{1}: {2} refused - {3}	{1}：{2}拒絕了 - {3}
+label	{1}: {2} refused - was busy	{1}：{2}拒絕了 - 正忙著
 label	{1} wants to go fetch {2}.	{1}想去把{2}找來。
 label	{1} wants to help search for {2}.	{1}想幫忙尋找{2}。
 label	{1} wants to escort {2} to {3}.	{1}想護送{2}前往{3}。
@@ -341,11 +392,17 @@ label	{1} can no longer lead the way. The map marker shows where to go.	{1}無�
 label	{1} didn't make it.	{1}沒能撐過來。
 label	{1} has been freed!	{1}獲救了！
 label	{1} gave you an answer for {2}.	{1}託你帶個回覆給{2}。
+label	{1} gave you an answer for them.	{1}託你帶個回覆。
 label	{1} gave you more time.	{1}多給了你一些時間。
 label	{1} is coming with you to see {2}.	{1}和你一起去見{2}。
+label	{1} is coming with you to see them.	{1}和你一起去。
 label	{1} needs it within half a day now.	{1}現在半天之內就要。
 label	{1} no longer needs your help with it.	{1}不再需要你幫這個忙了。
+label	Reach {1} and stay until the danger passes.	趕到{1}身邊，並留到危險過去。
+label	Stay with {1} until the fighting ends.	留在{1}身邊，直到戰鬥結束。
+label	{1} survived the encounter.	{1}在這場遭遇中活了下來。
 label	{1} will come with you to see {2} once done here.	{1}辦完這裡的事就和你一起去見{2}。
+label	{1} will come with you to see them once done here.	{1}辦完這裡的事就和你一起去。
 label	{1} will give you {2} gold for it.	{1}會為此付你{2}金幣。
 label	{1} arrived at {2}	{1}抵達了{2}
 label	{1} arrived late to {2} and eventually gave up waiting for you	{1}晚到了{2}，最後不再等你
@@ -359,6 +416,28 @@ label	Stay a while longer	再留一會兒
 label	Go well	一路順風
 label	{1} headed off to {2}	{1}動身前往{2}
 label	{1} left {2}	{1}離開了{2}
+label	{1} is going outside	{1}往外面走去
+label	{1} is going inside	{1}往裡面走去
+label	{1} is going upstairs	{1}往樓上走去
+label	{1} is going downstairs	{1}往樓下走去
+label	{1} is going to the back	{1}往後面走去
+label	{1} is outside now	{1}現在在外面
+label	{1} is inside now	{1}現在在裡面
+label	{1} is upstairs now	{1}現在在樓上
+label	{1} is downstairs now	{1}現在在樓下
+label	{1} is in the back now	{1}現在在後面
+label	{1} is at the door now	{1}現在在門口
+label	{1} has moved on	{1}繼續上路了
+label	{1} wants to go outside.	{1}想去外面。
+label	{1} wants to go inside.	{1}想去裡面。
+label	{1} wants to go upstairs.	{1}想去樓上。
+label	{1} wants to go downstairs.	{1}想去樓下。
+label	{1} wants to go to the back.	{1}想去後面。
+label	{1} wants to go outside, then meet you at {2}.	{1}想去外面，然後在{2}與你會合。
+label	{1} wants to go inside, then meet you at {2}.	{1}想去裡面，然後在{2}與你會合。
+label	{1} wants to go upstairs, then meet you at {2}.	{1}想去樓上，然後在{2}與你會合。
+label	{1} wants to go downstairs, then meet you at {2}.	{1}想去樓下，然後在{2}與你會合。
+label	{1} wants to go to the back, then meet you at {2}.	{1}想去後面，然後在{2}與你會合。
 label	{1} met you at {2}	{1}在{2}與你會合
 label	{1} never made it to the meeting at {2}	{1}始終沒能趕到{2}的會面
 label	The {1} now count you an Auxiliary.	{1}如今視你為輔助兵。
@@ -408,14 +487,26 @@ label	Page after page in the same hand: some entries a line long, some running o
 label	A few lines, written in haste.	幾行字，寫得很匆忙。
 label	Press {1} to answer, or just say it.	按 {1} 回答，或直接說出來。
 label	Press {1} to answer.	按 {1} 回答。
-label	Arrows and Enter to answer. Esc to keep playing.	方向键和回车键回答。按 Esc 继续游戏。
-label	Hold the arrow shown on your answer, or answer them in your own words.	按住答案上显示的方向键，或者用自己的话回答对方。
-label	Hold the arrow shown on your answer.	按住答案上显示的方向键。
+label	Point at your answer, or just say it.	指向你的答案，或者直接說出來。
+label	Point at your answer.	指向你的答案。
+label	Arrows and Enter to answer. Esc to keep playing.	用方向鍵和 Enter 鍵回答。按 Esc 繼續遊戲。
+label	Hold the arrow shown on your answer, or answer them in your own words.	按住答案上顯示的方向鍵，或者用自己的話回答對方。
+label	Hold the arrow shown on your answer.	按住答案上顯示的方向鍵。
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngine 的視窗需要 Magelight UI 1.7.1 或更新版本：IntelEngine 的安裝程式已附帶。
+label	IntelEngine: the story model gives no answer, so the world stays quieter for now.	IntelEngine：撰寫故事的模型沒有回應，世界暫時會比較平靜。
+label	IntelEngine: the story model's answers are cut off, so it writes no new stories for now.	IntelEngine：撰寫故事的模型回應被截斷，暫時不會寫出新的故事。
+label	Tasks on the dashboard ({1}) says where to look.	儀表板（{1}）的「Tasks」頁會說明該查看哪裡。
+label	SkyrimNet's AI Models page is the place to look.	請查看 SkyrimNet 的「AI Models」頁面。
+label	IntelEngine: {1} opens the map, the talk of the day and your stories.	IntelEngine：按 {1} 可開啟地圖、當日話題與你的故事。
+label	Ctrl	Ctrl
+label	Shift	Shift
+label	Alt	Alt
 label	{1} wants to travel to {2}, then meet you at {3}.	{1}想去{2}，然後在{3}與你會合。
 label	{1} wants to lead you to {2}.	{1}想帶你去{2}。
 label	{1} is leading the way to {2}	{1}正在帶路前往{2}
 label	{1} brought you to {2}	{1}帶你到了{2}
+label	{1} found the door of {2} locked and gave up	{1}發現{2}家的門鎖著，只好放棄了
+label	The door stays locked. {1} waits outside.	門仍然鎖著。{1}在外面等候。
 label	{1} gave up leading the way to {2}	{1}不再帶路去{2}了
 label	{1} asks you to come for a drink with them at {2}.	{1}邀你一起去{2}喝一杯。
 label	{1} asks you to come for a drink with them at the inn.	{1}邀你一起去旅店喝一杯。
@@ -424,3 +515,51 @@ label	{1} asks you to share a meal with them at the inn.	{1}邀你一起在旅�
 label	{1} asks you to go round the market in {2} with them.	{1}邀你一起去逛{2}的市集。
 label	{1} asks you to go hunting with them.	{1}邀你一起去打獵。
 label	{1} asks you to take a walk with them.	{1}邀你一起去散步。
+label	Ask me later	晚點再問我
+label	No, thanks	不了，謝謝
+label	Auto-follow	自動跟隨
+label	Cannot send {1} right now.	現在無法派遣{1}。
+label	Choose a nearby, available follower and a public destination.	請選擇附近一名有空的隨從，以及一個對外開放的目的地。
+label	Choose two different people for a conversation or rumor.	請為交談或傳聞選擇兩個不同的人。
+label	Could not change pace. Check the current travel task.	無法改變行進速度。請檢查目前的行程任務。
+label	Follow manually	手動跟隨
+label	Keep following	繼續跟隨
+label	Meeting from the letter cancelled.	信中約定的會面已取消。
+label	Quest designer: check the draft or wait for the writer to finish.	任務設計：請檢查草稿，或等待故事寫完。
+label	Quest designer: checking the story with the local cast.	任務設計：正在與當地人物核對故事。
+label	Say nothing	什麼都不說
+label	Stop following automatically and take control?	停止自動跟隨，改由自己操控？
+label	Take control	自己操控
+label	These two have already exchanged this news.	這兩人已經交換過這則消息了。
+label	{1} cannot be sent now: another visitor is on the way to you, or it is about the hour of your wedding.	現在無法派遣{1}：另一位訪客已在前來找你的路上，或是你的婚禮時辰將近。
+label	{1} arrived - {2} has not arrived yet	{1}到了 - {2}還沒到
+label	{1} found {2} but could not bring them over	{1}找到了{2}，但沒能把人帶來
+label	Go together	結伴同行
+label	I'll lead	我來帶路
+label	No guide slot is free right now.	目前沒有空閒的嚮導欄位。
+label	The route is no longer available.	這條路線已經走不通了。
+label	Who should lead?	誰來帶路？
+label	The meeting from the letter has fallen through.	信中約定的會面告吹了。
+label	The meeting from the letter has passed.	信中約定的會面時間已經過了。
+label	{1} is here for your meeting.	{1}已前來赴約。
+label	{1} wrote the unsigned invitation.	那封未署名的邀請函是{1}寫的。
+label	A challenge	挑戰
+label	A letter was entrusted to Skyrim's courier.	一封信已託付給天際省的信使。
+label	A letter was left at a familiar front door.	一封信留在了熟悉的家門口。
+label	A letter was left with an innkeeper.	一封信留在了旅店老闆那裡。
+label	Hear them out	先聽對方說完
+label	No letter sent. Check letter timing and available delivery routes.	沒有寄出信件。請檢查信件的間隔時間與可用的遞送途徑。
+label	Settle this with fists, or hear them out?	用拳頭了結，還是先聽對方說完？
+label	{1} couldn't reach the door. {2} is waiting outside.	{1}沒能走到門口。{2}正在外面等候。
+label	Another social trip has started. Refresh before replacing it.	另一趟拜訪行程已開始。請先重新整理再進行替換。
+label	Choose news the other person can actually receive.	請選擇能傳達給對方的消息。
+label	No one is free to make this trip. No conversation took place.	沒有人能抽身前往，兩人未能交談。
+label	No room for another trip under the current task limit.	已達目前的任務上限，無法再安排行程。
+label	Social trip changed. Refresh before replacing it.	拜訪行程已變更。請先重新整理再進行替換。
+label	Social trip is already ending. Refresh before replacing it.	拜訪行程即將結束。請先重新整理再進行替換。
+label	The pair moved apart before they could speak.	兩人還沒來得及交談就走散了。
+label	The previous trip no longer owns this person.	此人已不再負責先前的行程。
+label	These two cannot meet here. Choose people closer together.	這兩人無法在此見面。請選擇彼此距離較近的兩人。
+label	These two cannot speak to each other right now.	这两人现在无法交谈。
+label	This conversation cannot start while a participant is occupied.	其中一人正忙，暫時無法開始交談。
+label	This person has another task now.	此人目前另有任務。

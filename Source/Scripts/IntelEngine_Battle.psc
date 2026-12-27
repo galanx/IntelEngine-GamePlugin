@@ -935,9 +935,7 @@ EndFunction
 
 Function NameCommander(Actor commander, String factionId)
     {The one who leads an army is known as that: "Imperial Legion Captain".}
-    If commander != None
-        commander.SetDisplayName(IntelEngine.BattleSay("commander_name", factionId), true)
-    EndIf
+    IntelEngine_Speech.CallThem(commander, IntelEngine.BattleSay("commander_name", factionId))
 EndFunction
 
 Function PointQuestAt(Actor leader)
@@ -1424,7 +1422,7 @@ Function WelcomeChampion(Actor champion, String side)
         foe = BattleFactionA
     EndIf
     Actor player = Game.GetPlayer()
-    champion.SetDisplayName(IntelEngine.BattleSay("champion_name", own), true)
+    IntelEngine_Speech.CallThem(champion, IntelEngine.BattleSay("champion_name", own))
     champion.SetScale(1.12)
     Bool near = PlayerOnField(WatchDistance + 1500.0)
     If near
@@ -1563,7 +1561,7 @@ Function TurnCoats(String side)
         If coat != None && !coat.IsDead()
             coat.RemoveFromFaction(was)
             coat.AddToFaction(now)
-            coat.SetDisplayName(IntelEngine.BattleSay("turncoat_name", own), true)
+            IntelEngine_Speech.CallThem(coat, IntelEngine.BattleSay("turncoat_name", own))
             coat.IgnoreFriendlyHits(false)
             coat.StopCombat()
             If comrade != None && comrade != coat
@@ -1719,6 +1717,9 @@ Bool Function JoinBattleByWord(Actor akSpeaker)
     {SkyrimNet action JoinBattle: the player has told a soldier of one of the two armies that they will fight on
     that soldier's side.}
     If akSpeaker == None || akSpeaker.IsDead() || !IntelEngine.IsBattleActive() || PlayerBattleSide != "" || !IsRemembered(akSpeaker)
+        Return false
+    EndIf
+    If IntelEngine_API.TalkWithAnother(akSpeaker)      ; (one soldier's word to another is not the player's)
         Return false
     EndIf
     String side = BattleFactionA
@@ -2760,6 +2761,7 @@ Int Function SweepSoldiers(Bool letGo)
                 TakeBackTravelOrder(soldier)
                 ForgetStanding(soldier)
                 soldier.DisableNoWait()
+                IntelEngine_Speech.NameGoes(soldier)
                 soldier.Delete()
                 unloaded += 1
             ElseIf letGo
@@ -3218,7 +3220,7 @@ Function HandleAssassinArrival(Actor assassin, String targetName)
             ni += 1
         EndWhile
         If witness != None
-            SkyrimNetApi.DirectNarration("spotted a suspicious stranger lingering near " + targetName + " and grew uneasy", witness, player)
+            SkyrimNetApi.DirectNarration(witness.GetDisplayName() + " spotted a suspicious stranger lingering near " + targetName + " and grew uneasy", witness, player)
         EndIf
     EndIf
 

@@ -1,0 +1,29 @@
+{# IntelEngine tales: what the player sees on a thing they have found, where nothing stands on it to read, or in a place they have searched where nothing
+   of the story waits (TaleTraces::ToSee; TaleAuthor.cpp asks it with the player's words, once for all such finds of a story).
+   Context: player_name, asker_name, asked / asked_why (when it was asked for in talk), story (the whole of it, scene by scene), truths (who, text: what
+   each of them alone knows), things (n, thing: its name or the place's, place: whether it is such a place, is: what the game calls it, where, journal:
+   what the journal has of the find, look: what the player looks at on it, "" in a place), text_language. #}
+[ system ]
+You look after the things in a Skyrim story: what somebody did with a thing has left its mark on it. Answer with ONLY one raw JSON object.
+
+[ user ]
+{% if asked != "" %}{{ asker_name }} asked {{ player_name }} {{ asked }}.{% if asked_why != "" %} The reason they gave: "{{ asked_why }}"{% endif %}
+{% endif %}The story, as {{ player_name }} lives through it:
+{{ story }}
+
+What is true in it, whether it comes out or not:
+{% for t in truths %}- {{ t.who }}: "{{ t.text }}"
+{% endfor %}
+{% if length(things) > 1 %}These things are{% else %}This thing is{% endif %} found on the way:
+{% for t in things %}{{ t.n }}. {{ t.thing }}{% if t.place %}: the place itself, which {{ player_name }} has gone through to its depths, and nothing else was there{% endif %}{% if t.is != "" and t.is != t.thing %} (to the eye: {{ t.is }}){% endif %}{% if t.where != "" %}, {{ t.where }}{% endif %}. {{ player_name }}'s journal: "{{ t.journal }}"{% if t.look != "" %} What they look at on it: {{ t.look }}.{% endif %}
+{% endfor %}
+{% for t in things %}{% if loop.is_first %}{% if t.place %}{{ player_name }} stands in the depths of it now and looks about closely.{% else %}{{ player_name }} has it in their hand now and looks at it closely.{% endif %}{% endif %}{% endfor %} For each:
+"goes with": the words from above, copied, that say what somebody has done with this very thing, or what it is to them.
+"trace": the one sentence that stands behind the journal's words: the mark that this has left on the thing itself. It is something small that {{ player_name }} can see, smell or feel on it, and that nobody in the story has spoken of: what has worn it, what clings to it, what was mended, scratched off or kept clean{% for t in things %}{% if loop.is_first and t.place %}; or, in a place, what somebody has set down, burned, dug up or left behind there{% endif %}{% endfor %}. It says only what is there: what it means, whose doing it was and what is still to come out {{ player_name }} is left to think about. Everything in the story stays true with it, also what somebody will only say of the thing later: where it was given, lent or pledged, nothing on it speaks of force or theft. Never dust, and no thin layer of anything: that is on whatever has lain about, and tells nothing of this one. Nor is it rubbed or polished smooth by a thumb, a palm or a nervous hand: that has been told of too many things. Nobody is named in it.
+- Where somebody keeps a dead brother's knife and tells nobody: "The grip is worn, but there is not a speck of rust on the blade."
+- Where somebody has pawned their wife's brooch and bought it back: "Somebody has scratched a broker's mark into the back, and rubbed at it since."
+- Where a boy took the lantern to look for his dog: "Short brown hairs stick to the handle."
+In the past tense, as {{ player_name }} writes it down, one plain sentence of at most 20 words.
+Answer exactly like {"things":[{% for t in things %}{"n":{{ t.n }},"goes with":"...","trace":"..."}{% if not loop.is_last %},{% endif %}{% endfor %}]}
+{% if text_language != "" %}Write "trace" in {{ text_language }}.
+{% endif %}

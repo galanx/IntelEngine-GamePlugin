@@ -1,0 +1,34 @@
+{# IntelEngine tales: does somebody answer to what they were never told (TaleVoice::Replies)? What becomes of everybody was written into
+   the one sentence they say to the player's face.
+   Context: player_name, known (as for the player's words), npc_name, npc_work, npc_asked, ask, asked / asked_why, truth (what npc_name knows
+   themselves), ways (after: what the journal keeps of it; was: the author's words for it; gives: what goes into their hands; answer: what they
+   do then; keeps: what they remember of it afterwards), text_language. #}
+[ system ]
+You look after what one person in a story can know: only what they have been told or have seen themselves. Answer with ONLY one raw JSON object.
+
+[ user ]
+# What {{ player_name }} has found out, and {{ npc_name }} has not heard yet
+{% for f in known %}{% if f.how == "told" %}- {{ f.who }} told {{ player_name }}: {{ f.text }}
+{% else if f.how == "answered" %}- {{ f.who }} answered: {{ f.text }}
+{% else if f.how == "said" %}- {{ player_name }} said to {{ f.who }}: "{{ f.text }}"
+{% else if f.how == "has" %}- {{ player_name }} has this now: {{ f.thing }}
+{% else if f.how == "read" %}- {{ player_name }} has read what stands in it ({{ f.thing }}): "{{ f.text }}"
+{% else if f.how == "gave" %}- {{ player_name }} gave this to {{ f.who }}: {{ f.thing }}
+{% else %}- {{ f.text }}
+{% endif %}{% endfor %}
+# {{ npc_name }}, {{ npc_work }}
+What they know themselves: "{{ truth }}"
+{% if npc_asked %}They asked {{ player_name }}{% if exists("asked") %} {{ asked }}: "{{ asked_why }}"{% else %} for help: "{{ ask }}"{% endif %}
+{% endif %}
+# Now {{ player_name }} stands before {{ npc_name }} and decides what they get to hear
+{% for w in ways %}{{ loop.index1 }}. {{ player_name }} says: "{{ w.was }}"{% if w.after != "" %} {{ player_name }}'s journal: {{ w.after }}{% endif %}{% if w.gives != "" %} {{ player_name }} gives them {{ w.gives }}.{% endif %}
+   {{ npc_name }}'s answer: {{ w.answer }}.{% if w.keeps != "" %}
+   What {{ npc_name }} remembers of it later: "{{ w.keeps }}"{% endif %}
+{% endfor %}
+In each way {{ npc_name }} has heard what {{ player_name }} says there, and has what they know themselves. Nothing else has reached them. Where something is kept from them, they do not even know that there is a secret.
+Their answer is what they say to {{ player_name }}'s face. For each way:
+"pieces": the answer taken apart into its two to four pieces, word for word and all of it, each with "theirs" or "not theirs". Theirs is what {{ npc_name }} does, feels, believes, fears, decides or will do about the words they have heard, with all that is known to them, and what they promise to keep to themselves. Not theirs is what only the one who tells the story could add: that something is still kept from {{ npc_name }}, how it goes on for somebody else behind their back, or what somebody did where nobody has told them.
+"answer": where a piece is not theirs, what {{ npc_name }} answers without it: one plain sentence in the third person made of the pieces that are theirs, in the same words. "" where every piece is theirs, or none.
+Answer exactly like {"ways":[{"pieces":[["...","theirs"],["...","theirs"]],"answer":""}{% if length(ways) > 1 %},{"pieces":[["...","theirs"],["...","not theirs"]],"answer":"..."}{% endif %}{% if length(ways) > 2 %},{"pieces":[["...","theirs"]],"answer":""}{% endif %}]}
+{% if text_language != "" %}Write "pieces" and "answer" in {{ text_language }}, the word beside each piece in English.
+{% endif %}

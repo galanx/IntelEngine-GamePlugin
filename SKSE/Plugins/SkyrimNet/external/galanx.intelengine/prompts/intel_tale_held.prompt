@@ -1,0 +1,26 @@
+{# IntelEngine tales: how somebody who is held at a place came to be held there, where nobody in the story says it (TaleParts.h, HowHeld;
+   TaleAuthor.cpp asks it with the player's words). They are asked how they ended up there, and spoke of everything else.
+   Context: player_name, npc_name (who was held), place, asked (what the one who asked for help said), known (what the player has been
+   told, seen and done by then), fact (what they tell once they are free), truth (what they alone know), later (what comes out only
+   after that talk), text_language. #}
+[ system ]
+You look for one thing in a story: how somebody came to be held captive. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ player_name }} has just freed {{ npc_name }}, who was held{% if place != "" %} at {{ place }}{% endif %}, and speaks with them.
+
+WHAT {{ player_name }} HEARS:
+{% if asked != "" %}- Before: {{ asked }}
+{% endif %}{% for x in known %}- Before: {{ x }}
+{% endfor %}- Now, from {{ npc_name }}: {{ fact }}
+
+WHAT {{ npc_name }} KNOWS AND HAS NOT SAID: "{{ truth }}"
+{% if length(later) > 0 %}
+WHAT COMES OUT ONLY LATER, and is not told yet:
+{% for x in later %}- {{ x }}
+{% endfor %}{% endif %}
+"heard": does {{ player_name }} hear how {{ npc_name }} came to be a captive, that is who seized them, and what they were doing there when it happened? The words that say so, copied out of WHAT {{ player_name }} HEARS; "no" where nothing there does. A debt, a quarrel or a secret alone does not say it, and neither does somebody who only guesses.
+"tells": where "heard" is "no", how it came about, as {{ npc_name }} tells it now: what they were doing, and who seized them and where. It follows from what they know, agrees with all that {{ player_name }} hears, and whatever that leaves out is filled in as simply as can be. Whatever led them there, others took them or would not let them go, and the sentence says so. A whole sentence about them, by name, as somebody else would report it: "Ysolda was cutting reeds by the ford when three of them came out of the mist and took her for a merchant's daughter". At most 25 words. Else "".
+Answer exactly like {"heard":"...","tells":""} or {"heard":"no","tells":"..."}
+{% if text_language != "" %}Write "tells" in {{ text_language }}.
+{% endif %}

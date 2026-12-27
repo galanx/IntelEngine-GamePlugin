@@ -1,0 +1,44 @@
+{# IntelEngine tales: does whoever asked for help hear what they asked to know (TaleOwed.h; TaleAuthor.cpp asks it with the player's words)? "Find out who
+   started the talk", and the story ended before the one who had asked with what was to become of a pier: they never heard a name.
+   Context: player_name, asker_name, asker_sex, asker_work, ask, asked / asked_why (when it was asked for in talk), people (name, sex, work, to: what they are
+   to the asker; for kind say), known (as for the player's words, intel_tale_lines), kind (say: a decision told to their face; hand: a thing is put into their
+   hands, and that is the end), goal (kind hand: the journal's line for it), ways (was: the author's words for it; after: what the journal keeps of it;
+   gives: what goes into their hands with it; answer: what they say to it), text_language. #}
+[ system ]
+You see to it that somebody who asked for help hears what they asked to know. Answer with ONLY one raw JSON object.
+
+[ user ]
+# What was asked for
+{{ asker_name }}{% if asker_work != "" %}, {{ asker_work }},{% endif %} {% if exists("asked") %}asked {{ player_name }} {{ asked }}.{% if asked_why != "" %} The reason they gave: "{{ asked_why }}"{% endif %}{% else %}asked {{ player_name }}: "{{ ask }}"{% endif %}
+
+# What {{ player_name }} has found out since
+{% for f in known %}{{ loop.index1 }}. {% if f.how == "told" %}{{ f.who }} told {{ player_name }}: {{ f.text }}
+{% else if f.how == "answered" %}{{ f.who }} answered: {{ f.text }}
+{% else if f.how == "said" %}{{ player_name }} decided, and said to {{ f.who }}: "{{ f.text }}"
+{% else if f.how == "has" %}{{ player_name }} has this now: {{ f.thing }}
+{% else if f.how == "read" %}{{ player_name }} has read what stands in it ({{ f.thing }}): "{{ f.text }}"
+{% else if f.how == "gave" %}{{ player_name }} gave this to {{ f.who }}: {{ f.thing }}
+{% else if f.how == "came" %}{{ f.text }}
+{% else %}From {{ player_name }}'s journal: {{ f.text }}
+{% endif %}{% endfor %}
+{% for p in people %}{% if p.to != "" %}({{ p.name }} is {{ asker_name }}'s {{ p.to }}.)
+{% endif %}{% endfor %}
+{% if kind == "hand" %}# Now {{ player_name }} goes to {{ asker_name }} for the last time
+1. {{ player_name }} puts {{ ways.0.gives }} into {% if asker_sex == "woman" %}her{% else if asker_sex == "man" %}his{% else %}their{% endif %} hands.{% if ways.0.after != "" %} What the journal keeps of it: {{ ways.0.after }}{% endif %}
+{% else %}# Now {{ player_name }} stands before {{ asker_name }} for the last time, and says one of these
+{% for w in ways %}{{ loop.index1 }}. "{{ w.was }}"{% if w.gives != "" %} ({{ player_name }} hands over: {{ w.gives }}){% endif %}{% if w.after != "" %} What the journal keeps of it: {{ w.after }}{% endif %}{% if w.answer != "" %} And then: {{ w.answer }}{% endif %}
+{% endfor %}{% endif %}
+
+"questions": what {{ asker_name }} asked to be told, one entry for each thing that was to be found out, at most two. Only what the request itself asks: a who, a what, a why, a where or a whether that {{ asker_name }} did not know. What {{ asker_name }} says there as something known is no question. Somebody or something that was to be found and brought back, a message that was to be delivered, and what was to be done, settled or brought about, is no entry: often there is none at all.
+- "words": the words of the request that ask it, copied: "find out who has been taking the purses".
+- "asked": the question, by name, in at most 10 words: "who has been taking the purses".
+- "from": the number of the line under "found out since" that answers just this question, 0 where none does. Take the question at its word: who says a thing is somebody else than who did it.
+- "answer": the answer to just this question, as {{ player_name }} says it to {{ asker_name }}'s face: one plain spoken sentence that makes sense by itself, at most 16 words, everybody in it by name, also {{ asker_name }}'s own family ("your brother Mikael"), and {{ asker_name }} as "you": "It was Mikael who took your purses." It says what that line says and goes no further than it: whoever put a coin to a sum has not paid it. Where {{ player_name }} has put an end to it by then, it says so: "It was a wolf that took your sheep, and I have killed it." "" with 0.
+"ways": for {% if length(ways) == 1 %}the one way{% else %}each of the {{ length(ways) }} ways, in their order{% endif %}: imagine {{ player_name }} says that answer first, and then the words of this way.
+- "told": "yes" where the words of this way tell {{ asker_name }} that answer already, also in other words, else "no".
+- "keeps": what {{ player_name }} keeps from {{ asker_name }} on this way, or tells {% if asker_sex == "woman" %}her{% else if asker_sex == "man" %}him{% else %}them{% endif %} otherwise than it was, in at most 8 words: only what the words of this way or the journal say themselves. What they just do not speak of is kept from nobody: "".
+- "clash": "yes" where the answer would give away just that, or where the words of this way, the journal or what {{ asker_name }} says to it would not be true any more after it. "no" where the two go together, also where this way speaks of something else altogether.
+{% if kind == "hand" %}"goal": where there is an answer and no clash, what {{ player_name }} has to do now, as the journal says it, "{{ goal }}", and behind it what {{ asker_name }} is to be told besides, in at most 8 words, without the answer itself: "Bring the purse to Lucia" becomes "Bring the purse to Lucia, and tell her who took it". "" otherwise.
+{% endif %}Answer exactly like {"questions":[{"words":"...","asked":"...","from":3,"answer":"..."}],"ways":[{"told":"no","keeps":"","clash":"no"}{% if length(ways) > 1 %},{"told":"no","keeps":"...","clash":"yes"}{% endif %}{% if length(ways) > 2 %},{"told":"no","keeps":"","clash":"no"}{% endif %}]{% if kind == "hand" %},"goal":"{{ goal }}, and ..."{% endif %}} or {"questions":[],"ways":[{"told":"no","keeps":"","clash":"no"}{% if length(ways) > 1 %},{"told":"no","keeps":"","clash":"no"}{% endif %}{% if length(ways) > 2 %},{"told":"no","keeps":"","clash":"no"}{% endif %}]{% if kind == "hand" %},"goal":""{% endif %}}
+{% if text_language != "" %}Write "answer"{% if kind == "hand" %} and "goal"{% endif %} in {{ text_language }}, and "yes" or "no" in English.
+{% endif %}

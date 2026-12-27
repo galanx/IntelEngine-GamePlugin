@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
-    <moduleName>IntelEngine v4.2.0</moduleName>
+    <moduleName>IntelEngine v4.3.0</moduleName>
     <moduleImage path="fomod\IE-cover.jpg" />
 
     <requiredInstallFiles>
@@ -10,9 +10,11 @@
 
         <folder source="Interface" destination="Interface" />
         <folder source="SKSE" destination="SKSE" />
-        <folder source="PrismaUI" destination="PrismaUI" />
         <folder source="Magelight" destination="Magelight" />
         <file source="FAQ.md" destination="IntelEngineTools\FAQ.md" />
+        <file source="README.md" destination="IntelEngineTools\README.md" />
+        <file source="CHANGELOG.md" destination="IntelEngineTools\CHANGELOG.md" />
+        <folder source="IntelEngineTools\Licenses" destination="IntelEngineTools\Licenses" />
     </requiredInstallFiles>
 
     <installSteps order="Explicit">
@@ -23,7 +25,7 @@
                         <plugin name="IntelEngine">
                             <description>AI-powered NPC autonomy for Skyrim, powered by SkyrimNet.
 
-Needs SKSE, SkyrimNet 1.3.1+, PapyrusExtender, PapyrusUtil, SkyUI. Magelight UI comes with it (next page). (Full requirements: the README's Requirements section.)</description>
+Needs SKSE, SkyrimNet 1.3.1+, PapyrusExtender, PapyrusUtil, SkyUI. Select Magelight UI on the components page if you do not have it. If both options are off, compare them with your mod list and select any missing components. (Full requirements: the README's Requirements section.)</description>
                             <image path="fomod\IE-cover.jpg" />
                             <files />
                             <typeDescriptor>
@@ -34,22 +36,98 @@ Needs SKSE, SkyrimNet 1.3.1+, PapyrusExtender, PapyrusUtil, SkyUI. Magelight UI 
                 </group>
             </optionalFileGroups>
         </installStep>
-        <installStep name="Magelight UI">
+        <installStep name="IntelEngine writing model">
             <optionalFileGroups order="Explicit">
-                <group name="IntelEngine's windows" type="SelectAny">
+                <group name="Story and quest writing" type="SelectExactlyOne">
                     <plugins order="Explicit">
-                        <plugin name="Magelight UI 1.11.0 (recommended)">
-                            <description>IntelEngine's windows (story offers, a knock at your door, a task to allow) are drawn by Magelight UI. They no longer pause the game: answer them by just saying it, or press Home to choose with keys, mouse or pad. The IntelEngine dashboard uses it too.
+                        <plugin name="Gemma 4 31B for Fateless or OpenRouter (recommended)">
+                            <description>Set up intel_story_dm with Gemma 4 31B on your current provider at its normal rates. IntelEngine uses fateless/gemma-4-31b on Fateless or google/gemma-4-31b-it on OpenRouter. This applies to unassigned tasks and to the copy that SkyrimNet's own Fateless and OpenRouter presets put there. Models and rotations you chose yourself and local servers keep their settings. All choices include the same prompts.</description>
+                            <files>
+                                <file source="fomod\IntelEngine-Gemma.txt" destination="SKSE\Plugins\IntelEngine-Gemma.txt"/>
+                            </files>
+                            <typeDescriptor><type name="Recommended"/></typeDescriptor>
+                        </plugin>
+                        <plugin name="Keep SkyrimNet routing">
+                            <description>Keep SkyrimNet in charge of all model settings. Choose this for managed modlists, custom providers or an intentional copy of a SkyrimNet preset.</description>
+                            <files/>
+                            <typeDescriptor><type name="Optional"/></typeDescriptor>
+                        </plugin>
+                    </plugins>
+                </group>
+            </optionalFileGroups>
+        </installStep>
+        <installStep name="Dashboard and character previews">
+            <optionalFileGroups order="Explicit">
+                <group name="Select missing components. Magelight is needed for the dashboard." type="SelectAny">
+                    <plugins order="Explicit">
+                        <plugin name="Install Magelight UI 1.12.5">
+                            <description>Required for the dashboard and choices. Select this if you do not have Magelight UI or need to upgrade an older copy. Leave it off if you have 1.12.5 or newer.
 
-Leave this ticked unless another mod in your list already gives you Magelight UI 1.11.0 or newer (SeverActions does): then untick it, or let the newer one win in your mod manager.
+The installer can check for files only where your mod manager allows it. If both options are off, check your mod list. When replacing an older IntelEngine that supplied Magelight, select this again unless a separate copy is active.
 
-Magelight UI by Severause, MIT licence; it renders with Ultralight (free licence). Both licences are installed beside it, in SKSE\Plugins\Magelight\license.</description>
+Magelight UI by Severause uses the MIT license and Ultralight. The licenses are in SKSE\Plugins\Magelight\license.</description>
                             <image path="fomod\IE-cover.jpg" />
                             <files>
                                 <folder source="MagelightRuntime" destination="" />
                             </files>
                             <typeDescriptor>
-                                <type name="Recommended"/>
+                                <dependencyType>
+                                    <!-- Some installers report every DLL as Missing. Only recommend a bundle
+                                         if the installer can see other DLLs in the same directory. -->
+                                    <defaultType name="Optional"/>
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <dependencies operator="Or">
+                                                    <fileDependency file="SKSE\Plugins\Magelight.dll" state="Missing"/>
+                                                    <fileDependency file="SKSE\Plugins\Magelight.dll" state="Inactive"/>
+                                                </dependencies>
+                                                <dependencies operator="Or">
+                                                        <fileDependency file="SKSE\Plugins\SkyrimNet.dll" state="Active"/>
+                                                        <fileDependency file="SKSE\Plugins\PapyrusUtil.dll" state="Active"/>
+                                                        <fileDependency file="SKSE\Plugins\po3_PapyrusExtender.dll" state="Active"/>
+                                                        <fileDependency file="SKSE\Plugins\Phantasm.dll" state="Active"/>
+                                                </dependencies>
+                                            </dependencies>
+                                            <type name="Recommended"/>
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
+                            </typeDescriptor>
+                        </plugin>
+                        <plugin name="Install Phantasm 1.3.5 for character previews">
+                            <description>Optional. For live 3D character previews, select this if Phantasm is missing or older. Leave it off if you have 1.3.5 or newer. Keep your existing Phantasm.ini when upgrading.
+
+An unchecked box can also mean the mod manager cannot check DLLs. If an older IntelEngine was your only copy, select this again when replacing it.
+
+Phantasm by Severause uses the MIT license. The renderer includes its licenses.</description>
+                            <image path="fomod\IE-cover.jpg" />
+                            <files>
+                                <folder source="fomod\PhantasmRuntime" destination="" />
+                            </files>
+                            <typeDescriptor>
+                                <dependencyType>
+                                    <!-- Some installers report every DLL as Missing. Only recommend a bundle
+                                         if the installer can see other DLLs in the same directory. -->
+                                    <defaultType name="Optional"/>
+                                    <patterns>
+                                        <pattern>
+                                            <dependencies operator="And">
+                                                <dependencies operator="Or">
+                                                    <fileDependency file="SKSE\Plugins\Phantasm.dll" state="Missing"/>
+                                                    <fileDependency file="SKSE\Plugins\Phantasm.dll" state="Inactive"/>
+                                                </dependencies>
+                                                <dependencies operator="Or">
+                                                        <fileDependency file="SKSE\Plugins\SkyrimNet.dll" state="Active"/>
+                                                        <fileDependency file="SKSE\Plugins\PapyrusUtil.dll" state="Active"/>
+                                                        <fileDependency file="SKSE\Plugins\po3_PapyrusExtender.dll" state="Active"/>
+                                                        <fileDependency file="SKSE\Plugins\Magelight.dll" state="Active"/>
+                                                </dependencies>
+                                            </dependencies>
+                                            <type name="Recommended"/>
+                                        </pattern>
+                                    </patterns>
+                                </dependencyType>
                             </typeDescriptor>
                         </plugin>
                     </plugins>

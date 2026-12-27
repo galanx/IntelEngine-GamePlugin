@@ -3,6 +3,8 @@
 #   meta   what language this is (code, codes, name, game = the word in Skyrim.ini's sLanguage, script)
 #   time   words of time. The key is English as the time reader knows it; the value is every form, | between them.
 #   place  words of place ("home", "outside", "upstairs"): the same way.
+#   title  who holds an office in a hold ("the jarl"): ruler, steward, wizard (the court's), housecarl; * other words
+#          of rank that may stand beside a name ("captain"). The same way.
 #   none   the words for "none" / "nobody" / "nothing".
 #   free   little words that stand beside a name and are no part of it (articles, prepositions).
 #   label  what the player reads: the English sentence with {1} {2} for names, then the same in this language.
@@ -62,6 +64,12 @@ place	kitchen	台所|キッチン|厨房
 place	bath	風呂|浴場|温泉|お風呂
 place	river	川|河
 place	lake	湖
+
+title	ruler	首長
+title	steward	執政
+title	wizard	王宮魔術師|宮廷魔術師
+title	housecarl	私兵
+title	*	従士|隊長|船長|キャプテン|指揮官
 
 none	none	なし|無し|ない|無い|誰もいない|何もない|該当なし|特になし
 
@@ -172,7 +180,9 @@ label	Lead the way	案内してくれ
 label	Let them in	中に入れる
 label	Not interested	興味はない
 label	Send them away	追い返す
+label	Ask {1} to let them in	{1}に開けてもらう
 label	{1} is knocking at your door.	{1}が戸を叩いている。
+label	{1} knocks firmly and asks for a word.	{1}が強く戸を叩き、話がしたいと言っている。
 label	Give the {1} back to {2}?	{1}を{2}に返す？
 label	Give {1} back to {2}?	{1}を{2}に返す？
 label	Give {1} to {2}?	{1}を{2}に渡す？
@@ -181,15 +191,39 @@ label	Bad Blood	いさかい
 label	Murder in {1}	{1}での殺人
 label	A Story	ある物語
 label	Tell {1} how it ended	結末を{1}に伝える
-label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} gold.	{1}が盗まれた。{2}は、盗人を見つけて品を取り戻してほしいと頼んでいる。報酬：{3}ゴールド。
-label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} gold.	いさかい：{1}と{2}は、{3}が借りた二百ゴールドをめぐって仲たがいした。{4}は、どんな形でもいいから{5}との件に片をつけてほしいと頼んでいる。報酬：{6}ゴールド。
-label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	いさかい：{1}は宿屋で、{2}が人をだましていると言いふらしている。{3}は、どんな形でもいいから{4}との件に片をつけてほしいと頼んでいる。報酬：{5}ゴールド。
-label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	いさかい：{1}は人前で{2}の家族を侮辱した。{3}は、どんな形でもいいから{4}との件に片をつけてほしいと頼んでいる。報酬：{5}ゴールド。
-label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	いさかい：{1}は、{2}がサイコロでいかさまをしたと言っている。{3}は、どんな形でもいいから{4}との件に片をつけてほしいと頼んでいる。報酬：{5}ゴールド。
-label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1}は、{2}を殺した者を突き止め、証拠を添えて名指ししてほしいと頼んでいる。報酬：{3}ゴールド。
-label	{1} Reward: {2} gold.	{1} 報酬：{2}ゴールド。
-label	{1} Reward: {2} gold and a lesson in their craft.	{1} 報酬：{2}ゴールドと、本職の手ほどき。
-label	{1} Reward: {2} gold and something of their trade.	{1} 報酬：{2}ゴールドと、商いの品。
+label	Hear what {1} says to it	{1}の返事を聞く
+label	Hear what {1} has to say	{1}の返事を聞く
+label	Tell {1} that {2} is dead	{2}が死んだことを{1}に伝える
+label	Find out who is following me	後をつけてくるのが誰か突き止める
+label	Speak with {1}	{1}と話す
+label	Find {1} at the heart of {2}	{2}の最深部で{1}を見つける
+label	{1} still has it: {2}.	{1}はまだ{2}を持っている。
+label	{1} still has it at home: {2}.	{1}はまだ{2}を家に置いている。
+label	What do you tell {1}?	{1}に何を話す？
+label	Only what I did and saw	自分がしたことと見たことだけ
+label	What do you say to it?	どう思う？
+label	What do you say to that?	どう思う？
+label	Take the road to {1}	{1}への道を行く
+label	An unsigned note found its way to me: "{1}"	差出人の名のない手紙が届いた："{1}"
+label	Somebody left word for me and gave no name: "{1}"	誰かが名を告げずに私への言づてを残していた："{1}"
+label	A scrap of paper was slipped into my pack, and I never saw by whom: "{1}"	気づかぬうちに荷物の中へ紙切れが入れられていた："{1}"
+label	A letter with a blank seal was waiting for me: "{1}"	紋章のない封蝋の手紙が私を待っていた："{1}"
+label	If you want to know more, come alone to the road to {1}.	もっと知りたければ、{1}への道まで一人で来い。
+label	Their leader let me know who had sent them: "{1}"	誰の差し金かを頭目が明かした："{1}"
+label	{1} paid us, and that is all you need to know.	{1}に雇われた。知る必要があるのはそれだけだ。
+label	They beat me down and left me lying in the road.	奴らに叩きのめされ、道に置き去りにされた。
+label	They did not find what I carry.	懐の品は見つけられずに済んだ。
+label	There is more to it	話はそれだけではない
+label	I told {1} what I had done and seen, and no more than that.	{1}には、自分がしたことと見たことだけを話した。
+label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} septims.	{1}が盗まれた。{2}は、盗人を見つけて品を取り戻してほしいと頼んでいる。報酬：{3}ゴールド。
+label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} septims.	いさかい：{1}と{2}は、{3}が借りた二百ゴールドをめぐって仲たがいした。{4}は、どんな形でもいいから{5}との件に片をつけてほしいと頼んでいる。報酬：{6}ゴールド。
+label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	いさかい：{1}は宿屋で、{2}が人をだましていると言いふらしている。{3}は、どんな形でもいいから{4}との件に片をつけてほしいと頼んでいる。報酬：{5}ゴールド。
+label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	いさかい：{1}は人前で{2}の家族を侮辱した。{3}は、どんな形でもいいから{4}との件に片をつけてほしいと頼んでいる。報酬：{5}ゴールド。
+label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	いさかい：{1}は、{2}がサイコロでいかさまをしたと言っている。{3}は、どんな形でもいいから{4}との件に片をつけてほしいと頼んでいる。報酬：{5}ゴールド。
+label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1}は、{2}を殺した者を突き止め、証拠を添えて名指ししてほしいと頼んでいる。報酬：{3}ゴールド。
+label	{1} Reward: {2} septims.	{1} 報酬：{2}ゴールド。
+label	{1} Reward: {2} septims and a lesson in their craft.	{1} 報酬：{2}ゴールドと、本職の手ほどき。
+label	{1} Reward: {2} septims and something of their trade.	{1} 報酬：{2}ゴールドと、商いの品。
 label	Settle it with {1} here and now, with your fists?	今ここで、{1}と拳で決着をつける？
 label	{1} stole {2}. What will you do with {3}?	{1}が{2}を盗んだ。{3}をどうする？
 label	How will you settle it between {1} and {2}?	{1}と{2}の件をどう収める？
@@ -201,32 +235,41 @@ label	Let {1} go	{1}を見逃す
 label	Settle it with your fists against {1}	{1}と拳で決着をつける
 label	Talk them into making peace	和解するよう説得する
 label	Talk {1} round (Speech)	{1}を説き伏せる（話術）
-label	Pay {1} {2} gold to let it go	金で手を引かせる：{1} {2}ゴールド
+label	Pay {1} {2} septims to let it go	金で手を引かせる：{1} {2}ゴールド
 label	Accuse {1}	{1}を告発する
 label	{1} (Speech)	{1}（話術）
 label	Bounty: {1}	賞金首：{1}
 label	Into {1} with {2}	{2}と共に{1}へ
 label	A Request	頼みごと
-label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1}は、盗まれた{2}を{3}から取り戻してほしいと頼んでいる。報酬：{4}ゴールド。
-label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1}は、盗まれた{2}を{3}から取り戻してほしいと頼んでいる。報酬：{4}ゴールド。
-label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1}は、盗まれた{2}を{3}から取り戻してほしいと頼んでいる。報酬：{4}ゴールド。
-label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1}は、{3}にいる{2}を始末してほしいと頼んでいる。報酬：{4}ゴールド。
+label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} septims.	{1}は、盗まれた{2}を{3}から取り戻してほしいと頼んでいる。報酬：{4}ゴールド。
+label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} septims.	{1}は、盗まれた{2}を{3}から取り戻してほしいと頼んでいる。報酬：{4}ゴールド。
+label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} septims.	{1}は、盗まれた{2}を{3}から取り戻してほしいと頼んでいる。報酬：{4}ゴールド。
+label	{1} asks you to deal with {2} at {3}. Reward: {4} septims.	{1}は、{3}にいる{2}を始末してほしいと頼んでいる。報酬：{4}ゴールド。
 label	{1} asks to be taken to {2}.	{1}は、{2}まで連れて行ってほしいと頼んでいる。
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1}と{2}がこれから{3}を掃討しようとしていて、一緒に入ってほしいと頼んでいる。受ければ二人はあなたに続いて中へ入り、見つけた物を分け合う。断れば二人だけで入る。
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1}がこれから{2}を掃討しようとしていて、一緒に入ってほしいと頼んでいる。受ければ{3}はあなたに続いて中へ入り、見つけた物を分け合う。断れば{4}は一人で入る。
 label	{1} and {2} are on their way to clear out {3} and ask you to come along. Say yes and they follow you there and share what you find; say no and they go alone.	{1}と{2}が{3}の掃討に向かう途中で、一緒に来てほしいと頼んでいる。受ければ二人はあなたについて行き、見つけた物を分け合う。断れば二人だけで行く。
 label	{1} is on the way to clear out {2} and asks you to come along. Say yes and {3} follows you there and shares what you find; say no and {4} goes alone.	{1}が{2}の掃討に向かう途中で、一緒に来てほしいと頼んでいる。受ければ{3}はあなたについて行き、見つけた物を分け合う。断れば{4}は一人で行く。
-label	Your share of the spoils: {1} gold.	戦利品の取り分：{1}ゴールド。
+label	Your share of the spoils: {1} septims.	戦利品の取り分：{1}ゴールド。
 label	{1} pleads for help rescuing {2} near {3}.	{1}が、{3}の近くにいる{2}を助け出してほしいと懇願している。
 label	{1} tells you about {2} near {3}.	{1}が、{3}の近くの{2}について話してくれた。
 label	{1} rallies you to fight alongside the {2} near {3}.	{1}が、{3}の近くで{2}と共に戦えと呼びかけている。
 label	{1} urges you to rescue {2} for the {3} near {4}.	{1}が、{3}のために{4}の近くにいる{2}を救えと迫っている。
 label	{1} tells you about trouble near {2}.	{1}が、{2}の近くで起きている厄介事について話してくれた。
-label	You gave {1} {2} gold.	支払い：{1} {2}ゴールド。
+label	You gave {1} {2} septims.	支払い：{1} {2}ゴールド。
 label	{1} gave you {2} (2).	{1}から{2}（2）を受け取った。
 label	{1} gave you {2} gold.	{1}から{2}ゴールドを受け取った。
+label	{1} gave you {2} septims.	{1}から{2}ゴールドを受け取った。
+label	{1} gave {2} {3} septims for you.	{1}が{2}にあなた宛ての{3}ゴールドを託した。
 label	{1} showed you something of their craft ({2}).	{1}から本職の技を少し教わった（{2}）。
 label	{1} gave you something of their trade.	{1}から商いの品を受け取った。
+label	{1} has sent you {2} septims.	{1}から{2}ゴールドが届いた。
+label	{1} had put {2} septims aside for you.	{1}はあなたのために{2}ゴールドを取っておいてくれていた。
+label	{1} had put {2} septims aside for you, and they have been sent on to you.	{1}があなたのために取っておいてくれた{2}ゴールドが届けられた。
+label	{1} brought you notes on {2}'s craft ({3}).	{1}が{2}の本職についての覚え書きを届けてくれた（{3}）。
+label	{1} has sent you notes on their craft ({2}).	{1}から本職についての覚え書きが届いた（{2}）。
+label	{1} brought you something of {2}'s trade.	{1}が{2}の商いの品を届けてくれた。
+label	{1} has sent you something of their trade.	{1}から商いの品が届いた。
 label	What you did taught you something: {1}.	この経験から学んだ：{1}。
 label	You have two active stories. This offer will still be here later.	進行中の物語がすでに二つある。この頼みは後でも受けられる。
 label	{1} gave you {2}.	{1}から{2}を受け取った。
@@ -270,17 +313,25 @@ label	{1} could not find {2} to deliver the message.	{1}は伝言を届ける相
 label	{1} delivered a message to {2} and is heading back	{1}は{2}に伝言を届け、戻ってくるところだ
 label	{1} delivered the message	{1}が伝言を届けた
 label	{1} escorted {2} to {3}	{1}が{2}を{3}まで送り届けた
+label	{1} escorted {2} to their destination	{1}が{2}を目的地まで送り届けた
+label	{1} could not get {2} to {3}	{1}は{2}を{3}まで送り届けられなかった
+label	{1} could not get {2} to their destination	{1}は{2}を目的地まで送り届けられなかった
 label	{1} found {2}	{1}が{2}を見つけた
 label	{1} gave up the search for {2}	{1}は{2}の捜索を諦めた
 label	{1} is already right here; no delivery task started.	{1}はすでにここにいる。配達の任務は始まらなかった。
+label	{1} is already right here; no delivery was arranged.	{1}はすでにここにいる。配達の約束はしなかった。
+label	{1} cannot tell who is meant by {2}: {3}.	{1}には{2}が誰のことか分からない：{3}。
 label	{1} is escorting {2} to {3}	{1}が{2}を{3}まで護衛している
+label	{1} is escorting {2} to their destination	{1}が{2}を目的地まで護衛している
 label	{1} is going to escort {2} to {3}	{1}が{2}を{3}まで護衛することになった
 label	{1} is going to search for {2}	{1}が{2}を捜しに行く
 label	{1} lost their escort target	{1}は護衛していた相手を見失った
+label	{1} goes their own way instead of going along with {2}	{1}は{2}と一緒に行かず、自分の道を行った
 label	{1} returned from delivering message to {2}	{1}が{2}への伝言を届けて戻ってきた
 label	{1} went to deliver a message to {2}	{1}が{2}へ伝言を届けに出た
 label	{1} went to find {2}	{1}が{2}を呼びに行った
 label	{1}: {2} refused - {3}	{1}：{2}は断った - {3}
+label	{1}: {2} refused - was busy	{1}：{2}は断った - 手が離せないらしい
 label	{1} wants to go fetch {2}.	{1}が{2}を呼びに行きたがっている。
 label	{1} wants to help search for {2}.	{1}が{2}の捜索を手伝いたがっている。
 label	{1} wants to escort {2} to {3}.	{1}が{2}を{3}まで護衛したがっている。
@@ -341,11 +392,17 @@ label	{1} can no longer lead the way. The map marker shows where to go.	{1}は�
 label	{1} didn't make it.	{1}は助からなかった。
 label	{1} has been freed!	{1}を解放した！
 label	{1} gave you an answer for {2}.	{1}から{2}への返事を預かった。
+label	{1} gave you an answer for them.	{1}から返事を預かった。
 label	{1} gave you more time.	{1}が期限を延ばしてくれた。
 label	{1} is coming with you to see {2}.	{1}が{2}に会いに同行する。
+label	{1} is coming with you to see them.	{1}が同行する。
 label	{1} needs it within half a day now.	{1}は半日以内にそれを必要としている。
 label	{1} no longer needs your help with it.	{1}はもうその件であなたの助けを必要としていない。
+label	Reach {1} and stay until the danger passes.	{1}のもとへ行き、危険が去るまで留まる。
+label	Stay with {1} until the fighting ends.	戦いが終わるまで{1}のそばにいる。
+label	{1} survived the encounter.	{1}は生き延びた。
 label	{1} will come with you to see {2} once done here.	{1}は、ここでの用が済み次第{2}に会いに同行する。
+label	{1} will come with you to see them once done here.	{1}は、ここでの用が済み次第同行する。
 label	{1} will give you {2} gold for it.	{1}はその礼に{2}ゴールドを払う。
 label	{1} arrived at {2}	{1}が{2}に到着した
 label	{1} arrived late to {2} and eventually gave up waiting for you	{1}は{2}に遅れて着き、結局あなたを待つのをやめた
@@ -359,6 +416,28 @@ label	Stay a while longer	もう少しいてくれ
 label	Go well	気をつけて
 label	{1} headed off to {2}	{1}が{2}へ向かった
 label	{1} left {2}	{1}が{2}を後にした
+label	{1} is going outside	{1}が外へ向かった
+label	{1} is going inside	{1}が中へ向かった
+label	{1} is going upstairs	{1}が上の階へ向かった
+label	{1} is going downstairs	{1}が下の階へ向かった
+label	{1} is going to the back	{1}が奥へ向かった
+label	{1} is outside now	{1}は今、外にいる
+label	{1} is inside now	{1}は今、中にいる
+label	{1} is upstairs now	{1}は今、上の階にいる
+label	{1} is downstairs now	{1}は今、下の階にいる
+label	{1} is in the back now	{1}は今、奥にいる
+label	{1} is at the door now	{1}は今、戸口にいる
+label	{1} has moved on	{1}は立ち去った
+label	{1} wants to go outside.	{1}が外へ行きたがっている。
+label	{1} wants to go inside.	{1}が中へ行きたがっている。
+label	{1} wants to go upstairs.	{1}が上の階へ行きたがっている。
+label	{1} wants to go downstairs.	{1}が下の階へ行きたがっている。
+label	{1} wants to go to the back.	{1}が奥へ行きたがっている。
+label	{1} wants to go outside, then meet you at {2}.	{1}は外へ行き、その後{2}であなたと落ち合いたい。
+label	{1} wants to go inside, then meet you at {2}.	{1}は中へ行き、その後{2}であなたと落ち合いたい。
+label	{1} wants to go upstairs, then meet you at {2}.	{1}は上の階へ行き、その後{2}であなたと落ち合いたい。
+label	{1} wants to go downstairs, then meet you at {2}.	{1}は下の階へ行き、その後{2}であなたと落ち合いたい。
+label	{1} wants to go to the back, then meet you at {2}.	{1}は奥へ行き、その後{2}であなたと落ち合いたい。
 label	{1} met you at {2}	{1}と{2}で落ち合った
 label	{1} never made it to the meeting at {2}	{1}は{2}での待ち合わせに現れなかった
 label	The {1} now count you an Auxiliary.	{1}での階級が「補助兵」になった。
@@ -408,14 +487,26 @@ label	Page after page in the same hand: some entries a line long, some running o
 label	A few lines, written in haste.	急いで書かれた数行。
 label	Press {1} to answer, or just say it.	{1}を押して答えるか、そのまま言葉で答えてください。
 label	Press {1} to answer.	{1}を押して答えてください。
+label	Point at your answer, or just say it.	答えを指し示すか、そのまま言葉で答えてください。
+label	Point at your answer.	答えを指し示してください。
 label	Arrows and Enter to answer. Esc to keep playing.	矢印キーとEnterで答えます。Escでゲームに戻ります。
 label	Hold the arrow shown on your answer, or answer them in your own words.	答えに表示された矢印を長押しするか、自分の言葉で相手に答えます。
 label	Hold the arrow shown on your answer.	答えに表示された矢印を長押しします。
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	IntelEngineのウィンドウにはMagelight UI 1.7.1以降が必要です。IntelEngineのインストーラーに同梱されています。
+label	IntelEngine: the story model gives no answer, so the world stays quieter for now.	IntelEngine：物語を書くモデルから返事がなく、しばらく世界は静かになります。
+label	IntelEngine: the story model's answers are cut off, so it writes no new stories for now.	IntelEngine：物語を書くモデルの回答が途中で切れるため、しばらく新しい物語は書かれません。
+label	Tasks on the dashboard ({1}) says where to look.	確認する場所は、ダッシュボード（{1}）の「Tasks」にあります。
+label	SkyrimNet's AI Models page is the place to look.	SkyrimNetの「AI Models」ページを確認してください。
+label	IntelEngine: {1} opens the map, the talk of the day and your stories.	IntelEngine：{1}で、地図、今日の噂、あなたの物語を開けます。
+label	Ctrl	Ctrl
+label	Shift	Shift
+label	Alt	Alt
 label	{1} wants to travel to {2}, then meet you at {3}.	{1}は{2}へ向かい、その後{3}であなたと落ち合いたい。
 label	{1} wants to lead you to {2}.	{1}があなたを{2}へ案内したがっている。
 label	{1} is leading the way to {2}	{1}が{2}へ案内している
 label	{1} brought you to {2}	{1}があなたを{2}へ案内した
+label	{1} found the door of {2} locked and gave up	{1}は{2}の扉に鍵がかかっていたため諦めた
+label	The door stays locked. {1} waits outside.	扉は鍵がかかったままだ。{1}は外で待っている。
 label	{1} gave up leading the way to {2}	{1}は{2}への案内を諦めた
 label	{1} asks you to come for a drink with them at {2}.	{1}が{2}で一杯やろうと誘っている。
 label	{1} asks you to come for a drink with them at the inn.	{1}が宿屋で一杯やろうと誘っている。
@@ -424,3 +515,51 @@ label	{1} asks you to share a meal with them at the inn.	{1}が宿屋で一緒�
 label	{1} asks you to go round the market in {2} with them.	{1}が{2}の市場を一緒に見て回ろうと誘っている。
 label	{1} asks you to go hunting with them.	{1}が一緒に狩りに行こうと誘っている。
 label	{1} asks you to take a walk with them.	{1}が一緒に散歩しようと誘っている。
+label	Ask me later	また後で聞いてくれ
+label	No, thanks	いや、遠慮しておく
+label	Auto-follow	自動でついて行く
+label	Cannot send {1} right now.	{1}は今は送り出せない。
+label	Choose a nearby, available follower and a public destination.	近くにいて手の空いている従者と、誰でも入れる行き先を選ぶこと。
+label	Choose two different people for a conversation or rumor.	会話や噂話には、異なる二人を選ぶこと。
+label	Could not change pace. Check the current travel task.	歩く速さを変えられなかった。進行中の移動の任務を確認すること。
+label	Follow manually	自分でついて行く
+label	Keep following	このままついて行く
+label	Meeting from the letter cancelled.	手紙にあった待ち合わせは取り消された。
+label	Quest designer: check the draft or wait for the writer to finish.	クエスト作成：下書きを確認するか、執筆が終わるのを待つこと。
+label	Quest designer: checking the story with the local cast.	クエスト作成：物語が土地の人々に合うか確認中。
+label	Say nothing	何も言わない
+label	Stop following automatically and take control?	自動でついて行くのをやめて、自分で動く？
+label	Take control	自分で動く
+label	These two have already exchanged this news.	この二人はすでにこの知らせを伝え合っている。
+label	{1} cannot be sent now: another visitor is on the way to you, or it is about the hour of your wedding.	{1}は今は送り出せない：別の来客がこちらへ向かっているか、婚礼の時刻が近い。
+label	{1} arrived - {2} has not arrived yet	{1}が到着 - {2}はまだ来ていない
+label	{1} found {2} but could not bring them over	{1}は{2}を見つけたが、連れて来られなかった
+label	Go together	一緒に出かける
+label	I'll lead	自分が先に立つ
+label	No guide slot is free right now.	今は案内役の枠に空きがない。
+label	The route is no longer available.	その道はもう使えない。
+label	Who should lead?	どちらが先に立つ？
+label	The meeting from the letter has fallen through.	手紙にあった待ち合わせは流れた。
+label	The meeting from the letter has passed.	手紙にあった待ち合わせの時刻は過ぎた。
+label	{1} is here for your meeting.	{1}が待ち合わせに来ている。
+label	{1} wrote the unsigned invitation.	署名のない招待状を書いたのは{1}だ。
+label	A challenge	挑戦
+label	A letter was entrusted to Skyrim's courier.	スカイリムの配達人に手紙が託された。
+label	A letter was left at a familiar front door.	見慣れた家の戸口に手紙が残された。
+label	A letter was left with an innkeeper.	宿屋に手紙が預けられた。
+label	Hear them out	まず話を聞く
+label	No letter sent. Check letter timing and available delivery routes.	手紙は送られなかった。手紙の間隔と、使える届け方を確認すること。
+label	Settle this with fists, or hear them out?	拳で決着をつけるか、まず話を聞くか？
+label	{1} couldn't reach the door. {2} is waiting outside.	{1}は戸口まで行けなかった。{2}が外で待っている。
+label	Another social trip has started. Refresh before replacing it.	別の訪問が始まった。差し替える前に表示を更新すること。
+label	Choose news the other person can actually receive.	相手に伝えられる知らせを選ぶこと。
+label	No one is free to make this trip. No conversation took place.	出向ける者がいなかったため、会話は行われなかった。
+label	No room for another trip under the current task limit.	現在の依頼数の上限に達しているため、新たな移動は手配できない。
+label	Social trip changed. Refresh before replacing it.	訪問の予定が変わった。差し替える前に表示を更新すること。
+label	Social trip is already ending. Refresh before replacing it.	訪問はすでに終わりかけている。差し替える前に表示を更新すること。
+label	The pair moved apart before they could speak.	二人は言葉を交わす前に離れてしまった。
+label	The previous trip no longer owns this person.	この人物は以前の移動の担当から外れている。
+label	These two cannot meet here. Choose people closer together.	ここでは二人は会えない。もっと近くにいる二人を選ぶこと。
+label	These two cannot speak to each other right now.	この二人は今は会話できません。
+label	This conversation cannot start while a participant is occupied.	どちらかが取り込み中のため、会話を始められない。
+label	This person has another task now.	この人物は今、別の依頼を受けている。

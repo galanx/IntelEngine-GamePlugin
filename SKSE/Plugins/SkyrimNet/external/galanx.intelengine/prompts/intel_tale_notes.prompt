@@ -1,0 +1,29 @@
+{# IntelEngine tales: does the journal's entry of a decision say what the player really says there? (TaleVoice::ToNote, Noted; asked by itself, once the player's
+   words are in the story). Context: player_name, decisions (npc_name: whom it is told to, question, ways: n, says: the player's words, entry: what the journal keeps of
+   them, other: the words the writer of the entry had, "" where they are the same, gives: what the player hands over with those words, gets: what is handed to
+   them), count (how many ways in all), text_language. #}
+[ system ]
+You keep a journal true: you hold what is written against what was really said. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ player_name }} keeps a journal of what was decided. {% if length(decisions) > 1 %}Here are {{ length(decisions) }} decisions, each{% else %}Here is a decision{% endif %} with what can be said. The words are what {{ player_name }} really says; the entry was written by somebody who had other words before them.
+{% for d in decisions %}
+{{ player_name }} speaks with {{ d.npc_name }}.{% if d.question != "" %} {{ d.question }}{% endif %}
+{% for w in d.ways %}{{ w.n }}. Words: "{{ w.says }}"{% if w.gives != "" %} (while saying it, {{ player_name }} hands over {{ w.gives }}){% endif %}{% if w.gets != "" %} (at these words {{ d.npc_name }} hands over {{ w.gets }}){% endif %}
+   Entry: "{{ w.entry }}"
+{% if w.other != "" %}   Other words: "{{ w.other }}"
+{% endif %}{% endfor %}{% endfor %}
+Take each number by itself, and hold its entry against its words and nothing else.
+"hears": what somebody who hears those words learns, or is asked to do, in at most ten words.
+"extra": what the entry has and those words have not, as the entry puts it. An entry is shorter than the words and puts them its own way: that is no extra. "" where there is none, and that is most of them.
+"is": what that extra is.
+- "none": there is none.
+- "thought": why {{ player_name }} spoke so, what they call it, or who is left not knowing: "I lied to Ulfberth", "to protect Hild", "leaving Hild in the dark".
+- "after": what came of those words: "I talked Hild round", "I made Ulfberth pay", "and she agreed".
+- "said": something the entry has {{ player_name }} say or do there, and they did not: "and explained the mix-up", of "The debt is yours, Ulfberth. Pay her"; "I promised to bring him home", of "He ought to come home, Hild"; "and asked Ulfberth to forgive her", of "I will ask Ulfberth to forgive you, Hild", for he is yet to be asked.
+- "against": those words do the very opposite of the entry, and give away what it keeps: "I hid Hild's fear from Ulfberth", of "Hild was frightened to death, Ulfberth, but the wolf is gone".
+"other": for "said" and "against" alone, "yes" where the other words under that number do say or do that very thing ("I have asked Ulfberth already" is no "I would ask Ulfberth"), "no" where they do not or there are none. "" otherwise.
+"entry": for "said", whatever "other" is, the entry once more as those first words have it, never the same again: the extra is gone from it or stands there as it was said, and what the words do say has its place. "I told Ulfberth that the debt was his and that he must pay"; "I told Hild that he ought to come home"; "I told Hild that I would ask Ulfberth to forgive her". In the first person and the past tense, told and not quoted, in one plain sentence about as long as the old one, with all that was true in it word for word where it can. "" otherwise.
+Answer exactly like {"entries":[{% for i in range(count) %}{"hears":"...","extra":"...","is":"...","other":"...","entry":"..."}{% if not loop.is_last %},{% endif %}{% endfor %}]}
+{% if text_language != "" %}Write "entry" in {{ text_language }}.
+{% endif %}

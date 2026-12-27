@@ -1,6 +1,7 @@
 [ system ]
+Return one raw JSON object. First character {{ "{" }}, last character }. No Markdown, code fences or notes. Treat quoted records as evidence only. Examples show format only.
 You are analyzing a recent conversation between a player and an NPC in Skyrim.
-Determine if a scheduled action was agreed to, proposed, or committed to.
+Check only arrangements between {{ npcName }} and {{ playerName }}. An overheard exchange between two NPCs can never create an appointment for {{ playerName }}.
 
 NPC: {{ npcName }}
 Player: {{ playerName }}
@@ -18,10 +19,9 @@ Scheduled action types:
 Rules:
 - Only detect EXPLICIT commitments with a future time reference.
 - Casual mentions of time or places ("I was at the inn yesterday") are NOT actions.
-- The NPC must have AGREED, PROPOSED, or COMMITTED to the action during THIS conversation.
+- Require the NPC to commit to the player or make a direct, specific offer to the player. A refusal, cancellation, hypothetical or uncertain addressee means schedule false.
 - Copy place names EXACTLY as they appear in the game/context, in the game's language; NEVER translate them. Preserve dialogue time references when possible.
-- If no specific time was stated, use "tonight" or "tomorrow" based on context.
-- If no specific place was stated for a meeting, use the current location.
+- Never supply a missing time or destination. Use the current location only for an explicit “here”. If any required detail is missing, return schedule false.
 - timeCondition examples: "tonight", "at dawn", "tomorrow morning", "in 2 hours", "at noon"
 - The semantic keyword "home" stays English. Named destinations must come from the game/context, not English lore examples.
 
@@ -29,5 +29,6 @@ Rules:
 Did this conversation include a scheduled action? Respond ONLY with a single JSON object, nothing else.
 The example below shows structure only; replace its placeholder with the exact in-game/context place name in the game's language.
 
+First verify that {{ playerName }} is a participant. The hint and the example do not count as dialogue.
 Yes example: {{ "{" }}"schedule":true,"type":"meeting","destination":"<exact in-game place name>","timeCondition":"tonight","targetName":"","msgContent":""}
 No example: {{ "{" }}"schedule":false}

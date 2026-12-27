@@ -1,14 +1,27 @@
 plugin:
   name: IntelEngine
-  version: "4.2.0"
+  version: "4.3.0"
   description: "NPC task & story automation engine"
   icon: "\U0001F9E0"
 
 variants:
   - name: intel_story_dm
-    description: "Story Dungeon Master decisions — uses base OpenRouter config unless overridden below"
+    description: "IntelEngine stories, quests, social scenes and writing. Use fateless/gemma-4-31b on Fateless or google/gemma-4-31b-it on OpenRouter. Saved SkyrimNet task settings take priority."
     defaults:
+      # Provider binding belongs to the selected SkyrimNet task. Naming an
+      # OpenRouter model here would detach Fateless and local provider slots.
+      temperature: 0.7
+      max_tokens: 4096
       timeout: 150
+  - name: intel_story_proof
+    description: "Optional: the last reader. The model you choose here reads every finished quest once, before anybody comes to you with it, and every visit, news, letter or ambush the story director has written, and mends the slips in their lines. Works well with anthropic/claude-opus-5.6 on OpenRouter (Fateless does not offer it), for about 5 US cents a quest and 1 US cent for each of the others. Cheap models bring nothing here. Give it 8192 Max Tokens, since what the model thinks before it answers counts towards them, and Reasoning Medium. Without a model of its own nothing is sent, and everything is told as it was written."
+    defaults:
+      # No model here either (see above): only one the player has chosen for this very task is asked. A quest waits 45
+      # seconds for its reader at the most, a moment of the director's 12. (SkyrimNet has one set of LLM Overrides for all tasks of a plugin, and where
+      # those below hold a value it wins over these three: hence the word on Max Tokens in the description.)
+      temperature: 1.0
+      max_tokens: 8192
+      timeout: 60
 
 schema:
   fields:
@@ -283,6 +296,20 @@ schema:
       defaultValue: false
       category: "Living world"
 
+    - name: "Partners can object to a visit"
+      path: "living_world.visit_tension"
+      type: "bool"
+      description: "When an invited guest gives their name at the door, a partner inside may ask for privacy or suggest putting off the visit. You decide who comes in. Frequency follows the living world pace."
+      defaultValue: true
+      category: "Living world"
+
+    - name: "Friendship after a rescue may grow into more"
+      path: "living_world.courtship"
+      type: "bool"
+      description: "Somebody you freed may become more than a friend over many days, but only if you show in your own words that you want it: a walk or a meal, a talk, one question. A no ends it for good. Adults without a partner only, and words only. Off: it stays friendship. While SkyrimNet Relationships is at work, that mod decides instead."
+      defaultValue: true
+      category: "Living world"
+
     - name: "People who know you greet you"
       path: "living_world.greetings"
       type: "bool"
@@ -314,8 +341,19 @@ schema:
     - name: "Stories that come with your titles"
       path: "living_world.title_stories"
       type: "bool"
-      description: "Experimental, off unless you switch it on: the model that writes these stories may touch on quests of the game you have not finished yet. On: once you lead one of Skyrim's guilds (Harbinger of the Companions, Arch-Mage, Guild Master, Listener) or are Thane of a hold, a story may come of it now and then: someone wants the weight of your office for a cause of their own, your own people bring you something you have to decide, two of your offices get in each other's way, people of a hold come to their Thane. Only after that guild's own questline is finished, never two such stories close together, and what you decide becomes known. It costs no extra model calls: the town's next story is simply written about it."
+      description: "Experimental, off unless you switch it on: the model that writes these stories may touch on quests of the game you have not finished yet. On: once you lead one of Skyrim's guilds (Harbinger of the Companions, Arch-Mage, Guild Master, Listener) or are Thane of a hold, a story may come of it: someone wants the weight of your office for a cause of their own, your own people bring you something you have to decide, two of your offices get in each other's way, people of a hold come to their Thane. Only after that guild's own questline is finished, and what you decide becomes known. 'Title stories come' says how often, and your own people offer you no payment for what they bring. It costs no extra model calls: the town's next story is simply written about it."
       defaultValue: false
+      category: "Living world"
+
+    - name: "Title stories come"
+      path: "living_world.title_share"
+      type: "select"
+      description: "Only counts while 'Stories that come with your titles' is on. Now and then: at least three other stories lie between two that come of a title. Often: one is enough, and people who are not of your guilds come because of a title twice as often. Always: every story in town that can come of a title does, even while another is still open."
+      options:
+        - "Now and then"
+        - "Often"
+        - "Always"
+      defaultValue: "Now and then"
       category: "Living world"
 
     - name: "A follower told to wait waits (days)"
@@ -385,7 +423,7 @@ schema:
     - name: "A message is delivered"
       path: "stories.reach_message"
       type: "select"
-      description: "How far this kind of story may reach for its NPC. Above Classic the director keeps people of other holds at home all the same, unless they are close to you and the matter presses."
+      description: "How far this kind of story may reach for its NPC. Above Classic, where followers are excepted, people close to you may write from other holds too, and so may whoever answers word you sent them: nobody travels with a letter."
       options:
         - "No restriction"
         - "Same hold (civilians)"
@@ -558,6 +596,17 @@ schema:
 
     - name: "Fetch someone"
       path: "tasks.confirm_fetch_person"
+      type: "select"
+      description: "Ask you before an NPC starts this task: never, only for your followers, or for everyone."
+      options:
+        - "Disabled"
+        - "Followers only"
+        - "Everyone"
+      defaultValue: "Everyone"
+      category: "Tasks: ask before starting"
+
+    - name: "Companion item errands"
+      path: "tasks.confirm_item_errand"
       type: "select"
       description: "Ask you before an NPC starts this task: never, only for your followers, or for everyone."
       options:
@@ -774,33 +823,33 @@ schema:
       defaultValue: false
       category: "Politics"
 
-    # ── LLM Overrides (leave empty to use base OpenRouter config) ──
+    # ── LLM Overrides (leave empty to use the SkyrimNet task) ──
     - name: "API Endpoint"
       path: "llm.endpoint"
       type: "string"
-      description: "Custom API endpoint URL (e.g., http://localhost:5000/v1). Leave empty to use the base OpenRouter endpoint."
+      description: "Custom API endpoint URL (e.g., http://localhost:5000/v1). Leave empty to use the selected provider."
       defaultValue: ""
       category: "LLM Overrides"
 
     - name: "API Key"
       path: "llm.api_key"
       type: "string"
-      description: "API key for the custom endpoint. Leave empty to use the base OpenRouter API key."
+      description: "API key for the custom endpoint. Leave empty to use the selected provider."
       defaultValue: ""
       category: "LLM Overrides"
 
     - name: "Model Override"
       path: "llm.model_name"
       type: "string"
-      description: "Override model name for story DM. Leave empty to use the same model as dialogue."
+      description: "Initial custom model for intel_story_dm. For saved tasks, choose model and provider together in SkyrimNet AI Models."
       defaultValue: ""
       category: "LLM Overrides"
 
     - name: "Temperature Override"
       path: "llm.temperature"
       type: "float"
-      description: "Override sampling temperature. Set to 0 to use the base config value."
-      defaultValue: 0
+      description: "Initial sampling temperature. IntelEngine writing prompts use 0.7. A saved per-model setting takes priority."
+      defaultValue: 0.7
       min: 0.0
       max: 2.0
       category: "LLM Overrides"
@@ -808,8 +857,8 @@ schema:
     - name: "Max Tokens Override"
       path: "llm.max_tokens"
       type: "int"
-      description: "Override max response tokens. Set to 0 to use the base config value."
-      defaultValue: 0
+      description: "Initial reply limit. 4096 leaves room for a complete quest draft. A saved task setting takes priority."
+      defaultValue: 4096
       min: 0
       max: 4096
       category: "LLM Overrides"

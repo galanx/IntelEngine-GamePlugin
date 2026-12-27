@@ -1,0 +1,40 @@
+{# IntelEngine courtship, the chat form of decisions/intel_courtship.prompt: used when no decision provider is set up in
+   SkyrimNet. Same two sheets, same context (npc_name, player_name, ask_age, about, turn, talk) and the same answer names. #}
+[ system ]
+Return one raw JSON object. First character {{ "{" }}, last character }. No Markdown, code fences or notes.
+{% if ask_age %}You read what is written about one person and say whether they are a grown person. You go by the text alone.
+
+[ user ]
+What is written about {{ npc_name }}:
+{{ about }}
+
+"years": how old {{ npc_name }} is now, where the text states it, in digits ("nineteen" is "19"); "none" where it does not. One they have yet to reach is taken one lower ("will be nineteen soon" is "18"). How long they have worked or served, how long ago something was, an age they once had and the age of somebody else are not it.
+
+"age": one of
+- grown: the text gives the age of a grown person, or tells of a grown person's life: a trade or command of their own, years of service, a marriage, children of their own
+- child: the text gives an age below eighteen, whatever trade, room or money of their own they have, says they have yet to turn eighteen, calls {{ npc_name }} a child, or tells of a child's life: growing up, being looked after, playing and learning like a child
+- unclear: the text says nothing that settles it
+
+Answer in exactly this form: {{ "{" }}"years":"...","age":"..."}
+{% else %}You read a talk between two grown people and say what each of the two wishes between them. You go by the meaning of the words, in whatever language they are said, and by nothing else.
+
+[ user ]
+{{ player_name }} once freed {{ npc_name }} from captivity. {% if turn == "outing" %}{{ npc_name }} came by to spend some time with {{ player_name }}.{% else if turn == "talk" %}{{ npc_name }} came to talk with {{ player_name }} about the two of them.{% else if turn == "question" %}{{ npc_name }} came to ask {{ player_name }} whether the two of them are to be a couple.{% else if turn == "together" %}Since then the two have told each other that they are a couple.{% else %}The two have met again since.{% endif %}
+
+What was said between them, oldest first:
+{{ talk }}
+
+"player_wish": what the lines of {{ player_name }} show that {{ player_name }} wishes. The lines of {{ npc_name }} only tell what {{ player_name }} is answering. A later line counts for more than an earlier one. One of:
+- nothing: {{ player_name }} is friendly, thankful or helpful, only jokes back at a joking proposal, speaks of other things, says yes to a walk, a meal or another visit, leaves it open, or asks for time
+- wants: {{ player_name }} says plainly and in earnest that they want to be more than friends with {{ npc_name }}, or says yes when {{ npc_name }} asks for exactly that
+- declines: {% if turn == "together" %}{{ player_name }} says plainly that it is over between the two of them, or that from now on they are friends and no longer a couple; a quarrel, anger, a bad mood, a joke, a threat not meant or a wish to be alone for a while counts as nothing{% else %}{{ player_name }} says that they do not want it, that the two are friends and stay friends, or that their heart belongs to someone else{% endif %}
+
+"their_wish": what the lines of {{ npc_name }} show that {{ npc_name }} wishes. One of:
+- nothing: {{ npc_name }} is grateful or friendly, only jokes, speaks of other things, turns an earnest word aside without answering it, or leaves it open
+- wants: {{ npc_name }} says or plainly shows that they would like to be more than friends with {{ player_name }}
+- declines: {% if turn == "together" %}{{ npc_name }} says plainly that it is over between the two of them; a quarrel, anger, a bad mood, a joke or a threat not meant counts as nothing{% else %}{{ npc_name }} says that they do not want it, that friendship is what they want, or that their heart belongs to someone else{% endif %}
+
+A joke that both take as one is nothing on both sides, however tender its words. Words said for practice, for show or in somebody else's name, an endearment in fun and an "I love you" for a small kindness are nothing.
+
+Answer in exactly this form: {{ "{" }}"player_wish":"...","their_wish":"..."}
+{% endif %}

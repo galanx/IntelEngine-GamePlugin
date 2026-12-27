@@ -25,11 +25,11 @@ parameterMapping:
     name: targetName
     description: >
       The person to escort. Must be a named NPC or a hold guard.
-      NEVER {{ player.name }} — you cannot escort the player.
+      NEVER the player — you cannot escort the player.
       Valid: "Nazeem", "Adrianne Avenicci", "Whiterun Guard"
       Write the name exactly as it stands in the game and the context, in the game's language and in its plain
       form: no case ending, no article, never translated.
-      INVALID: "{{ player.name }}", "Soldier", "Courier", "Messenger", "Bandit", "Traveler".
+      INVALID: "the player", "Soldier", "Courier", "Messenger", "Bandit", "Traveler".
       If you cannot name a specific person, do NOT use this action.
   - type: dynamic
     name: destination
@@ -40,6 +40,8 @@ parameterMapping:
       NEVER use hold/province names or vague descriptions like "the city".
   - type: dynamic
     name: shouldWait
+    optional: true
+    default: 0
     description: >
       1 if the escorted person should wait at the destination for the player.
       0 if they should just stay there and resume normal life.
@@ -58,6 +60,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

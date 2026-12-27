@@ -24,7 +24,7 @@ description: >
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_Politics
-executionFunctionName: ReportPlayerConduct
+executionFunctionName: PlayerTookAStand
 
 parameterMapping:
   - type: speaker

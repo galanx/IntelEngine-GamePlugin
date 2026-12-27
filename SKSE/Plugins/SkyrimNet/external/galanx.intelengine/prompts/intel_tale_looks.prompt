@@ -1,0 +1,17 @@
+{# IntelEngine tales: what a thing of a told story looks like, where neither its name nor the story says what its writer took for it
+   (TaleThings.h; asked by TaleAuthor.cpp beside the other small questions). The story keeps the thing and its name; what the player finds
+   and hands over is one of the list, called so.
+   Context: thing (its name in the story), said (what is said of it: the request, or the opening words), now (what it looks like so far),
+   list (things of the game, by name). #}
+[ system ]
+You match pictures to names. Answer with ONLY one raw JSON object.
+
+[ user ]
+A story turns on this thing: {{ thing }}.
+{% if said != "" %}The story begins with these words: "{{ said }}"
+{% endif %}A small picture is shown with that name under it. So far it is a picture of this: {{ now }}. These are the pictures there are:
+{% for x in list %}- {{ x }}
+{% endfor %}
+First say in a few words what the thing is: what it is made of, how big it is and what shape it has. Then take the picture that somebody would most readily take for it: of the same stuff and shape before anything else, then for the same kind of work. It need not be the thing itself: a broom will do for a rake, a linen wrap for a shawl, a tusk for a fishhook of bone, a piece of firewood for a wooden toy.
+Where none of them comes plainly nearer than the one it has so far, answer with that one again.
+Copy the name as it stands in the list. Answer exactly like {"is":"...","like":"..."}

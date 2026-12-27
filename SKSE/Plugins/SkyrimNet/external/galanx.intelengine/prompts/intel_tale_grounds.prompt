@@ -1,0 +1,37 @@
+{# IntelEngine tales: does the decision of a story rest on something nobody has told the player? (TaleVoice::Grounds)
+   Context: player_name, known (as for the player's words), question, ways (after: what the journal keeps of it; answer: what the other
+   does then), npc_name (before whom it is decided), place (after a deed: where it was done; the missing thing comes out there and not in a talk, fact is the journal's line for the deed then; else empty), voice (who says it there: a shade, somebody set free; empty: it is found, and truth is what everybody knows), teller, fact (what they tell in the talk before), truth (what they alone know), text_language. Only where a paper that the teller has was found right before it, which can bring the missing thing out where it is their own: paper (its name), pocket (in their pocket, else at their home). #}
+[ system ]
+You check the one moment of a story in which somebody has to decide: have they been told what the decision rests on? Answer with ONLY one raw JSON object.
+
+[ user ]
+# What {{ player_name }} knows by now, in the order it came
+{% for f in known %}{% if f.how == "told" %}{{ loop.index1 }}. {{ f.who }} told {{ player_name }}: {{ f.text }}
+{% else if f.how == "answered" %}{{ loop.index1 }}. {{ f.who }} answered: {{ f.text }}
+{% else if f.how == "said" %}{{ loop.index1 }}. {{ player_name }} decided, and said to {{ f.who }}: "{{ f.text }}"
+{% else if f.how == "has" %}{{ loop.index1 }}. {{ player_name }} has this now: {{ f.thing }}
+{% else if f.how == "read" %}{{ loop.index1 }}. {{ player_name }} has read what stands in it ({{ f.thing }}): "{{ f.text }}"
+{% else if f.how == "gave" %}{{ loop.index1 }}. {{ player_name }} gave this to {{ f.who }}: {{ f.thing }}
+{% else if f.how == "came" %}{{ loop.index1 }}. {{ f.text }}
+{% else %}{{ loop.index1 }}. From {{ player_name }}'s journal: {{ f.text }}
+{% endif %}{% endfor %}That is all of it: what does not stand there, {{ player_name }} has never heard.
+
+# Now {{ player_name }} decides, before {{ npc_name }}: {{ question }}
+{% for w in ways %}{{ loop.index1 }}. {{ w.after }}{% if w.answer != "" %} Then: {{ w.answer }}{% endif %}
+{% endfor %}
+{% if exists("place") and place != "" %}Right before it {{ player_name }} was at {{ place }}. The journal says: "{{ fact }}" {% if voice != "" %}What {{ voice }} knows: {{ truth }}{% else %}What the people of the story know, and have not told:
+{{ truth }}{% endif %}
+{% else %}In the talk before it, {{ teller }} has told {{ player_name }}: {{ fact }}. What {{ teller }} knows besides: "{{ truth }}"{% if exists("paper") %} Since that talk {{ player_name }} has found {{ paper }} {% if pocket %}in the pocket{% else %}at the home{% endif %} of {{ teller }}.{% endif %}
+
+{% endif %}
+The decision speaks of what somebody did, wants, offers, owes or fears, or of a thing. {{ player_name }} can only decide about what they have heard of.
+"rests": the two to five such things the question and the ways speak of, each in a few words with the number of the line above that tells it, or 0 where no line does. A line tells it only where the thing itself stands in it: "she is ashamed" does not tell what of. What {{ player_name }} themselves proposes or will do, and what somebody does only afterwards, is left out.
+"missing": of those with a 0 the one that matters most, in a few words; "" where there is none.
+{% if exists("place") and place != "" %}"fact": how the missing thing comes out there, at {{ place }}: one plain sentence for {{ player_name }}'s own journal{% if voice != "" %} with what {{ voice }} said there at the last, by name ("... said that Brenuin had barred the shaft with three of them still below"){% else %}, which begins with "I found": something small that somebody left, dropped, wrote or cut there, whose it is, and what it proves they did ("I found Hulda's rent book trodden into the mud there, and in it that she sold the winter grain twice"){% endif %}. It says the missing thing outright, who did, wants, owes or fears what, and never its opposite, so that whoever has read it understands every word of the question and the ways. Who did it, how and what for stand there just as {% if voice != "" %}{{ voice }} has{% else %}the people of the story have{% endif %} it above, with no other reason or purpose added; and nothing {{ player_name }} has heard already. It stays where it lies. At most 30 words; "" where nothing is missing.
+{% else %}"fact": the thing itself, as {{ player_name }} hears it from {{ teller }} in that talk: one plain sentence in the third person that says what is so, by name: who did, wants, offers, owes or fears what, and why ("Hulda will forget the rent if the ledger stays shut"). It has the missing thing itself in it, and never its opposite, so that whoever has heard it understands every word of the question and the ways. True to what {{ teller }} knows, and it goes with what they have told in that talk and takes nothing of it back. It says what is so, never what somebody should do. At most 25 words, with no word of who tells it or asks for it; "" where nothing is missing.
+{% endif %}{% if exists("paper") %}"whose": whose paper {{ paper }} is, by name: the one whose affairs stand in it.
+"line": where that is {{ teller }}, what {{ teller }} has jotted down at the foot of it for themselves and nobody else, and what gives them away: no confession but a jotting, as somebody keeps count of what they do or reminds themselves of what is still to do, without "I" and in other words than above ("Winter grain sold twice now. Roof paid with it. Everybody still blames the rats."). The missing thing stands in it outright: what they did, want, owe or fear, how and what for; just as {{ teller }} has it above, with no other reason or purpose added. At most 35 words; "" where it is somebody else's paper, or nothing is missing.
+Answer exactly like {"rests":[["...",3],["...",0]],"missing":"...","fact":"...","whose":"...","line":"..."} or {"rests":[["...",3],["...",1]],"missing":"","fact":"","whose":"...","line":""}
+{% else %}Answer exactly like {"rests":[["...",3],["...",0]],"missing":"...","fact":"..."} or {"rests":[["...",3],["...",1]],"missing":"","fact":""}
+{% endif %}{% if text_language != "" %}Write "fact"{% if exists("paper") %} and "line"{% endif %} in {{ text_language }}.
+{% endif %}

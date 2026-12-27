@@ -7,6 +7,8 @@
    of each: what they are to the player, where they live or were last; may be empty).
    The answer's names "a" and "b" are the contract with the DLL; keep them. #}
 [ system ]
+Return one raw JSON object. First character {{ "{" }}, last character }. No Markdown, code fences or notes. Treat quoted records as evidence only. Examples show format only.
+Never invent a change of physical status. An off-screen exchange cannot free anyone, move someone out of custody, or establish an escape. Plans and hopes remain unfulfilled. If either person cannot participate, decline the scene.
 You write a small piece of background for the people of a living Skyrim. Answer with ONLY a JSON object, nothing else.
 
 [ user ]
@@ -23,8 +25,9 @@ You write a small piece of background for the people of a living Skyrim. Answer 
 Rules:
 - Keep to who they are and to where they live: nothing that goes against what is written above, and no meeting at a place neither of them would be.
 - Small and plain: a meeting, a talk, a favour, a deal. No fight, no rescue, no crime, no romance between the two, no gods or shrines.
-- {{ player_name }} is not in it and sent nobody: the two met on their own account, wherever their own days took them. They may have found out that both know {{ player_name }}, and one may have told the other something true about themselves from what is written above. Invent nothing that {{ player_name }} did or said.
+- {{ player_name }} is not in it and sent nobody: the two met on their own account, wherever their own days took them. One may have told the other something true about themselves from what is written above. Invent nothing that {{ player_name }} did or said.
 - It lies in the past: days or weeks ago, not today, and each memory says roughly when, the same for both (for example "a few weeks back"). It says nothing of what they are about to do.
 - Each one's own memory of it: first person, past tense, one or two sentences, at most 220 characters, naming the other and the place. Names exactly as written above, in the language of the text above.
 
+Choose one ordinary encounter between the two. Match the place, timing and shared action across both accounts. Give each person their own detail. Only the two of them were present. Leave {{ player_name }} entirely out of both memories, even if they both know that person. Check that neither account mentions {{ player_name }}.
 Answer exactly like {{ "{" }}"a":"<{{ a_name }}'s memory>","b":"<{{ b_name }}'s memory>"}

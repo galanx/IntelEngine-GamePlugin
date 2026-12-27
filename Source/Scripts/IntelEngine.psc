@@ -11,6 +11,9 @@ Scriptname IntelEngine Hidden
     All functions are Global Native - implemented in IntelEngine.dll
 }
 
+; Preserve the 4.2 surface here. The VM count is nine bits (511 globals per script).
+; Add new global functions to IntelEngine_API instead.
+
 ; =============================================================================
 ; NPC SEARCH FUNCTIONS
 ; =============================================================================
@@ -783,7 +786,7 @@ Bool Function ArcTalkWithAnother(Actor visitor) Global Native
 ; another story may have ended while they were on their way).
 Bool Function ArcQuietNow(Int id) Global Native
 ; The player's answer to an offer, taken from the talk. ArcReadOffer has the talk with the one who asked read for a yes
-; or a no; ArcOfferSpoken says what came of it: -1 while it is read, 0 nothing decided (the window asks), 1 yes, 2 no.
+; or a no. ArcOfferSpoken returns -1 while reading, 0 undecided, 1 yes, 2 no, or 3 ask me later.
 Function ArcReadOffer(Int id) Global Native
 Int Function ArcOfferSpoken(Int id) Global Native
 ; The same for what someone asked of the player in talk (IntelEngine_Threads.AskPlayerForHelp): asked = what they
@@ -1042,7 +1045,7 @@ String Function EncodeRenderedCache(String text) Global Native
 ; DASHBOARD FUNCTIONS
 ; =============================================================================
 
-; Notify the PrismaUI dashboard that slot data changed (triggers JS refresh)
+; Notify the Magelight dashboard that slot data changed (triggers JS refresh)
 Function NotifyDashboardSlotChanged() Global Native
 
 ; Get the current dashboard hotkey VK code (-1 = disabled, 120 = F9 default)
@@ -1057,7 +1060,7 @@ Function ReloadDashboardUI() Global Native
 ; Re-read hotkey config from settings.yaml (takes effect immediately)
 Function ReloadDashboardConfig() Global Native
 
-; Push comprehensive dashboard state JSON to PrismaUI frontend
+; Push comprehensive dashboard state JSON to Magelight frontend
 Function PushDashboardFullState(String json) Global Native
 
 ; Check if dashboard is currently visible
@@ -1178,7 +1181,7 @@ String Function BuildPoliticalContext(Float gameTime) Global Native
 ; Callback signature: Function <callbackFunction>(String contextJson)
 Function BeginAsyncPoliticalTick(Float currentGameTime, Quest callbackQuest, String callbackScript, String callbackFunction) Global Native
 
-; Build compact political dashboard JSON for PrismaUI
+; Build compact political dashboard JSON for Magelight
 String Function BuildPoliticalDashboardJson() Global Native
 
 ; The dashboard's World page: {rumors, stories, quests, asks, people} as JSON (the talk of the day, what the player

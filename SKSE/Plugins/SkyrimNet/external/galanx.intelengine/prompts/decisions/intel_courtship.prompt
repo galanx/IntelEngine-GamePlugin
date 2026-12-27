@@ -1,0 +1,55 @@
+{# IntelEngine courtship (CourtshipBridge.cpp, Courtship.h): two sheets of questions about somebody the player freed, never asked
+   in talk. The first, once: is npc_name a grown person by what is written about them (ask_age true; about: their whole
+   biography). Only for whoever certainly is, the second, after a talk (ask_age false): what the two said about the two of
+   them (turn: friendship, outing, talk or question, why they last came, or together, once they are a couple; talk: the lines since then, oldest first, each with
+   its speaker). Also npc_name, player_name. The questions age, years, player_wish and their_wish and the answers grown, child and
+   unclear, below, nothing, wants and declines are the contract with Courtship.h; keep them. Without a decision provider the chat
+   form answers (intel_courtship_chat.prompt). #}
+{% if ask_age %}[ state record ]
+What is written about {{ npc_name }}:
+{{ about }}
+[ end state ]
+
+[ question age choice ]
+Going only by what is written above: is {{ npc_name }} a grown person?
+[ criteria ]
+grown: The text gives the age of a grown person, or tells of a grown person's life: a trade or command of their own, years of service, a marriage, children of their own.
+child: The text gives an age below eighteen, whatever trade, room or money of their own they have, says they have yet to turn eighteen, calls {{ npc_name }} a child, or tells of a child's life: growing up, being looked after, playing and learning like a child.
+unclear: The text says nothing that settles it.
+[ end criteria ]
+[ end question ]
+
+[ question years choice ]
+How old is {{ npc_name }} now, where the text states it? How long they have worked or served, how long ago something was, an age they once had and the age of somebody else are not it.
+[ criteria ]
+below: The text states an age of {{ npc_name }}'s below eighteen, or that they have yet to turn eighteen.
+eighteen: The text states an age of {{ npc_name }}'s of eighteen or more.
+none: The text states no age of {{ npc_name }}'s.
+[ end criteria ]
+[ end question ]
+{% else %}[ state record ]
+{{ player_name }} once freed {{ npc_name }} from captivity. {% if turn == "outing" %}{{ npc_name }} came by to spend some time with {{ player_name }}.{% else if turn == "talk" %}{{ npc_name }} came to talk with {{ player_name }} about the two of them.{% else if turn == "question" %}{{ npc_name }} came to ask {{ player_name }} whether the two of them are to be a couple.{% else if turn == "together" %}Since then the two have told each other that they are a couple.{% else %}The two have met again since.{% endif %}
+
+What was said between them, oldest first:
+{{ talk }}
+[ end state ]
+
+[ question player_wish choice ]
+What do the words of {{ player_name }} show that {{ player_name }} wishes between the two of them? Read only the lines of {{ player_name }}, by their meaning, in whatever language they are said. The lines of {{ npc_name }} only tell what {{ player_name }} is answering. A later line counts for more than an earlier one.
+Thanks, kindness, concern, praise, a joke, saying yes to a walk, a meal or another visit: all of that is friendship and counts as nothing. Words said for practice, for show or in somebody else's name, an endearment in fun and an "I love you" for a small kindness are nothing.
+[ criteria ]
+nothing: {{ player_name }} is friendly, speaks of other things, leaves it open, asks for time, or gives no answer to it.
+wants: {{ player_name }} says plainly that they want to be more than friends with {{ npc_name }}, or says yes when {{ npc_name }} asks for exactly that.
+declines: {% if turn == "together" %}{{ player_name }} says plainly that it is over between the two of them, or that from now on they are friends and no longer a couple. A quarrel, anger, a bad mood, a joke, a threat not meant or a wish to be alone for a while counts as nothing.{% else %}{{ player_name }} says that they do not want it, that the two are friends and stay friends, or that their heart belongs to someone else.{% endif %}
+[ end criteria ]
+[ end question ]
+
+[ question their_wish choice ]
+What do the words of {{ npc_name }} show that {{ npc_name }} wishes between the two of them? Read only the lines of {{ npc_name }}. Gratitude for the rescue, warmth and good company are friendship and count as nothing. Words said for practice, for show or in somebody else's name, an endearment in fun and an "I love you" for a small kindness are nothing. That they would miss {{ player_name }} as more than a friend is wants, however it is put.
+[ criteria ]
+nothing: {{ npc_name }} is grateful or friendly, only jokes, speaks of other things, turns an earnest word aside without answering it, or leaves it open.
+wants: {{ npc_name }} says or plainly shows that they would like to be more than friends with {{ player_name }}.
+declines: {% if turn == "together" %}{{ npc_name }} says plainly that it is over between the two of them. A quarrel, anger, a bad mood, a joke or a threat not meant counts as nothing.{% else %}{{ npc_name }} says that they do not want it, that friendship is what they want, or that their heart belongs to someone else.{% endif %}
+[ end criteria ]
+[ end question ]
+{% endif %}

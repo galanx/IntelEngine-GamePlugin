@@ -1,0 +1,46 @@
+{# IntelEngine tales: does the player have to speak with somebody else about what they have just decided? (TaleVoice::Errands, Goings; asked
+   with the player's words). Context: player_name, known (as for the player's words: what they know by then), npc_name (whom they have just told
+   what they decided), ways (said: the words of the answer, after: what the journal keeps of it, answer: what npc_name answers, or comes: what
+   comes of it, where that is told of others alone; names: name and is, who of the story is named in it and met no more), text_language. #}
+[ system ]
+You keep the journal of one person in a Skyrim story: {{ player_name }}. Answer with ONLY one raw JSON object.
+
+[ user ]
+# What {{ player_name }} knows, in the order it came
+{% for f in known %}{% if f.how == "told" %}- {{ f.who }} told {{ player_name }}: {{ f.text }}
+{% else if f.how == "answered" %}- {{ f.who }} answered: {{ f.text }}
+{% else if f.how == "said" %}- {{ player_name }} decided, and said to {{ f.who }}: "{{ f.text }}"
+{% else if f.how == "has" %}- {{ player_name }} has this now: {{ f.thing }}
+{% else if f.how == "read" %}- {{ player_name }} has read what stands in it ({{ f.thing }}): "{{ f.text }}"
+{% else if f.how == "gave" %}- {{ player_name }} gave this to {{ f.who }}: {{ f.thing }}
+{% else if f.how == "came" %}- {{ f.text }}
+{% else %}- From {{ player_name }}'s journal: {{ f.text }}
+{% endif %}{% endfor %}
+# What {{ player_name }} has now decided, alone with {{ npc_name }}{% if length(ways) > 1 %}, on one day or on another{% endif %}
+
+{% for w in ways %}{{ loop.index1 }}. {{ player_name }} says: "{{ w.said }}"
+{% if w.after != "" %}   {{ player_name }}'s journal: {{ w.after }}
+{% endif %}{% if w.answer != "" %}   {{ npc_name }} answers: {{ w.answer }}
+{% endif %}{% if w.comes != "" %}   What comes of it: {{ w.comes }}
+{% endif %}   Not there: {% for n in w.names %}{{ n.name }}{% if n.is != "" %} ({{ n.is }}){% endif %}{% if not loop.is_last %}; {% endif %}{% endfor %}
+
+{% endfor %}
+# Whom does {{ player_name }} go to next?
+For {% if length(ways) > 1 %}each of the {{ length(ways) }}{% else %}it{% endif %}, one word on whoever is not there:
+"is": the first of these that is true.
+- "promised": {{ player_name }} says that they will speak with one of them themselves, to tell, ask, warn or persuade them, or to make them do something: "I will tell Hild that you sold the goat".
+- "npc": what is settled there is for {{ npc_name }} to do or to allow, whatever it brings the others: "{{ npc_name }} will pay Hild", "You must tell Hild the truth", "{{ npc_name }} will let Hild stay".
+- "theirs": it is said what one of those who are not there will, should or must do, give, bear or allow, and nobody has asked them: "Hild will forgive the debt", "Hild should give you back the goat", "Hild must leave town".
+- "kept": something is kept from one of them: "Hild will never hear of it".
+- "nothing": they are only spoken of, what they did, are, feel, have, get or deserve: "Hild sold the goat", "The goat belongs to Hild", "as long as Hild holds the book", "It is for Hild's sake".
+With "promised" and "theirs", else "" for all of these:
+"to": which one of those who are not there it is, by the name above.
+"words": the words that say so, copied, with that name in them: "Hild must leave town".
+"by": who is to do what these words say: {{ player_name }}, {{ npc_name }} or one of those who are not there, by name.
+"then": what the one {{ player_name }} goes to does then themselves, copied out of what comes of it, and only their own part of it: "Hild will forgive the debt". "" where nothing comes of it above, or nothing they do themselves.
+"goal": the line in {{ player_name }}'s journal for the talk with them, an order to {{ player_name }} of at most 90 characters that begins with "Tell" or "Ask" and the name: "Ask Hild to give Ulfberth time for his debt". It says no more than the words do, and names what it is about.
+"say": what {{ player_name }} then says to them, to their face ("you"), in one or two plain spoken sentences of at most 160 characters, with what {{ player_name }} knows of it, so that they understand what it is about. What they told {{ player_name }} themselves is no news to them, and is not told to them as such.
+"journal": the words of {{ player_name }}'s journal there that have it already done, copied: "asked Hild for more time". "" where the journal does not say that {{ player_name }} has spoken with them.
+Answer exactly like {"ways":[{% for w in ways %}{"way":{{ loop.index1 }},"is":"...","to":"...","words":"...","by":"...","then":"...","goal":"...","say":"...","journal":"..."}{% if not loop.is_last %},{% endif %}{% endfor %}]}
+{% if text_language != "" %}Write "goal" and "say" in {{ text_language }}, "goal" as an order to {{ player_name }}, with the name in it.
+{% endif %}

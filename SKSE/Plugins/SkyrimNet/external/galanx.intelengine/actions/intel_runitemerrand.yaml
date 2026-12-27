@@ -1,0 +1,55 @@
+version: 2
+name: Intel_RunItemErrand
+label: run item errand
+summary: "Leave now to fetch, buy or steal one item as agreed and bring it back to {{ player.name }}."
+category: items
+risk: high
+minConfidence: 0.5
+group: intel_task
+exclusive: true
+description: >
+  Only the companion {{ player.name }} directly asked to collect a single item and bring it back.
+  You clearly agree to leave now on the exact errand already settled in conversation.
+  This includes a purchase within the agreed limit or an explicitly reconfirmed theft.
+  Never choose this for asking a question, agreeing to a price alone, declining, bargaining,
+  a hypothetical, a quest objective, handing over an item here, fetching a person, a new
+  destination of your own or an order to remember a place. Do not also start a trip.
+questEditorId: IntelEngine
+scriptName: IntelEngine_Core
+executionFunctionName: AcceptItemErrand
+enabled: true
+defaultPriority: 4
+availableForVirtualNpc: false
+useConfirmationWindow: false
+tags: []
+parameterMapping:
+  - type: speaker
+    name: akAgent
+    description: The companion agreeing to go.
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_not_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+      - decoratorName: get_intelengine_item_request
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: "ready"
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

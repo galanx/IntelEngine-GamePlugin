@@ -8,6 +8,41 @@ one function of that script can be called: the whole mod is dead, with no other 
 happened in a test build on 2026-12-03, when IntelEngine.psc went from 510 to 513. IntelEngine.psc stays at 510 or
 below (SKSE/tests/RunStaticCountCheck.py holds every script to it).}
 
+String Function GrievanceAnswer(String response) Global Native
+; 0 unavailable, 1 door, 2 inn, 3 request a blank courier page, 4 page sealed
+Int Function PostStoryLetter(Actor author, String words, String venue, String hour, Bool urgent, ObjectReference sheet) Global Native
+Bool Function CollectInnPost(Actor keeper) Global Native
+; Somebody of the household opened to a caller while the player was out (the DLL's HouseholdRuntime.inl): what they have to tell the
+; player now ("" when it is no moment for it), and once their line was heard the fact for their own record ("" before that).
+String Function CallerToTell(Actor teller) Global Native
+String Function CallerTold(Actor teller) Global Native
+; What a visitor remembers of the paper they have just left, when somebody opened; "" when nobody came to the door.
+String Function MetAtDoor(Actor visitor) Global Native
+; Test hook (IntelEngine_StoryEngine.DebugCameBy).
+String Function DebugCameBy(Actor visitor, String words) Global Native
+String Function StampCourierLetter(Actor sender, String message) Global Native
+Int Function GrievanceRoute(Actor guest, String ticket, Bool allowRoad) Global Native
+
+; An event as it is told to those who stand by ("was told that ... will do it"), with whoever it is about at its head: SkyrimNet
+; shows it as it is written, and a model that reads it without a name takes it for somebody else's doing (Narrated.h).
+String Function NamedNarration(Actor akWho, String text, Actor akTarget = None) Global Native
+
+; Not about a line, and no native: the name a story, a bounty or a battle gives to somebody we have placed, so that it stays on
+; them. The mod Real Names - Extended names whoever comes into the game a few seconds later, and a story's "Elian the Merchant"
+; was "Leofa [Bandit Chief]" when he fell. It takes the name it finds under this key of its own; without it, nobody reads the key.
+Function CallThem(Actor akWho, String asName) Global
+    If akWho != None && asName != ""
+        StorageUtil.SetStringValue(akWho, "RNE_Name", asName)
+        akWho.SetDisplayName(asName, true)
+    EndIf
+EndFunction
+
+; ... and it goes with them. The id of somebody taken out of the game is handed out again, and that mod would call whoever gets
+; it by the name of the dead.
+Function NameGoes(Actor akWho) Global
+    StorageUtil.UnsetStringValue(akWho, "RNE_Name")
+EndFunction
+
 ; How far from the one they are coming to see a visitor's line is asked for, so that it is heard about when they
 ; arrive (from their pace and from what a line has been taking in this game). 0: not in each other's reach, or
 ; SkyrimNet has sent no speech event yet (then nothing can be known of a line, and it is asked for at the arrival).
@@ -33,10 +68,27 @@ Function SocialSceneKinds(Bool scenes, Bool rumors) Global Native
 ; or left out and why. An answer that was paid for and left out is a defect to be found there.
 Function SceneAnswer(String what) Global Native
 
+; 4.3: a scene between these two was put off. If it came of the turn the place the player is in has of its own, that place
+; has its turn again in about ten minutes of play instead of twenty (StoryEngine.PutOffScene).
+Function SceneGivenBack(Actor akA, Actor akB) Global Native
+
+; Not about a line either. The news a request for a rumor offered (News.h). NewsPair: the two it passes between, teller
+; first, by the number the answer names, or by their names where it names no number; empty when it offered no such news
+; or the two are no longer within reach of each other. NewsKept: "" when it may be told in these words, else why not.
+Actor[] Function NewsPair(String id, String teller, String listener) Global Native
+String Function NewsKept(String id, Actor teller, Actor listener, String rumor) Global Native
+
 ; Not about a line either. A scene or a rumor between two NPCs, kept as a memory of each of them (SkyrimNet's own, of
 ; low weight; no model is asked): the same two once a game day, one person twice, thirty a day in all. An empty text
 ; keeps nothing for that side; never with the player or the dead.
 Function RememberBetween(Actor akA, Actor akB, String textA, String textB, Bool abRumor) Global Native
+
+; Record one successful exchange and return a plausible next listener, if any.
+Actor Function GossipPassed(Actor akFirst, Actor akFrom, Actor akTo, String text) Global Native
+Bool Function GossipRepeat(Actor akFrom, Actor akTo, String text) Global Native
+Int Function TakeReturnSeam() Global Native
+String[] Function NewerAccount(Actor first, Actor second) Global Native
+Bool Function StaleAbsence(Actor first, Actor second, String text, Bool marked, Bool gossip) Global Native
 
 ; Not about a line either. Someone the story director sends to the player from elsewhere does not know where the player
 ; is, and may ask after them first (Search.h, SearchBridge.cpp). SearchPlan decides when they set out: 0 they come
@@ -48,13 +100,22 @@ Function RememberBetween(Actor akA, Actor akB, String textA, String textB, Bool 
 ; 4.2: a child of the player's who has never met them (SkyrimNet Kinship's record; Kin.h) asks first with no dice,
 ; in their own town too, and asks who the player is as well as where. abAskedBefore: they asked once already in a
 ; town of the hold and nobody came of it (kept by IntelEngine_StoryEngine.SendSeeker): then they come as anybody does.
+; 4.3: 3 is such a child with nobody to ask, no face they were told of and no house of the player's: they stay at home.
 Int Function SearchPlan(Actor akSearcher, Bool abAskedBefore = false) Global Native
+; 4.3: the same asked before a visit counts as one. False only for such a child.
+Bool Function SearchMayGo(Actor akSearcher) Global Native
 ; The same for somebody who brings a story to the player (a tale's asker): 0 or 1 only, they always come.
+; A personal inquiry starts from the searcher's knowledge, independent of a quest courier.
+Int Function SearchForNews(Actor akSearcher) Global Native
+; Journey state belongs to this save. 0 sets out, 1 arrives, 2 ends early.
+String Function RememberJourney(Actor akWho, String asPurpose, Int aiStage) Global Native
 Int Function SearchPlanComing(Actor akSearcher) Global Native
 Actor Function SearchLocal(Actor akSearcher) Global Native
 ; In town now: the one they ask becomes the first fitting person they come across (the one chosen when they set out
 ; when nobody fits), and is returned.
 Actor Function SearchMeet(Actor akSearcher) Global Native
+Actor Function SearchNext(Actor akSearcher) Global Native
+Bool Function SearchWalking(Actor akSearcher, Actor akLocal, Float afNow) Global Native
 String Function SearchAsk(Actor akSearcher, Bool abHeard) Global Native
 String Function SearchFact(Actor akSearcher, Bool abSawPlayer) Global Native
 Int Function SearchDebug(Int aiPlan) Global Native
@@ -65,17 +126,28 @@ Int Function SearchDebug(Int aiPlan) Global Native
 Int Function KinLook(Actor akWho) Global Native
 ; 4.2: what a visit that sets out now is, asked before the visit itself changes what is on record: "" for anybody but
 ; a grown child of the player's who has for sure never met them; for such a one what they know of the player and
-; what they do not ("X and Y have never met. X has always known that Y is X's father, ..."), for the visit's narration.
+; what they do not ("X and Y have never met. X has always known that Y is X's father, ...").
 String Function KinFirstMeeting(Actor akWho) Global Native
+; 4.3: whether they may go up to the player (aiHow 0: somebody told them what the player looks like, or they know the way
+; to the house the player is in) and whether they would know the player on sight (aiHow 1: the first of the two alone).
+; True for anybody who has met the player, or is no child of theirs.
+Bool Function KinMayApproach(Actor akWho, Int aiHow) Global Native
 
 ; H3 (2026-12-08): what somebody who came because they missed the player, or on the player's invitation, would like
 ; to do with them: "kind|place|location id" (kind: drink, meal, market, walk, hunt), or "" for nothing.
 String Function OutingFor(Actor akWho, Bool abInvited) Global Native
 
+; 4.3: one the player is close to, by the same reading: a friend, an old companion, the one they love, their own child.
+; False for whoever is on bad terms with them (Travel.MeetingWord).
+Bool Function OutingFriend(Actor akWho) Global Native
+
 ; What goes before the matter somebody brings to the player (a story's asker, a quest's giver, a visitor): their
 ; reaction to seeing the player again where the two have real history, how long it has been for an acquaintance,
 ; "" for a stranger or when they have not been apart (the DLL decides: Greetings::ArrivalMeeting).
 String Function ArrivalMeeting(Actor akWho) Global Native
+; That the two know each other, and from what, in one sentence: for a line that does not go through ArrivalMeeting (it holds
+; this already). As the record stands now. "" where nothing is on record: a stranger stays one.
+String Function OnRecordWords(Actor akWho) Global Native
 
 ; A memory of the outing for the one who went along with the player (SkyrimNet), at the place it was.
 Function RememberOuting(Actor akWho, String asText, String asPlace) Global Native
@@ -95,9 +167,35 @@ Int Function AskForAnswer(Actor akRecipient, Actor akCourier, String asQuestion,
 ; The answer to the courier's request: "" while awaited, "-" when there is none (never invented), else the answer.
 String Function TakeAnswer(Actor akCourier, Int aiStamp) Global Native
 
+; 4.3: a message for somebody. Whom the words mean: a whole name anywhere in the land, a title and its hold ("the jarl",
+; "the steward of Riften"), a name and where they live ("Jon of Dawnstar"). None: nobody, or several it could be.
+; RecipientDoubt then says who they are ("Jon (Dawnstar) or ..."), "" when nobody was in doubt.
+Actor Function MessageRecipient(String asName, Actor akMessenger) Global Native
+String Function RecipientDoubt(String asName) Global Native
+; An errand takes its number when it sets off. MessageHanded, first thing when the messenger stands before the one it is
+; for: 1 it is handed over now (the plugin keeps it as a memory of those it concerns), 0 the same arrival came in twice
+; and somebody is at it already, 2 it was handed over before (nothing is said again). Who sent it: the actor, or only a
+; name, or neither. abHeard: the player is there.
+Int Function NewMessageErrand() Global Native
+Int Function MessageHanded(Int aiErrand, Actor akMessenger, Actor akRecipient, Actor akFrom, String asFrom, String asWords, String asQuestion, Bool abHeard) Global Native
+; They were asked to come somewhere, and it stands in their calendar.
+Function MessageMeeting(Int aiErrand, String asWhere) Global Native
+; The handover as the player sees it, for the recipient, the messenger and the player alone: whoever else is in the room
+; learns only what the recipient says to it. False: this SkyrimNet cannot, then it is narrated as everything else is.
+Bool Function MessageSaid(Actor akRecipient, Actor akMessenger, String asLine) Global Native
+; The answer this messenger takes back, kept with the message. False: there is no open question of theirs.
+Bool Function MessageAnswered(Actor akMessenger, String asAnswer) Global Native
+
 ; C9 (2026-12-09): whether this text names them (their name, whole words, any language): nobody is told a rumor
 ; about themselves.
 Bool Function NamedIn(Actor akWho, String asText) Global Native
+; The unique cell named by an explicit inside qualifier, never a nearby or fuzzy match.
+Cell Function QualifiedRoom(String asName) Global Native
+; Consent depends on what was proposed even if the room cannot be found.
+Bool Function QualifiedEntry(String asName) Global Native
+; C23: whether a trip that was their own idea stays talk (they are with the player, or it is a dungeon). akGoal None: no
+; such place was found. abHome: it is a home (IntelEngine.GetLastResolvedHomeCellId).
+Bool Function OwnIdeaStaysTalk(Actor akWho, ObjectReference akGoal, Bool abHome) Global Native
 
 ; A1 (2026-12-09): a window's answer given in talk with the person it is about: ReadWindowAnswer has it read (the lines
 ; of the last afSeconds), WindowAnswer says what came: -1 being read, 0 nothing, 1..3 the button.
@@ -113,10 +211,25 @@ ObjectReference Function GivenHome(Actor akActor) Global Native
 ; Left somewhere by the player, they have walked home since: the living world's "left at" is where they are now.
 Function HomeReached(Actor akActor) Global Native
 ; A story's offer was made and got no answer (or two stories were open): it waits and is not made again for some hours.
+; Nor before the two have been apart, or the player speaks to them.
 Function ArcOfferUnanswered(Int aiArc) Global Native
+; The player asked for the offer to be brought up again later: it comes up some hours on, in the same room too.
+Function ArcAskLater(Int aiArc) Global Native
+; True when the offer about to go out was counted as a moment before: made, and the two not apart since, or counted when
+; they set out the last time, which never reached the player.
+Bool Function ArcOfferCounted(Actor akAsker, Int aiArc) Global Native
 ; H41: a story's asker knocked at the player's door and nobody came: the story keeps; the first time they call once
 ; more the better part of a day later (by day), after that it waits for the two to meet (ArcBridge::KnockedInVain).
 Function ArcKnockedInVain(Int aiArc) Global Native
+; The setting "Title stories come" (4.3): 0 now and then, 1 often, 2 always. It counts only with "Stories that come with
+; your titles" on (IntelEngine.ArcTitleStories; this one is here because of the limit above).
+Function ArcTitleShare(Int choice) Global Native
+; Test hook, as the dashboard's "End quietly" asks for it: the story closes at its next look as if it had never happened.
+Bool Function ArcEndQuietly(Int aiArc) Global Native
+
+; The asker has made the request: the player has heard of the death a hunt is about. From here on it is not taken back
+; because the two had been close (ArcBridge::DeathOff), also while the offer waits for its answer.
+Function ArcDeathTold(Int aiArc) Global Native
 ; H42: the game is paused by a menu of its own (the map, the inventory, the game's menu): the window bar's clock
 ; stands meanwhile, as the people's clock does (PlayClock.h).
 Bool Function GamePaused() Global Native
@@ -133,7 +246,7 @@ String Function AbsenceDebug(Actor akWho) Global Native
 ; The player came to somebody who waits with a story's request and spoke, and they answered from their own prompt,
 ; which holds the request. ArcReadAsked has the talk read for whether that answer was the request itself;
 ; ArcAskedSpoken says what came of it: -1 while it is read, 0 it was not (the story's opening is asked for, as on any
-; visit), 1 it was (nothing is asked of them a second time).
+; visit), 1 it was (nothing is asked of them a second time), 2 it was, and the player has said something to them since.
 Function ArcReadAsked(Int aiArc) Global Native
 ; H35: what happened out of the player's sight, written into this one's memory (never the player's own). SkyrimNet
 ; drops an event whose originator is far from the player; a memory it keeps (Core.SendPersistentMemory).
@@ -142,6 +255,12 @@ Function RememberApart(Actor akWho, String asText) Global Native
 ; H37: who in the house the player is in hears a knock at its door and may say so: the person nearest the player in
 ; that room, within talking distance, awake, not fighting, not in a scene; never akVisitor. None when nobody is.
 Actor Function HearsTheDoor(Actor akVisitor) Global Native
+Function HearKnock(Actor akGuest, Actor akListener, String asText) Global Native
+Actor Function DoorHelper(Actor akVisitor) Global Native
+Bool Function FreeForDoor(Actor akInside) Global Native
+; Private context only. Cleared on the first line, dismissal, timeout or load.
+Function VisitHint(Actor akSpeaker, Int aiMode) Global Native
+Int Function VisitReaction(Actor akListener, Actor akGuest, Int aiOpinion, Float afSinceGuest, Float afSinceObjection, Int aiDraw) Global Native
 
 ; H36: the road is walked (Approach.h). RoadSecondsLeft: real seconds of road still ahead of somebody who set off for the
 ; player at afSetOffGameTime: 0 once they have come as far as the player's surroundings, -1 when where they come from is
@@ -163,17 +282,42 @@ Float Function ErrandProgress(Int aiSlot, Actor akAgent) Global Native
 ; else does not count). What keeps a meeting or a visit from ending in the middle of a talk (Travel.TalkGoesOn).
 Bool Function TalkAlive(Actor akWho) Global Native
 
+; A finished sentence about akWhose's trip to asPlace. Where the whole of asPlace is a word of direction ("inside", "nach
+; draussen"), it is said as people say it: "arrived at inside" comes back as "is inside now". Anything else comes back as it was.
+String Function PlainWay(String asText, String asPlace, Actor akWhose) Global Native
+
 ; H34: a name that has stood for nobody in the game. True when a story this one has a part in speaks of it: somebody
 ; the story only talks about. The story's people who speak of that name know from then on that nobody can be led there.
 Bool Function ArcOutOfReach(Actor akWho, String asName) Global Native
 Int Function ArcAskedSpoken(Int aiArc) Global Native
+; 4.3: somebody with a small child of the player's at home (HomeTies.h in the DLL; no other child is ever handed out here). HomeMayLeave: whether they may set out for this kind of
+; moment now, asked before they are moved; not with nobody of the family there for the child, where the child cannot come
+; along. The others: a child who comes along on a visit (IntelEngine_Quests.WatchAlong moves them): how many there are,
+; which, with whom, what is to be done about one now (aiTrip: 0 nothing accounts for the parent's way, 1 a task, a visit or
+; the walk home, 2 time spent with the player), and that it was done (0: it could not be, ask again).
+Bool Function HomeMayLeave(Actor akWho, String asKind) Global Native
+; 4.3: a moment is counted for the player's pace as somebody sets off. When nobody does after all (refused at the last
+; question, nobody to ask, nothing to send them on) the player's quiet time goes on as it was, or the next one waited
+; for a visit that never was. abWhole false: they are busy with it out there (asking in another town), which the player
+; has not seen either, but it counts for how much goes on in a day.
+Function MomentUnsent(Actor akWho, Bool abWhole = true) Global Native
+Int Function HomeAlong() Global Native
+Actor Function HomeAlongChild(Int aiIndex) Global Native
+Actor Function HomeAlongParent(Actor akChild) Global Native
+Int Function HomeAlongNext(Actor akChild, Int aiTrip, Bool abApartNow, Bool abParentSeen, Bool abChildSeen) Global Native
+Function HomeAlongDone(Actor akChild, Int aiWhat) Global Native
+
 ; Whether the window bar takes the keys the moment it appears (IntelEngine.ini ChoiceFocus).
 Bool Function ChoiceTakesKeys() Global Native
+; 4.3: whether that bar is answered by pointing at it (a headset): the arrows, Enter and Home of its hints are not at hand there.
+Bool Function ChoiceByPointer() Global Native
 ; A window answered by holding a key while the game goes on (ChoiceHoldInput in the DLL): the bar with aiCount answers
 ; is up in this Magelight view. Returns how long an answer must be held, in milliseconds; 0 when this window cannot be
 ; answered that way here. The DLL sends "IntelEngine_ChoiceHeld" ("token|index") once an answer was held for its time.
 Int Function ChoiceHoldArm(Int aiView, Int aiCount, String asToken) Global Native
 Function ChoiceHoldDisarm() Global Native
+String Function ChoiceVRLabels(String token) Global Native
+Function ChoiceHoldEnd(String token) Global Native
 ; A walk home, a door at a time. aiSide 0: the door to walk to now (the way out of the room they are in, or home's front
 ; door when they are out of doors); None when the way is straight. aiSide 1: where going through that door puts them.
 ObjectReference Function WalkDoor(Actor akWalker, ObjectReference akHome, Int aiSide) Global Native
@@ -185,6 +329,33 @@ Bool Function AtDoor(Actor akWalker, ObjectReference akDoor) Global Native
 ObjectReference Function GuideDoor(Actor akGuide, ObjectReference akGoal, Bool abGoesIn) Global Native
 ; Whether they are in the room that door stands in (read by the DLL: a room nobody is in is not loaded).
 Bool Function InRoomOf(Actor akWho, ObjectReference akDoor) Global Native
+; 4.3: somebody went through a door ahead of the player: the far side of that door, None when no door round the player leads
+; to where they are.
+ObjectReference Function DoorAhead(Actor akAhead, Actor akPlayer) Global Native
+
+; The far side of a load door somebody has just used and still stands before; None otherwise (Core.GoesThroughDoor).
+ObjectReference Function DoorTheyUse(Actor akWho) Global Native
+; Somebody who stands where nobody can walk: the way from there to the nearest spot of the ground people walk on, as three
+; offsets. Empty when they stand on it, or when none is near (Core.StepsOntoGround).
+Float[] Function StepToGround(Actor akWho) Global Native
+; Somebody who waits at a door for the player to come after them: a few steps from where it sets people down, on ground one
+; can walk on, as three offsets from the door. Empty when they are at that door and abAgain is false (Core.SetBesideDoor).
+Float[] Function WaitingSpot(Actor akWho, ObjectReference akDoor, ObjectReference akGoal, Bool abAgain) Global Native
+; Somebody who is moved out of sight on their way to akTarget: a spot of the ground one can walk on, about so far behind them
+; (behind what the player looks at when it is the player; ahead of it for a distance below zero) and where the player does not
+; see them appear, as three offsets. Empty when no such ground is in memory; one number alone when the player sees all of it
+; (Core.SetDownBehind).
+Float[] Function GroundBehind(Actor akWho, ObjectReference akTarget, Float afDistance) Global Native
+
+; 4.3: is the game playing its own opening, from the cart to the way out of the keep? Nothing of ours begins then, at any level.
+Bool Function InOpening() Global Native
+; Does the player see them where they stand now, by the camera, wherever it is turned (Core.PlayerCanSee)?
+Bool Function PlayerSees(Actor akWho) Global Native
+; Would the player see somebody appear where this door sets people down, or a few steps around it? False when they are in another room.
+Bool Function SeenAtDoor(ObjectReference door) Global Native
+; Whoever leads the player in this slot was put at the end of the way by the game, in one step: where to go on from beside
+; the player, as three offsets from the player. Empty for a guide on their own feet (NPCTasks.BroughtBack).
+Float[] Function CarriedOff(Actor akGuide, Int aiSlot) Global Native
 ; Another mod's scene with the player in it (OStim) runs right now, as that mod's own events told.
 Bool Function SceneWithPlayerNow() Global Native
 ; A look at somebody on a walk home, written to the log when they are not getting anywhere. Returns what holds them:
@@ -198,3 +369,55 @@ Bool Function ActionCheckStandsIn() Global Native
 ; the DLL's choosers (the story director, the scenes between NPCs, the people a search asks, the greetings of those who
 ; know the player), as one in a slot does. Not saved: Travel says it again at every load.
 Function WaitsWithoutSlot(Actor akActor, Bool abWaits) Global Native
+Int Function RoadAid(Actor who, Int action, Bool reached) Global Native
+Bool Function RoadInDanger(Actor who) Global Native
+ObjectReference Function PublicMeetingPoint(Actor who) Global Native
+
+; 4.3: a companion handed a story's item to its owner for the player (the errand's own record says who). What the owner
+; pays goes back with them when the player is not there: who carries it (it is in their pack), None when the player is
+; paid as ever. abStory: one of the stories (IntelEngine_Arcs), else one of the mod's own quests. aiThanks: what is given
+; on top, kind * 100 + which (IntelEngine_Arcs.ThankWith). With nothing to carry it only says who brought it.
+Actor Function RewardCarrier(Int aiStory, Bool abStory, Actor akPayer, Int aiGold, Int aiThanks = 0) Global Native
+; A companion brought it, whoever is to pay is not where the player is, and nobody takes the pay along.
+Bool Function PaidApart(Int aiStory, Bool abStory, Actor akPayer) Global Native
+; That companion is with the player again: hands over what they were given, and how much it was (0: nothing).
+Int Function ErrandPurse(Actor akCourier, Int aiTicket) Global Native
+; ... and what was sent along as thanks, once (kind * 100 + which; 0 nothing). With nobody (None): of an errand that was
+; broken off on the way back (StrandedThanks says which one, 0 none). Whom it is from: ErrandOwner.
+Int Function ErrandThanks(Actor akCourier, Int aiTicket) Global Native
+Actor Function ErrandOwner(Int aiTicket) Global Native
+Int Function StrandedThanks() Global Native
+
+; 4.3: a companion sees a whole story through, step by step, as far as they can without the player (the DLL's Journeys.cpp).
+; Sent as from the dashboard. False: that story is not open.
+Bool Function SendForStory(Actor akCompanion, Int aiStory) Global Native
+; What lies ahead of a story for a companion alone, as the dashboard is told it.
+String Function StoryAhead(Int aiStory) Global Native
+; Who spoke with somebody for the player and is to be given this thing of the story (None: the player is, as ever).
+Actor Function JourneyTaker(Int aiStory, Int aiProp) Global Native
+; ... and it goes into their hands from wherever it is. False: it was never put anywhere yet.
+Bool Function JourneyTake(Int aiStory, Int aiProp, Actor akTaker) Global Native
+; 4.3: for the dashboard alone, never for a model (Reasons.h). How a task ended, cancelled ones as well; and what went
+; wrong: "call" a prompt without an answer (asWhat: its name), "travel" a journey that came to nothing, "clean" something
+; put back in order. abSecret: it tells of somebody on their way who has not shown themselves.
+Function TaskEnded(Actor akWho, String asType, String asTarget, String asResult, String asOrigin, String asReason, Float afBegan) Global Native
+Function NoteTrouble(Actor akWho, String asKind, String asWhat, Bool abSecret = false) Global Native
+; The dashboard's key as the player reads it ("Shift+7"), for the menu's first page. "": nothing shows the dashboard here, or its
+; key is off.
+String Function DashboardKey() Global Native
+; Test hook (Core.DebugStoryModel): "silent" (the stories' model has given no answer twice), "cut" (its answers end halfway), "answer" (a
+; whole one came), "again" (what is said once a session or a save may be said once more). "" only says how things stand.
+String Function DebugStoryModel(String asWhat) Global Native
+
+; 4.3: whoever keeps an inn has news for the player while they stay (IntelEngine_Arcs.BringUpRumor). RumorHeld is for the log
+; alone: why not yet, that many seconds after the player came in (asWhy "": what the plugin itself saw last), each new reason
+; once; abOver: the stay is over and nobody told them anything. RumorAsked: the line was asked of them, so nobody else's
+; greeting is sent on top of it (no visitor, as NoteLineAsked has it). RumorDebugFresh is a test hook: the number of what
+; would be told in this hold, or of asText, put round there when there is nothing.
+Function RumorHeld(Float afSeconds, String asWhy, Bool abOver) Global Native
+Function RumorAsked(Actor akTeller) Global Native
+Int Function RumorDebugFresh(String asText) Global Native
+
+; A nearby authored conversation or the player's own dialogue. Retry optional speech later.
+; Never use this to stop a package, cancel a player command or infer an NPC is unavailable.
+Bool Function ScriptedDialogueBusy() Global Native

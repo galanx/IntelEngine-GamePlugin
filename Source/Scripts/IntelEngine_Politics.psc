@@ -77,6 +77,7 @@ Function TickNow()
         ; is stale (from a previous session or lost callback). 1h timeout.
         If IntelEngine.ShouldResetPending("politics", 1.0, currentTime)
             Core.DebugMsg("Politics: watchdog reset TickPending (stuck or stale)")
+            IntelEngine_Speech.NoteTrouble(None, "clean", "politics")
             TickPending = false
         Else
             return
@@ -120,8 +121,7 @@ Function OnPoliticsDMContextReady(String contextJson)
     EndIf
 
     Core.DebugMsg("Politics: Sending DM request (async)")
-    Int result = SkyrimNetApi.SendCustomPromptToLLM("intel_political_dm", \
-        "intel_story_dm", contextJson, Self, "IntelEngine_Politics", "OnPoliticalDMResponse")
+    Int result = IntelEngine_API.Ask("intel_political_dm", "intel_story_dm", contextJson, Self, "IntelEngine_Politics", "OnPoliticalDMResponse")
 
     If result < 0
         Core.DebugMsg("Politics: LLM call failed, code " + result)
@@ -137,6 +137,9 @@ EndFunction
 Bool Function OnPoliticalDMResponse(String response, Int success)
     TickPending = false
     IntelEngine.ClearSystemPending("politics")
+    If success != 1
+        IntelEngine_Speech.NoteTrouble(None, "call", "intel_political_dm")
+    EndIf
 
     ; C++ handles ALL logic: parsing, validation, event recording, war/surrender/battle,
     ; standings, decay, crime checks. Returns JSON with Papyrus-only actions.
@@ -277,6 +280,15 @@ EndFunction
 ; PLAYER STANDING — ACTION HANDLER
 ; =============================================================================
 
+Bool Function PlayerTookAStand(Actor akNPC, String factionId, String sentiment, String reason)
+    {The ReportPlayerConduct action: what the player said about a faction. What another townsperson said to them is
+    not the player's stand (Hulda, answering Mikael's cheer for the Stormcloaks). The dashboard asks nobody.}
+    If IntelEngine_API.TalkWithAnother(akNPC)
+        Return false
+    EndIf
+    Return ReportPlayerConduct(akNPC, factionId, sentiment, reason)
+EndFunction
+
 Bool Function ReportPlayerConduct(Actor akNPC, String factionId, String sentiment, String reason)
     ; Delegates to C++ which handles:
     ;   1. Primary standing change (sentiment -> delta)
@@ -304,6 +316,11 @@ EndFunction
 ; =============================================================================
 
 Function Maintenance()
+    ; At a load: a question that was out when the game was saved is not answered any more (Asked.h), so nobody waits for it. One
+    ; that has been asked since the load is known to the DLL and stays.
+    If TickPending && IntelEngine.ShouldResetPending("politics", 1.0, Utility.GetCurrentGameTime())
+        TickPending = false
+    EndIf
     If !Initialized
         Initialize()
     Else

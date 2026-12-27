@@ -5,9 +5,11 @@ summary: "Lead {{ player.name }} to a named place now: you guide, they follow, y
 description: >
   Set off now to lead {{ player.name }} to a place, the two of you travelling together, waiting for them when
   they fall behind: {{ player.name }} asked you to take them there or show them the way ("take me to the Bannered
-  Mare", "show me the way to Dragonsreach", "lead the way to Riverwood").
+  Mare", "show me the way to Dragonsreach", "lead the way to Riverwood"), or agreed to go there with you.
 
   Do NOT use this when:
+  - it is only your own suggestion ("let's go and clear that barrow") and {{ player.name }} has not agreed to it
+    yet: that is talk, and they answer it;
   - the goal is a person rather than a place (that is leading to someone);
   - {{ player.name }} stays behind and you go alone (that is going to a place);
   - you are to go later (that is planning a meeting for later).
@@ -18,7 +20,7 @@ exclusive: true
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_NPCTasks
-executionFunctionName: LeadTheWay
+executionFunctionName: LeadWhereAsked
 
 enabled: true
 defaultPriority: 6
@@ -68,6 +70,47 @@ parameterMapping:
   - type: static
     value: "SkyrimNet dialogue action"
     name: taskOrigin
+  - type: dynamic
+    name: asked
+    slot: word_on_it
+    kind: number
+    min: 0
+    max: 1
+    infer: true
+    optional: true
+    default: 1
+    buckets:
+      - key: told
+        min: 1
+        max: 1
+        representative: 1
+        criterion: "The one named in the question asked to be led there, to be shown the way or to go there together, in this line or earlier in the talk."
+      - key: agreed
+        min: 1
+        max: 1
+        representative: 1
+        criterion: "The one named in the question answered a suggestion of your own, and the answer took it that you both go: a yes, setting out, making ready, any word of coming along."
+      - key: backed
+        min: 1
+        max: 1
+        representative: 1
+        criterion: "Somebody else asked for it or was for it, and the one named in the question said so too: a yes to it, a 'show me', a 'let us go'."
+      - key: put_off
+        min: 0
+        max: 0
+        representative: 0
+        criterion: "The one named in the question answered a suggestion of your own, and the answer left it open or refused it: a no, a doubt, a 'we will see', a 'later', a question, or talk of something else."
+      - key: own_idea
+        min: 0
+        max: 0
+        representative: 0
+        criterion: "Your own idea, first spoken of in this very reply."
+      - key: somebody_else
+        min: 0
+        max: 0
+        representative: 0
+        criterion: "The line answered is somebody else's: another person asked for it, said yes or wished you both well, and the one named in the question has said nothing to it."
+    description: "1 only if {{ player.name }} has asked to be led there or has agreed with their answer; otherwise 0: their answer put it off, doubted it or refused it, somebody else said it, or you have only now come up with it"
 
 eligibilityRules:
   - conditions:
@@ -78,6 +121,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

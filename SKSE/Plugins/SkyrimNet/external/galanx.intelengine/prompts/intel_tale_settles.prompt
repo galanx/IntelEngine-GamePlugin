@@ -1,0 +1,23 @@
+{# IntelEngine tales: one thing that was asked for and is left open in every draft of the story: who settles it, and what they say to
+   it (TaleParts.h; TaleAuthor.cpp asks it with the player's words, TaleVoice::Also puts it into that talk).
+   Context: player_name, asker_name, asked, asked_why, part (what is left open), story (the whole of it, scene by scene),
+   talks (npc_name, goal, truth: what they alone know, fact: what they tell there), text_language. #}
+[ system ]
+You close one gap in a story: something was asked for, and nobody ever answers to it. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ asker_name }} asked {{ player_name }} {{ asked }}.{% if asked_why != "" %} The reason they gave: "{{ asked_why }}"{% endif %}
+
+The story, as {{ player_name }} lives through it:
+{{ story }}
+
+Left open in it is this one thing: {{ part }}.
+
+The talks in which it could be settled:
+{% for t in talks %}{{ loop.index1 }}. with {{ t.npc_name }} ({{ t.goal }}), who tells: {{ t.fact }}. What they know: "{{ t.truth }}"
+{% endfor %}
+Who of them can settle it: who can grant it or refuse it, or knows the answer? Not in a talk in which they deny the matter or keep it back: they tell it in a later one, or somebody else who knows it does. And what do they say to it when {{ player_name }} asks them there? A plain answer with their own reason or price in it, true to what they know and to what happens later in the story: the thing itself told, or granted, or granted on a condition, or refused.
+"tells": a whole sentence about them, by name, as somebody else would report it: "Eorlund gives her until the next market day, if she brings the first half herself". At most 30 words.
+Answer exactly like {"talk":1,"tells":"..."}
+{% if text_language != "" %}Write "tells" in {{ text_language }}.
+{% endif %}

@@ -32,6 +32,8 @@ parameterMapping:
       Examples: "Nazeem", "Jarl Balgruuf", "Adrianne Avenicci"
   - type: dynamic
     name: speed
+    optional: true
+    default: 0
     description: >
       Travel speed: 0=walk (default), 1=jog, 2=run (urgent).
   - type: static
@@ -47,6 +49,14 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+      - decoratorName: get_intelengine_item_request
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

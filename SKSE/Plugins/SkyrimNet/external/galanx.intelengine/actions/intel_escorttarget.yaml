@@ -1,6 +1,6 @@
 version: 2
 name: Intel_EscortTarget
-label: escort someone somewhere
+label: escort another person
 summary: "Walk another named person to a place yourself, staying with them the whole way."
 description: >
   Set off now to walk WITH another person to a place, accompanying them the whole way: {{ player.name }} asked
@@ -11,7 +11,7 @@ description: >
   - the one to be taken is {{ player.name }} or yourself: going somewhere yourself is going to a place, and
     showing {{ player.name }} the way is leading the way;
   - the person is to be brought HERE (that is fetching a person);
-  - they are only to be told to come (that is delivering a message).
+  - they are only to be told to come (telling or asking someone is for that).
 category: movement
 risk: medium
 group: intel_task
@@ -62,7 +62,7 @@ parameterMapping:
         min: 1
         max: 1
         representative: 1
-        criterion: "{{ player.name }} asked for it, or they are taken there to meet {{ player.name }}: they wait there."
+        criterion: "It was asked for, or they are taken there to be met: they wait there."
       - key: stays
         min: 0
         max: 0
@@ -82,6 +82,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

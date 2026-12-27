@@ -13,6 +13,7 @@ Who {{ npc_name }} is:
 {% endif %}[ end state ]
 
 [ question way choice ]
+An active sworn post takes priority over a general class. Use the stated livelihood before inferring one from skills. A temporary activity is weak evidence.
 {{ npc_name }} travelled with {{ player_name }} for a time. The two have parted for now, and {{ npc_name }} lives a life of their own until they meet again. Going only by who {{ npc_name }} is as written above, how do they keep themselves in that time? Choose what {{ npc_name }} would truly do, by their station, pride, skills and habits, not what they could be made to do. When nothing fits clearly, or two answers fit equally well, take guest.
 [ criteria ]
 guest: None of the others clearly fits, or {{ npc_name }} has means enough: they stay at an inn as a paying guest and take no work.

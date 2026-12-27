@@ -1,24 +1,37 @@
 {% if render_mode == "full" or render_mode == "static" %}
-{% set first_person = (render_mode == "transform" or render_mode == "full" or render_mode == "thoughts") %}
 {% if actorUUID and isValidActor(actorUUID) %}
+{% if render_mode == "full" %}{% set intelWord = get_intelengine_messages(actorUUID) %}{% else %}{% set intelWord = get_intelengine_messages_told(actorUUID) %}{% endif %}
+{% if intelWord != "" %}
+{% if render_mode == "full" %}
+## Messages Brought to Me
+
+{{ intelWord }}
+I was given these words by the messenger named there, on behalf of whoever is named as the sender. I know that this was said to me. Whether it is true I know only as far as I have found out since.
+{% else %}
+## Messages Brought to {{ decnpc(actorUUID).name }}
+
+{{ intelWord }}
+{% endif %}
+
+{% else %}
+{# One kept by a version before 4.3: the last message only, without who had sent it. #}
 {% set received_msg = papyrus_util("GetStringValue", actorUUID, "Intel_ReceivedMessage", "") %}
-{% set msg_from = papyrus_util("GetStringValue", actorUUID, "Intel_MessageSender", "") %}
-{% if received_msg != "" %}
 {% set msgTime = papyrus_util("GetFloatValue", actorUUID, "Intel_MessageTime", 0.0) %}
+{% set hoursPassed = (get_global_value("GameDaysPassed") - msgTime) * 24.0 %}
+{% if received_msg != "" and msgTime > 0.0 and hoursPassed < 240.0 %}
+{% set msg_from = papyrus_util("GetStringValue", actorUUID, "Intel_MessageSender", "") %}
+{% if msg_from == "" %}{% set msg_from = "A messenger" %}{% endif %}
 ## Message I Received
 
-{% if first_person %}
-{{ msg_from }} came to me recently and said:
+{% if render_mode == "full" %}
+{{ msg_from }} came to me {% if hoursPassed < 1.0 %}just now{% elif hoursPassed < 12.0 %}earlier today{% elif hoursPassed < 36.0 %}about a day ago{% elif hoursPassed < 120.0 %}a few days ago{% else %}some days ago{% endif %} and said:
 > "{{ received_msg }}"
-{% if msgTime > 0.0 %}
-{% set hoursPassed = (get_global_value("GameDaysPassed") - msgTime) * 24.0 %}
-This was {% if hoursPassed < 0.1 %}just now{% elif hoursPassed < 1.0 %}a few minutes ago{% elif hoursPassed < 3.0 %}a short while ago{% elif hoursPassed < 12.0 %}earlier today{% elif hoursPassed < 24.0 %}yesterday{% elif hoursPassed < 48.0 %}a day ago{% elif hoursPassed < 72.0 %}a couple of days ago{% elif hoursPassed < 120.0 %}a few days ago{% elif hoursPassed < 168.0 %}several days ago{% else %}some time ago{% endif %}.
-{% endif %}
 {% else %}
 {{ decnpc(actorUUID).name }} received a message from {{ msg_from }}:
 > "{{ received_msg }}"
 {% endif %}
 
+{% endif %}
 {% endif %}
 {% endif %}
 {% endif %}

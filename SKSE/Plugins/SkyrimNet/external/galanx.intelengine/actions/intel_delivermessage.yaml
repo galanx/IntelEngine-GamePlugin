@@ -1,18 +1,20 @@
 version: 2
 name: Intel_DeliverMessage
-label: deliver a message
-summary: "Set off now to find someone {{ player.name }} named and tell them what {{ player.name }} asked you to relay."
+label: go speak to someone
+summary: "Set off now to find someone {{ player.name }} named and tell them, or ask them, what {{ player.name }} wants told or asked."
 description: >
-  Leave where you are, go and find a specific person, and tell them something: only because {{ player.name }}
-  has just asked you to ("go tell Alvor the shipment arrived", "warn Adrianne about the bandits", "let Nazeem
-  know I'm looking for him"), and you agree to go now. Sent to ask someone something and bring the answer back
-  ("go ask Alvor whether my sword is ready"), you name the question too.
+  Leave where you are, go and find a specific person, and tell them something or ask them something: only because
+  {{ player.name }} has just asked you to ("go tell Alvor the shipment arrived", "warn Adrianne about the bandits",
+  "find out from Alvor whether my sword is ready"), and you agree to. You go now, also when you say that you will tell
+  them as soon as you see them. Sent to ask, you name the question too and come back with the answer. A later time inside
+  the words themselves ("ask her if she is free tomorrow", "tell him I'll pay on Fredas") changes nothing: you still go
+  now.
 
   Do NOT use this when:
   - it would be your own idea: you think someone should know, the talk is about another person, you want to
     share news or gossip, or {{ player.name }} merely names someone without asking you to go to them;
   - the one to be told is {{ player.name }}: say it to them yourself;
-  - you agree to do it later, at a set time (that is a delivery planned for later).
+  - you were asked to go to them only at a set later time, "tell her tomorrow morning" (that is telling or asking later).
 category: movement
 risk: medium
 group: intel_task
@@ -39,16 +41,20 @@ parameterMapping:
     description: >
       Who gets the message: a named person or a hold guard ("Jarl Balgruuf", "Nazeem", "Adrianne Avenicci",
       "Whiterun Guard"), never {{ player.name }}. The name exactly as it stands in the game and the conversation,
-      in the game's language and in its plain form: no case ending, no article, never translated. Never a made-up
-      role ("Courier", "Imperial Soldier", "Stranger"): if no named person or guard is meant, leave it unstated.
+      in the game's language and in its plain form: no case ending, no article, never translated. When only the
+      title of the hold's jarl, steward or court wizard was said, that title, with its hold if one was named ("the
+      jarl", "the steward of Riften"), never a guessed name. Never a made-up role ("Courier", "Imperial Soldier",
+      "Stranger"): if none of these is meant, leave it unstated.
   - type: dynamic
     name: msgContent
     slot: message
     kind: text
+    optional: true
+    default: "none"
     description: >
-      The words {{ player.name }} asked you to relay, as a concrete statement, or, when you are only sent to ask
-      something, the question itself. Place names in it exactly as they stand in the game and the conversation, in
-      the game's language, never translated.
+      The words {{ player.name }} asked you to relay, as a concrete statement. Place names in it exactly as they
+      stand in the game and the conversation, in the game's language, never translated. Left out only when you are
+      sent to ask something and have nothing else to say: the question is then the message.
   - type: dynamic
     name: meetLocation
     slot: meeting_place
@@ -91,6 +97,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

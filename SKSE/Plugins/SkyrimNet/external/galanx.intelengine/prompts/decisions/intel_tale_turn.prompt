@@ -1,18 +1,27 @@
 {# IntelEngine tales: which of a story step's prepared outcomes a conversation turned into (TaleAuthor.cpp SendJudge).
    Context: npc_name, player_name, goal (the step), transcript (the conversation's lines, oldest first), outcomes (key
-   o0..o2, text), allow_none (false once two readings found nothing: the closest outcome must be named). The keys o0,
-   o1, o2 and "none" are the contract with TaleAuthor.cpp. Without a decision provider the chat form answers
-   (intel_tale_turn_chat.prompt). #}
+   o0..o2, text), allow_none (false: the closest outcome must be named), people (who is who, for anybody an outcome names
+   and the speaker has not; only when there is somebody), own_matter (only when a story's talk is read: then it is asked,
+   too, whether the player has taken the matter up at all). The keys o0, o1, o2 and "none" (and n1..n3, other words for
+   none), and "asked" with yes and no, are the contract with TaleAuthor.cpp (TaleEvidence.h Verdict). Without a decision
+   provider the chat form answers (intel_tale_turn_chat.prompt). #}
 [ state conversation ]
 {% if decision %}{{ player_name }} has a decision to make in front of {{ npc_name }}: {{ goal }}
 {% else %}{{ player_name }} has been talking with {{ npc_name }}. What {{ player_name }} set out to do: {{ goal }}
-{% endif %}
+{% endif %}{% if exists("people") %}
+Who is who, for anybody described without a name:
+{% for p in people %}- {{ p }}
+{% endfor %}{% endif %}
 {{ transcript }}
 [ end state ]
 
 [ question turn choice ]
+Check who actually said the decisive words. Use the last clear correction by that speaker. A suggestion in the question supplies no evidence for its own answer.
+{% if decision %}Judge the latest clear answer to this specific question. A correction replaces an earlier answer. Quoting someone, asking about terms, suggesting a price or setting an unmet condition leaves the answer open. Choose none if the available answers would make an extra promise, settle a different question or add a punishment the player never chose.
+{% else %}Read {{ npc_name }}'s words together across replies. An outcome need not be met word for word: where they are the heart of exactly one outcome and go against no part of it, that is the outcome. Somebody described without a name is the one whom the description fits. A euphemism can establish a fact: calling something borrowed admits taking it but does not admit theft. What {{ npc_name }} only reports as other people's talk, and what is said in mockery, is not {{ npc_name }}'s own statement. What {{ npc_name }} brings up unasked counts once {{ player_name }} has taken it up: asked about it, answered to it, or said a word on it. An outcome in which {{ npc_name }} agrees to something has come about as soon as {{ npc_name }} says they will do it, even when the deed itself comes later; an outcome in which something is handed over or done needs it done, not promised: "they will get it, later" leaves it open. That something ought to be done, by somebody, is no yes: they have to say that they themselves will. Not knowing who or what it was, or a word taken back, is no account of another person or course of events. That somebody is named or recommended needs {{ npc_name }}'s own words, never the goal or a guess of {{ player_name }}'s. Sending {{ player_name }} on to somebody who may know more does not say that this person did it. Saying that somebody was not there, or did something other than what is asked about, clears them of it. An admission made in jest and followed by a plain no is a no. A different account requires a new concrete detail that directly answers this objective. Small talk, gestures, mere repetition, evasions and accusations by others do not count.
+{% endif %}
 {% if decision %}
-Read the conversation above. Has {{ player_name }} already settled this with {{ npc_name }}? Name the answer that says the same as what {{ player_name }} settled on. It is {{ player_name }}'s decision that counts, and it is made in one of two ways. The first: {{ player_name }} states it plainly; then nothing more is needed. The second: {{ player_name }} proposes it (a proposal may be put as a question), {{ npc_name }} agrees to it, and {{ player_name }} then confirms it or says the matter is settled; in this second way {{ npc_name }}'s agreement alone settles nothing, and without a line of {{ player_name }}'s after it that confirms it the answer is none. What was settled need not use an answer's words: when it is the heart of exactly one answer and goes against no part of that answer, that is the answer. A question left open, a proposal {{ npc_name }} did not agree to or {{ player_name }} did not stand by, a hint, a greeting, or words about something else is no decision, and then the answer is none.
+Read the conversation above. Has {{ player_name }} already settled this with {{ npc_name }}? Name the answer that says the same as what {{ player_name }} settled on. It is {{ player_name }}'s decision that counts, and it is made in one of two ways. The first: {{ player_name }} states it plainly; then nothing more is needed. The second: {{ player_name }} proposes it (a proposal may be put as a question), {{ npc_name }} agrees to it, and {{ player_name }} then confirms it or says the matter is settled; in this second way {{ npc_name }}'s agreement alone settles nothing, and without a line of {{ player_name }}'s after it that confirms it the answer is none. What was settled need not use an answer's words: when it is the heart of exactly one answer and goes against no part of that answer, that is the answer. What somebody else would like, passed on by {{ player_name }}, is that person's wish and not {{ player_name }}'s decision. A question left open, a proposal {{ npc_name }} did not agree to or {{ player_name }} did not stand by, a remark on how good or bad the matter is, a hint, a greeting, or words about something else is no decision, and then the answer is none.
 {% else %}
 Read the conversation above. Which of these outcomes has it come to, going only by what was actually said? An outcome about {{ npc_name }} has happened only when {{ npc_name }}'s own lines say it: what {{ player_name }} claims, asks or already knows is not {{ npc_name }}'s answer, and neither is a greeting, a gesture or talk about something else.
 {% if allow_none %}
@@ -31,3 +40,14 @@ Name the outcome closest to where the conversation ended.
 {% endif %}{% endif %}
 [ end criteria ]
 [ end question ]
+{% if exists("own_matter") and not decision %}
+[ question asked choice ]
+Has {{ player_name }} taken the matter up with {{ npc_name }} here? The matter is what {{ player_name }} set out to do ({{ goal }}) and anything that one of these speaks of:
+{% for o in outcomes %}{% if o.key == "o0" or o.key == "o1" %}- {{ o.text }}
+{% endif %}{% endfor %}
+[ criteria ]
+yes: A line of {{ player_name }}'s asks about it, speaks of it in any words, or answers to what {{ npc_name }} has just said of it (a mere "Why?" does).
+no: {{ player_name }}'s lines are all about something else, whatever {{ npc_name }} has said.
+[ end criteria ]
+[ end question ]
+{% endif %}

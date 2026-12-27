@@ -4,7 +4,7 @@ label: stop current task
 summary: "Stop the errand or trip you are on right now, because {{ player.name }} told you to."
 description: >
   Stop your current task entirely, right now: {{ player.name }} has just told you to stop, wait, hold on, come
-  back or stay, or to follow them instead.
+  back or stay, or to follow them instead. Stopping to hear what they want is stopping.
 
   Do NOT use this when:
   - you set off, arrive or finish: a task you were given is carried out;
@@ -15,6 +15,7 @@ description: >
   It does not call off plans for later: those still happen at their time.
 category: movement
 risk: medium
+minConfidence: 0.4
 group: intel_task
 exclusive: true
 

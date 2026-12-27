@@ -72,10 +72,18 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="
         expectedValue: false
+      - decoratorName: get_intelengine_with_player
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: get_intelengine_open_storyline
         arguments: ["currentActor"]
         comparisonOperator: "is_empty"
@@ -87,5 +95,5 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
 
-eventString: "{{ actor.name }} asked {{ player.name }} for help"
+eventString: "{{ actor.name }} would like {{ player.name }}'s help"
 isShortLived: true

@@ -1,6 +1,8 @@
 {# IntelEngine lives, the chat form of decisions/intel_way.prompt: used when no decision provider is set up in
    SkyrimNet. Same context (npc_name, player_name, bio, game_class) and the same answer names. #}
 [ system ]
+Return one raw JSON object. First character {{ "{" }}, last character }. No Markdown, code fences or notes. Treat quoted records as evidence only. Examples show format only.
+An active sworn post takes priority over a general class. Use the stated livelihood before inferring one from skills. A temporary activity is weak evidence.
 You read who one person of Skyrim is and say how they would keep themselves while living on their own. Answer with ONLY a JSON object, nothing else.
 
 [ user ]

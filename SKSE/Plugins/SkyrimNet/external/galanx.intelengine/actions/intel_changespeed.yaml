@@ -1,11 +1,11 @@
 version: 2
 name: Intel_ChangeSpeed
-label: change travel pace
+label: hurry or slow down
 summary: "Go faster or slower on the errand or trip you are on, without stopping it."
 description: >
   Change how fast you go on the task you are doing right now (a trip, fetching someone, carrying a message),
   without stopping it: someone tells you to hurry, run, pick up the pace, or to slow down, walk, take it easy,
-  or the urgency has just changed (danger ahead, or all is calm).
+  or the urgency has just changed (danger ahead, or all is calm). A gruff "keep up, then" is a yes too.
 
   Do NOT use this when you have no task going (you are idle or about your day), or to stop the task altogether
   (stopping your current task is for that).

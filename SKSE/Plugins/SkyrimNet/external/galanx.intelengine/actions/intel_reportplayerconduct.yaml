@@ -1,22 +1,25 @@
 version: 2
 name: Intel_ReportPlayerConduct
-label: note their stance
-summary: "{{ player.name }} just stated a stance toward a faction: form your opinion of them; word may reach its leaders."
+label: react to their stance
+summary: "{{ player.name }} has just stated a stance toward a faction, and you react to it: form your opinion of them; word may reach its leaders."
 description: >
-  {{ player.name }} has just plainly stated a stance toward one of the political factions: praise or insult
-  ("The Empire is corrupt", "Long live the Stormcloaks"), loyalty ("I fight for the Legion"), a threat ("The
-  Thalmor will pay"), support ("Maven has my respect"), or a side taken ("Ulfric was right", "Tullius should
-  hang"). You form an opinion of {{ player.name }} from it; it may reach the faction's leaders and change how
-  they treat {{ player.name }}.
+  In the line you answer, {{ player.name }} has just plainly stated a stance toward one of the political factions: praise or
+  insult ("The Empire is corrupt", "Long live the Stormcloaks"), loyalty ("I fight for the Legion"), a threat ("The
+  Thalmor will pay"), support ("Maven has my respect"), or a side taken ("Ulfric was right", "Tullius should hang"). In
+  this line you react to it, whether you agree, warn them or take offence: your reaction is the action. You form an
+  opinion of {{ player.name }} from it; it may reach the faction's leaders and change how they treat {{ player.name }}.
 
-  Do NOT use this for compliments or insults about a single person, or for questions about a faction ("what do
-  you think of the Empire?"). When several factions come up, take the one that matters most.
+  Do NOT use this for a word about a single person, even one of its people ("I met a legionary, nice fellow"), for
+  news, for questions about a faction ("what do you think of the Empire?"), or for a group without a hand in the
+  politics here (the Forsworn, the Dawnguard, the Vigilants). When several factions come up, take the one that matters
+  most.
 category: world
 risk: medium
+minConfidence: 0.5
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_Politics
-executionFunctionName: ReportPlayerConduct
+executionFunctionName: PlayerTookAStand
 
 enabled: true
 defaultPriority: 3
@@ -42,7 +45,9 @@ parameterMapping:
       DarkBrotherhoodFaction: "The Dark Brotherhood."
       SilverBloodFamily: "The Silver-Blood family of Markarth."
       BlackBriarFamily: "The Black-Briar family of Riften."
-    description: "The faction {{ player.name }} stated a stance toward."
+    description: >
+      The one of these factions {{ player.name }} stated a stance toward. Any other group is none of them: leave it
+      unstated then.
   - type: dynamic
     name: sentiment
     slot: sentiment

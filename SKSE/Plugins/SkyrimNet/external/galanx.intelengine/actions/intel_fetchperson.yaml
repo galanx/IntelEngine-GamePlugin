@@ -12,7 +12,7 @@ description: >
     merely turns to another person;
   - the one to bring is {{ player.name }}, who is standing right here;
   - {{ player.name }} wants to go to that person with you (that is leading the way to someone);
-  - you agree to bring them later, at a set time (that is a fetch planned for later).
+  - you agree to bring them later, at a set time (that is arranging a later fetch).
 category: movement
 risk: medium
 group: intel_task
@@ -63,6 +63,14 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+      - decoratorName: get_intelengine_item_request
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

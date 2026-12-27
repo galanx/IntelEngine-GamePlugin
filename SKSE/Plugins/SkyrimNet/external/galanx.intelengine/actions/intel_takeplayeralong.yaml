@@ -4,16 +4,18 @@ label: take them along
 summary: "On your way to clear out a place, agree when {{ player.name }} asks to come with you."
 description: >
   You are on your way to clear out a place (you know it under "What I asked of {{ player.name }}"),
-  {{ player.name }} asks to come along with you, and in this line you agree. {{ player.name }} comes with you from
+  {{ player.name }} asks to come along with you, or says yes after all to your own earlier question, and in this line
+  you agree. How you will share, a warning or a grumble does not undo your yes. {{ player.name }} comes with you from
   now on.
 
   Do NOT use this when you are the one asking (inviting them along is for that), or when you refuse.
 category: follower
 risk: medium
+minConfidence: 0.5
 
 questEditorId: IntelEngine_QuestKeeper
 scriptName: IntelEngine_Quests
-executionFunctionName: TakePlayerAlong
+executionFunctionName: PlayerAskedAlong
 
 enabled: true
 defaultPriority: 5
@@ -35,11 +37,15 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="
         expectedValue: false
-      - decoratorName: get_intelengine_venture_invite
+      - decoratorName: get_intelengine_venture_join
         arguments: ["currentActor"]
         comparisonOperator: "is_not_empty"
         expectedValue: ""

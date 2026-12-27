@@ -496,6 +496,10 @@ Bool Function BroughtAlongHeard(Int id, Actor player, Actor owner, Actor other)
             ; Still on the way: wait for them while they keep up with the player; lost on the way, the usual rule.
             Return !Near(other, player, 2500.0)
         EndIf
+        ; Check before claiming the meeting. The next regular poll can retry.
+        If IntelEngine_Speech.ScriptedDialogueBusy()
+            Return false
+        EndIf
         ArrivalIds[slot] = id
         ArrivalAt[slot] = Utility.GetCurrentRealTime()
         String ownerName = owner.GetDisplayName()
@@ -613,6 +617,13 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
         Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " asked for help; 'someone has work for you' is off, nothing is noted")
         Return
     EndIf
+    ; C23 (the user, 2026-12-25: "A companion with me shouldn't offer their own quest"; "they may offer their own quests
+    ; whenever they are not with me like any npc would"): what somebody at the player's side would like stays talk. (The action
+    ; is not offered to them either: get_intelengine_with_player in its files.)
+    If IntelEngine.StoryPartyHeld(akNPC)
+        Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " is with the player; what they asked stays talk, nothing is noted")
+        Return
+    EndIf
     Actor player = Game.GetPlayer()
     ; Already on a venture with the player (IntelEngine_Quests): what they would ask is already happening. Told "will
     ; come along", Jenassa asked to be escorted to the same fort, and that errand's follow outlived the venture
@@ -713,8 +724,12 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
         Return
     EndIf
     StorageUtil.SetFloatValue(akNPC, "Intel_AskingForHelp", askedAt)
-    Utility.Wait(1.0)
     IntelEngine_Quests quests = Quest.GetQuest("IntelEngine_QuestKeeper") as IntelEngine_Quests
+    Float saidFrom = askedAt     ; a line of theirs from here on is the request (Quests.ReplySince)
+    If quests != None
+        saidFrom = quests.ReplySince(akNPC)
+    EndIf
+    Utility.Wait(1.0)
     If quests != None
         quests.WaitForTheirSay(akNPC, 20.0)
     EndIf
@@ -734,8 +749,9 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
     StorageUtil.UnsetFloatValue(akNPC, "Intel_AskingForHelp")
     If answer != "I'll do it"
         Core().DebugMsg("Storylines: " + akNPC.GetDisplayName() + " asked (" + helpKind + ", " + subject + "); not taken on (" + answer + ", spoken " + spoken + ")")
-        If answer != "" && answer != "TIMED_OUT" && spoken == 0   ; said in talk, they heard it themselves; no answer is nothing to tell
-            Core().SendTransientEvent(akNPC, player, player.GetDisplayName() + " did not take on what " + akNPC.GetDisplayName() + " asked; it is not " + player.GetDisplayName() + "'s errand.")
+        ; (Said in talk, they heard it themselves; no answer is nothing to tell; and what they never came to say was not turned down.)
+        If answer != "" && answer != "TIMED_OUT" && spoken == 0 && quests != None && quests.HeardSince(akNPC, saidFrom)
+            Core().ToldNotNow(akNPC, "be taken to " + place)
         EndIf
         Return
     EndIf
@@ -748,8 +764,10 @@ Function AskPlayerForHelp(Actor akNPC, String helpKind, String subject, String p
 EndFunction
 
 Function PlayerTurnsDownRequest(Actor akNPC)
-    {The PlayerTurnsDownRequest action: the player said no to what this NPC asked.}
-    Decline(akNPC)
+    {The PlayerTurnsDownRequest action: the player said no to what this NPC asked. (Somebody else's no is not theirs.)}
+    If !IntelEngine_API.TalkWithAnother(akNPC)
+        Decline(akNPC)
+    EndIf
 EndFunction
 
 ; ----------------------------------------------------------------------------------------------- branches in talk
@@ -758,7 +776,7 @@ Function ChangeWhatIAsked(Actor akNPC, String change, String subject, String pla
     {The ChangeWhatIAsked action: the one who asked changes it in conversation (calls it off, gives more time, hurries
     it, raises the reward, wants another person, item or place). The journal and the reward follow; a change that
     cannot be made is told to the NPC, so the talk stays true.}
-    If akNPC == None || !Enabled()
+    If akNPC == None || !Enabled() || IntelEngine_API.TalkWithAnother(akNPC)
         Return
     EndIf
     Int id = IntelEngine.StorylineOpenIdFor(akNPC)
@@ -847,7 +865,7 @@ EndFunction
 Function SendWordBack(Actor akNPC, String answer, Int comeAlong)
     {The SendWordBack action: the one a request is about answers through the player, or goes along to see the one
     who asked. Finding them or speaking with them was the deed, so going back is next.}
-    If akNPC == None || !Enabled()
+    If akNPC == None || !Enabled() || IntelEngine_API.TalkWithAnother(akNPC)
         Return
     EndIf
     Int id = IntelEngine.StorylineAboutId(akNPC)

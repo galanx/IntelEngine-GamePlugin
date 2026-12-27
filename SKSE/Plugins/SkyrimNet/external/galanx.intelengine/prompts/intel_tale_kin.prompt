@@ -1,0 +1,24 @@
+{# IntelEngine tales: whose kin does the story's writer make somebody of the player's own family? (TaleVoice::ToKin, KinPut.) One question a story, and only where
+   family of the player's is in it. The model sorts and never judges: what is wrong is held against the game's own record by the code.
+   Context: player_name, facts (who is whose kin, by the game's own record), lines (who, to, text), text_language. #}
+[ system ]
+You sort who is whose kin in the lines of a story, and nothing else. Answer with ONLY one raw JSON object.
+
+[ user ]
+This is certain:
+{% for f in facts %}- {{ f }}
+{% endfor %}
+These lines were written about them:
+{% for l in lines %}{{ loop.index1 }}. {{ l.who }}{% if l.to != "" %} says to {{ l.to }}{% else %} writes{% endif %}: "{{ l.text }}"
+{% endfor %}
+"I", "my" and "me" are whoever says or writes the line. Find every place where a line says whose kin somebody is: "his mother", "my brother", "her father's". Sort each of them:
+"n": the number of its line.
+"is": those few words, copied exactly as they stand there, without a name.
+"tie": what the words make somebody, in one of these English words: mother, father, sister, brother, daughter, son, wife, husband, aunt, uncle, niece, nephew, grandmother, grandfather, granddaughter, grandson.
+"whose": the full name of the one whose kin that is: of "my brother", whoever says it; of "her father's", the one who is "her".
+"who": the full name of the one who is that kin, or "" for somebody who is not named in what is certain.
+"be": the same few words as whoever says or writes the line has to say them by what is certain, in the same place of the line. Where he is kin of the same one in the same way, he does not leave himself out: a brother says "our father's", not "her father's" of his sister's father, and "our mother", not "my mother", to his sister. Where the words are right already, copy them.
+Words that say of nobody whose kin they are (a name, "she", "the old man") are not in your answer.
+Answer once, with nothing after it, exactly like {"words":[{"n":1,"is":"...","tie":"...","whose":"...","who":"...","be":"..."}]}, or {"words":[]} where no line says whose kin somebody is.
+{% if text_language != "" %}The lines are in {{ text_language }}: write "be" in {{ text_language }}, in the form it needs in that place.
+{% endif %}

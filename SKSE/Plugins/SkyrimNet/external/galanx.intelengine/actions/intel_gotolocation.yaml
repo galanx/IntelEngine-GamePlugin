@@ -9,8 +9,11 @@ description: >
 
   Do NOT use this when:
   - a place is only mentioned or talked about, with no setting off now;
-  - you mean to go LATER (that is planning a meeting for later);
-  - the destination is a PERSON (fetching a person or delivering a message is for that);
+  - you only suggest going somewhere together ("let's go and clear that barrow") and {{ player.name }} has not
+    agreed to it yet: that is talk, and they answer it. Asking "Shall we go inside?" is not setting off;
+  - you mean to go LATER (that is arranging a meeting);
+  - the destination is a PERSON (fetching a person is for that), or you go there to tell or ask somebody something
+    (telling or asking someone is for that);
   - {{ player.name }} comes with you to be shown the way ("take me to the Bannered Mare"): that is leading the way;
   - it is your daily routine (work, meals, sleep): the game handles that;
   - you are already there;
@@ -29,7 +32,7 @@ exclusive: true
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_Travel
-executionFunctionName: GoToLocation
+executionFunctionName: GoWhereTold
 
 enabled: true
 defaultPriority: 5
@@ -50,7 +53,8 @@ parameterMapping:
       "<Name>'s house", "outside", "inside", "the kitchen", "the bedroom", "the cellar", "upstairs" or
       "downstairs" (the last two only when that very word was said; to go to bed or to your room it is "the
       bedroom"). Or a real place of Skyrim, copied exactly as it stands in the game and the conversation, in the
-      game's language, never translated. Named places nearby (rooms and spots people have named):
+      game's language. Keep the exact name without adding "interior" or other directions. If you are only asking
+      whether to go together, leave the destination unstated. Named places nearby (rooms and spots people have named):
       {% for place in get_place_names("nearby") %}{{ place }}; {% endfor %}
       Never a person's name alone, never a made-up place, never a vague spot ("behind the house", "over there").
   - type: dynamic
@@ -80,30 +84,22 @@ parameterMapping:
     description: "How fast you go: 0 walk, 1 jog, 2 run."
   - type: dynamic
     name: waitForPlayer
-    slot: told_to_go
-    kind: number
-    min: 0
-    max: 1
+    slot: word_on_it
+    kind: text
     optional: true
     default: 1
-    buckets:
-      - key: asked
-        min: 1
-        max: 1
-        representative: 1
-        criterion: "{{ player.name }} asked or told you to go there."
-      - key: own_idea
-        min: 0
-        max: 0
-        representative: 0
-        criterion: "You decided to go there yourself."
-    description: "1 if {{ player.name }} asked or told you to go there, 0 if it was your own idea."
-  - type: static
-    value: false
-    name: isScheduled
-  - type: static
-    value: "SkyrimNet dialogue action"
-    name: taskOrigin
+    description: >
+      1 or 0: does {{ player.name }} let you go? Only what {{ player.name }} said or did counts, never the words of
+      anybody else: when the line you answer is somebody else's, write 0, unless {{ player.name }} has told you to go or has
+      spoken for it as well.
+      Write 1 when {{ player.name }} told, asked or invited you to go there, in this line or earlier in the talk. Write 1 too
+      when you had spoken of a wish, a reason or an offer to go and {{ player.name }}'s answer lets you, in whatever language
+      and however roundabout: a yes, thanks, good wishes, a greeting or an errand to take along, advice or a thing for the
+      road, a joke about the trip, a nudge to get going, a word about getting by without you or about meeting again, anything
+      that would make no sense if you stayed.
+      Write 0 when {{ player.name }}'s answer left it open or spoke against it (a no, a doubt, an objection, "we will see",
+      "later", a wish that you stay, a question still to be answered, talk of something else), or when you came up with it
+      only now, in this very reply.
   - type: dynamic
     name: companions
     slot: companions
@@ -145,6 +141,14 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+      - decoratorName: get_intelengine_item_request
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

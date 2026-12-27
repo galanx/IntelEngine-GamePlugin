@@ -1,6 +1,54 @@
-# IntelEngine — FAQ (4.1)
+# IntelEngine — FAQ
 
-Answers for IntelEngine 4.1, gathered from the questions people ask most. Setting names are the ones IntelEngine shows on SkyrimNet's settings page (Plugin Configurations → IntelEngine), in the dashboard's Settings tab and in the MCM.
+You can find IntelEngine settings on SkyrimNet's settings page (Plugin Configurations → IntelEngine), in the dashboard's Settings tab and in the MCM.
+
+## Getting started with 4.3
+
+### What happens on my first evening?
+
+Nothing comes before you are out of Helgen. After that, walk into a town and talk to somebody who lives there: a few minutes later the town has its first story. It may come over with somebody you know a little, or go round as talk that you hear by asking, best of all at the inn. What you do is talked about afterwards. Letters, visits and people who miss you take a few days and some history with you.
+
+### Still quiet after an hour?
+
+Look under **Shift+7 → Tasks**. When the story model gives no answer, or its answers end before a story does, **What Went Wrong** comes first there and says where to look: SkyrimNet's AI Models page, where `intel_story_dm` needs a model, credit on the account and room for 4096 tokens. A short notice on the screen tells you once a session, too. When all is well there, [this answer](#nothing-is-happening--i-never-get-a-quest) has the rest.
+
+### Where do I find a quest without adding it to my journal?
+
+Open **Shift+7 → World → Map**. A question mark means someone may have work for you. Select the lead to see the starting point. If a lead is hard to find, open **World → Quests**, enable **Show everything (spoilers)** and select **Show on map** for an eligible request. A missing map position can leave the person in the list. Only an accepted quest belongs in the journal. **Track in journal** on a person starts a separate search for that person.
+
+### Can I send a companion and follow them?
+
+Ask a nearby travelling companion to handle an eligible IntelEngine objective, or use **World → Quests → Send a companion**. Try “Lydia, could you take over Vernor’s quest for me?” Give the quest title if several jobs fit. Wait for a clear agreement and accept the confirmation if enabled. Follow them to watch the journey or check their progress on the quest. A scout normally reports back to you. The next conversation, decision or handover may still need you. For a parcel left in a companion’s pack after an interrupted job, meet them and use **Recent errands → Collect in person**. Vanilla quests stay under Skyrim’s control.
+
+To hand over a whole IntelEngine quest, say “Lydia, please see this whole quest through for me.” or name it: “Lydia, please see The Borrowed Ledger through for me.” The same offer is on the quest’s page. They take the steps one after another, come back when a step is yours to decide, and tell you what was done. The offer has to be in English; they may answer in their own words.
+
+### Why is there a silhouette instead of a live character?
+
+The dashboard shows a placeholder until a portrait is ready. A live preview requires Phantasm, Magelight with GPU rendering and an actor whose model Skyrim has loaded. The map can still show a recorded location when the model is unavailable. Check the location label before setting out.
+
+### Do I need Relationships or Kinship?
+
+No. IntelEngine tracks relationships by itself and works in full without either. When they are installed, SkyrimNet Relationships 2.1 or later supplies standings for the actors it manages, and SkyrimNet Kinship 1.10 or later supplies your children and their parents (2.7 and 1.13 or later recommended). A family connection needs an actual record. Sharing a house or speaking warmly does not establish parentage.
+
+### Can an old companion come looking for me?
+
+Yes. With **How alive the world is** on **Lives** and **Someone comes to see you** switched on (both are the default), a close former companion can start asking around after repeated concern during a long separation. An unused Director turn gives them the opportunity. Their next free day determines when they act.
+
+They might ask at an inn, try another nearby settlement or invite a friend along. A local who spoke with you can recall the town and day. Public stories can travel too. Someone hearing about an old favor can remember it even after it has gone stale as a lead. Neither kind of report tells them where you are now.
+
+Only one such search runs at a time. It lasts up to twelve game days and allows up to four attempts. A friend, a useful answer and a reunion are all possible. A lead can also go cold. Your current companions and people still under orders keep their responsibilities.
+
+To inspect an offscreen search, open **Shift+7 → World → Timeline → Show everything (spoilers)** and expand the journey. The Director records the initial decision. A background search creates no journal quest.
+
+### Why did an invitation or a quest stay quiet?
+
+Reading an invitation reserves its appointment. An anonymous invitation keeps the sender hidden until the reveal. A visit that already happened uses up that invitation. Later contact needs another reason. To inspect a quiet spell, open **Director** and check the candidate’s motivation, information and current constraints. Repeated waiting does not guarantee a visitor.
+
+### What if I want to go back to 4.2?
+
+Make a manual save before upgrading and back up both files with the same name. Switch back to the prior mod and settings, then load the untouched pre-upgrade pair. Keep the newer saves separate.
+
+## General questions
 
 ### What is IntelEngine?
 
@@ -10,23 +58,27 @@ An AI-driven dungeon master for SkyrimNet. SkyrimNet lets NPCs think and speak; 
 
 In plain conversation any NPC can go somewhere ("wait for me at the Bannered Mare", "go upstairs"), fetch someone and walk them back to you, deliver a message, search for someone with you, or do any of it later ("at sunset", "tomorrow morning"). No teleporting: they walk, and they remember what they did.
 
+### Somebody I sent takes a while. Can I hurry them?
+
+Yes. Tell them to hurry, or click **Run** on their card under **Shift+7 → Tasks**. It works while they are out of your sight too: the rest of the way there then takes half as long as at a walk. Whoever they bring back with them comes at a pace of their own.
+
 ### And on their own?
 
 People you know get on with their lives while you are away and come to you when they have a real reason: a story of the town with a journal quest, a rumor, a message, someone who needs help. NPCs meet and gossip among themselves, followers you left behind live lives of their own, and the factions trade, spy and go to war.
 
 ### What do I need?
 
-SkyrimNet 1.3.1 or newer (since 4.2). For the dashboard and the windows: Magelight UI 1.7.1+, which comes with IntelEngine's installer (the dashboard still opens in PrismaUI as a fallback; the windows need Magelight). SeverActions, SkyrimNet Relationships, Kinship and Fertility Mode are read when present.
+SkyrimNet 1.3.1 or newer (since 4.2). The dashboard and windows use Magelight UI 1.7.1 or newer. The installer offers Magelight 1.12.5 and optional Phantasm 1.3.5. If your manager cannot detect DLLs, select missing components yourself or use the optional profile check described in the README. SeverActions, SkyrimNet Relationships, Kinship and Fertility Mode are read when present.
 
 ### Where are the settings?
 
-SkyrimNet's settings page (Plugin Configurations → IntelEngine), the dashboard's Settings tab and the MCM. They show the same settings under the same names, and they belong to your install, not to a save.
+SkyrimNet's settings page (Plugin Configurations → IntelEngine), the dashboard's Settings tab and the MCM. They show the same settings under the same names, and they belong to your install, not to a save. The MCM has most of them; the rest are on the other two.
 
 ## Setup, dashboard and logs
 
 ### The dashboard won't open.
 
-Default hotkey: Shift+7, with Skyrim in focus and exactly those modifier keys. You need Magelight UI 1.7.1+ (or PrismaUI). Change the hotkey in the dashboard's Settings tab or on SkyrimNet's settings page, then click Save; the MCM has no hotkey option. An update or SkyrimNet's "changed defaults" prompt can reset the modifier: check it there first. It doesn't open while another menu is showing.
+Default hotkey: Shift+7, with Skyrim in focus and exactly those modifier keys. Enable the bundled Magelight UI component unless another mod provides the same version or newer. Change the hotkey in the dashboard's Settings tab or on SkyrimNet's settings page, then click Save. The first page of the MCM shows the key. When it shows none, Magelight UI is missing or too old, or the key is switched off. An update or SkyrimNet's "changed defaults" prompt can reset the modifier: check it there first. It doesn't open while another menu is showing.
 
 ### I changed settings.yaml / factions.yaml and nothing changed.
 
@@ -38,7 +90,7 @@ With Mod Organizer, the copy in Overwrite wins over the one in the mod folder. E
 
 ### Is it safe to update?
 
-Install the whole package over your current version; settings and saves carry over. Removing IntelEngine in the middle of a playthrough is not recommended: switch off what you don't want instead ("Stories", "NPCs visit and talk to each other", "Faction politics").
+Yes, saves carry over. Install the whole package as a new mod and switch the old one off, so you can go back; the [upgrade notes](README.md) say which files of your own settings to take along. Actions you switched off on the dashboard are on again after an update: switch them off once more under **Shift+7 → Actions**. Removing IntelEngine in the middle of a playthrough is not recommended: switch off what you don't want instead ("Stories", "NPCs visit and talk to each other", "Faction politics").
 
 ### My save is from 3.5.2 or older.
 
@@ -52,23 +104,45 @@ Drop your .ess onto `Convert-IE-Save.bat` in File Explorer (not into the console
 - "Stories" on, and "How alive the world is" on Rumors or Lives.
 - Moments wait for a good time (arriving in a town or an inn, coming home, leaving a dungeon, waking up) and for time actually played: give it a while in one place. "How often something happens" sets the pace.
 - On 4.0.4 an old pending quest could block new ones: update to 4.1.
-- A weak or capped story model gives nothing (see below). IntelEngine.log lines starting with "Tales:" say why.
+- A story model that gives no answer or is cut off stands under **Shift+7 → Tasks → What Went Wrong** (see also below). IntelEngine.log lines starting with "Tales:" say more.
 
 ### Which model should write the stories?
 
-Whatever you give `intel_story_dm` in SkyrimNet's model settings. A story is one long, structured answer: use at least DeepSeek V3.2 (not a "flash" model); Claude Sonnet or Opus write the best stories. Small or flash models make stories that don't hang together, or none. Set its timeout to 150. With no model of its own, stories go through SkyrimNet's diary model.
+Choose **Gemma 4 31B for Fateless or OpenRouter** in the installer. The recommended settings for SkyrimNet’s `intel_story_dm` task are temperature **0.7**, **4096** output tokens, reasoning off and a **150 second** timeout. Use `fateless/gemma-4-31b` with Fateless or `google/gemma-4-31b-it` with OpenRouter. Normal provider charges apply. This task handles quest drafts, social scenes, letters and political events.
 
-### I'm on Fateless and stories never come.
+At startup, and whenever SkyrimNet’s model settings change while you play, IntelEngine checks the default provider in SkyrimNet’s OpenRouter.yaml, the shared configuration file for both services. It can fill a missing or unassigned writing task on a standard single-provider setup. Custom endpoints, mixed providers, other tasks and saved model choices stay in place. To change a saved choice, set the provider and model together on `intel_story_dm` in SkyrimNet’s AI Models page. Check per-model overrides, which can take priority over the task temperature. Save, and the next story uses it. You don’t need to restart.
 
-Fateless's dialogue model stops after about 1,000 tokens, too short for a story. Since 4.1 stories then go through the diary slot (`fateless/diary`) by themselves. To choose yourself, give `intel_story_dm` a Fateless model made for long text.
+### Can a stronger model check the quests?
 
-### IntelEngine ignores the model I set.
+Yes, but you don't need one. IntelEngine's quests are made for a low-cost model such as Gemma 4 31B, which writes and checks them alone. If you give the task `intel_story_proof` a strong model on SkyrimNet's AI Models page, such as Claude Opus 5.6 (8192 Max Tokens, Reasoning Medium), it reads each new quest once before you hear of it and mends what contradicts itself. That costs about five US cents and fifteen seconds a quest. It also reads each visit, piece of news, letter and ambush before it happens, for about one cent. The suggested model is on OpenRouter; Fateless doesn't offer it. While the task has no model of its own, nothing is asked and nothing is spent.
 
-Set it on `intel_story_dm` in SkyrimNet's model settings, save, and restart the game. Check there is no second settings.yaml in Overwrite with an old value.
+### Does this work with OpenRouter?
+
+Yes. SkyrimNet applies one of its OpenRouter presets by itself the first time it starts, and another one whenever you pick it on the AI Models page. A preset fills the tasks of all mods with its own two models in turn, so every other story would go to a model nobody chose for it. The recommended installer option recognizes that untouched copy and gives `intel_story_dm` **Gemma 4 31B** alone, at startup and within a few seconds of your picking a preset. The open page can still show the preset’s models for this task. IntelEngine.log says when Gemma has taken over. A model, temperature, limit or provider you set on the task yourself stays, and so does a preset of your own. Choose **Keep SkyrimNet routing** to keep the preset’s models for stories too.
+
+### Does this work with Fateless?
+
+Yes. The Fateless preset can copy the short `fateless/dialogue` model into plugin tasks. The recommended installer option recognizes the unmodified copy and selects Fateless Gemma for IntelEngine, at startup and within a few seconds of your picking that preset. Choose **Keep SkyrimNet routing** to preserve the stock copy. If your account does not list Gemma, choose an available long-form model in SkyrimNet.
+
+Fateless Gemma currently allows 8192 output tokens. The dialogue alias allows 1024, which is too short for most quests. `intel_story_dm` writes every story, with the model you gave it. IntelEngine no longer borrows SkyrimNet’s diary task. A story that is cut off is asked for once more, shorter. If that one is cut off too, the town offers IntelEngine’s built-in quests until you choose another model or raise its Max Tokens. You don’t need to restart for that. The `Tales:` entries in IntelEngine.log name the model and say what to change.
+
+### Does this replace my dialogue or decisions model?
+
+SkyrimNet continues to own everyday dialogue and the decisions service. IntelEngine supplies context for rumors, gossip, plans and past outcomes. For decisions such as evaluating a bond or a quest answer, it uses the existing decisions route when available and the matching chat prompt otherwise. There is no extra model call for the setup or for adding those context notes.
 
 ### Is this quest real?
 
-A real one is in your journal, with a marker. Something an NPC promises in talk without a journal entry is roleplay. "Story type: someone has work for you" switches all new journal work on or off.
+A real one is in your journal, with a marker. Something an NPC promises in talk without a journal entry is roleplay. Use **Settings → Quests → New quest offers** to switch future offers on or off. It also controls follow-ups and mirrors **Someone has work for you** in Story. It leaves your current quests alone.
+
+### Where did that missing ring come from?
+
+The story writer can give a character a private history before you accept. Someone may have stolen the ring, found it or agreed to keep it safe. For a carried quest item, accepting the story creates a named copy in the holder’s inventory. No theft has to play out in the game. Possession by itself tells you who has it.
+
+When the game recognizes a spoken interview, the speaker’s recollection and your journal can quote a short, clear answer. If the exchange is too long or the speaker is uncertain, they record the conversation without quoting it. Manual dialogue choices and story endings still use the writer’s text.
+
+### Can a finished quest lead to another story?
+
+Yes. An unresolved thread can return after two game days. A fully settled favor can become eligible after a variable 7–16 game days, through day 60. A participant who remembers the outcome needs an ordinary opportunity to offer work in the same area. There is no scheduled interruption or guaranteed sequel. Look in **World → Quests** for the link to the earlier story.
 
 ## Visits
 
@@ -92,6 +166,34 @@ IntelEngine never puts follow packages on your followers; that is SeverActions o
 
 "NPCs sent into your home": Allow all NPCs, Block civilians only, Allow followers only, Block all NPCs. Anyone who comes to your door knocks first, and you say whether they come in.
 
+### Can someone else answer the door?
+
+At a knock, the choice bar can offer **Ask [name] to let them in**. IntelEngine looks for a trusted companion or friend inside who can leave what they are doing. Only one helper is offered. They walk to the entrance. If they cannot reach it, you get another chance to answer yourself. The visitor stays outside unless you approve entry.
+
+Your visitor learns who opened the door only if they see that person at the entrance after coming inside. A closed door, a missed knock or a refusal gives them no list of occupants. Someone inside can recognize an invited caller who gives their name.
+
+### How often do visits and objections happen?
+
+In **Living World**, change **How often something happens**. The intervals below are in game days. They limit how soon something can recur. Reaching an interval never guarantees an event.
+
+| Pace | Visits from invitations | Secret following | Objections |
+| --- | ---: | ---: | ---: |
+| Calm | 6 | 10 | 12 |
+| Normal | 4 | 7 | 9 |
+| Lively | 3 | 4 | 6 |
+
+**Partners can object to a visit** allows a partner who hears another partner identify themselves to ask for privacy or suggest another day. This can happen after repeated visits or when the two already get along badly. You still decide who comes in. Switch it off to keep ordinary visits without these comments.
+
+### Can somebody I rescued become more than a friend?
+
+Yes, slowly, and only if you show in your own words that you want it. Tell them in a talk that you would like more, and some days later they may come by: first to spend some time together, another time to talk, and at last to ask you. Each of these needs a new word from you after the one before. Say nothing about it and you stay friends, and nobody asks. A no from either of you settles it for good. A couple can end it the same way.
+
+This is only for adults without a partner, and only for people whose SkyrimNet biography makes plain that they are grown. Only one person comes at a time, and it counts as one of the usual visits. Switch off **Friendship after a rescue may grow into more** in **Living World** to keep every rescue a friendship.
+
+### Can someone who dislikes me still recognize me?
+
+Yes. A former companion can remember the road you travelled together and still be wary of you. Someone on bad terms can acknowledge you briefly without joining your table or treating the meeting as a happy reunion. Actively hostile NPCs skip these greetings.
+
 ### Can I turn off the greetings?
 
 "People who know you greet you". Off, nobody greets you or joins you on their own.
@@ -108,15 +210,21 @@ IntelEngine never puts follow packages on your followers; that is SeverActions o
 
 ### Can I be asked first instead?
 
-"Tasks: ask before starting": Disabled, Followers only (the default for most tasks) or Everyone. You get a yes/no window before they set out.
+"Tasks: ask before starting": Everyone (the default), Followers only or Disabled. A bar asks before they set out: Allow, Not now or Say nothing. With SkyrimNet 1.5.0, people who don't follow you deliver a message, fetch or escort somebody without it, because SkyrimNet checks by itself that they agreed. `AskAfterActionCheck=always` under `[General]` in `IntelEngine.ini` (beside `IntelEngine.log`) asks every time.
 
 ### Does it work with SeverActions?
 
-Yes. Both offer travel actions, so to avoid NPCs being sent twice, switch off SeverActions' travel action or IntelEngine's ("Go somewhere") on the dashboard's Actions tab. A SeverActions follow order ends an IntelEngine visitor's wait.
+Yes. To let SeverActions handle travel orders, open **Shift+7 → Actions → IntelEngine Actions** and switch **GoToLocation** off. Use **Reload configs** in SkyrimNet or restart the game. Leave the Travel category on to keep fetch, escort and delivery. The “Go somewhere” confirmation setting only controls the popup. If you prefer IntelEngine for travel orders, disable the equivalent action in SeverActions. A SeverActions follow order ends an IntelEngine visitor's wait.
 
 ### Follower frameworks (AFT, NFF, ...)?
 
-Yes. Who travels with you is read from what they do (a follow order, a framework's own wait, a dismissal), so any framework works. Some followers bring a follow package of their own that only their mod can clear.
+IntelEngine reads the party and order signals Skyrim exposes. A framework can keep its own packages and wait orders. Use that framework to change an active order.
+
+### I dismissed a waiting follower through NFF. Why does IntelEngine still say “Waiting for you”?
+
+In 4.2 a saved wait could outlast the dismissal. On 4.3, resume play so IntelEngine can check the follower, then refresh **World → People and bonds**. Once the dismissal or end of the order is visible to IntelEngine, it clears its stale wait and uses the ordinary departure delay. It keeps the original parting date. This also repairs older records.
+
+On 4.2, try recruiting the follower again and explicitly asking them to follow. Wait for IntelEngine to list them with you, then dismiss them while they are following. If the follower still has an active wait order in their framework, clear it there first.
 
 ### Other AI mods with travel (Agency Engine, Narrative Engine)?
 
@@ -130,7 +238,11 @@ Fixed since 3.6. Load order: Real Names Extended, then SkyrimNet, then IntelEngi
 
 ### The NPC said yes but never went.
 
-Check which action fired on SkyrimNet's web page (System → Log): the model may have chosen another action, or none ("why?" is not a yes). Old prompt overrides from earlier versions can steer it wrong: remove them. Keep PapyrusUtil and the other requirements up to date; a choice window needs Magelight UI or Papyrus MessageBox. Horses can't enter buildings.
+Check which action fired on SkyrimNet's web page (System → Log): the model may have chosen another action, or none ("why?" is not a yes). Old prompt overrides from earlier versions can steer it wrong: remove them. Keep PapyrusUtil and the other requirements up to date. Choice windows need Magelight UI, included in the IntelEngine installer. Horses can't enter buildings.
+
+With SkyrimNet's Actions V2 the character picks the deed while speaking. Asked to seek out somebody they have never heard of, they may ask who that is first. Tell them, and ask again.
+
+On a SkyrimNet test build with Actions V2 from before 1.5.0, also look for a `SKSE/Plugins/SkyrimNet/overlay/prompts/dialogue_response.prompt` made for an older SkyrimNet, left by the old version or by another mod. It hides the new list of actions. Characters then agree to everything and no mod's action is ever chosen. Remove that file, or switch off the mod it belongs to. SkyrimNet 1.5.0 leaves such old copies out by itself and lists them under "Not used" on its plugin page.
 
 ### It doesn't understand my place names.
 
@@ -162,6 +274,8 @@ Give the action a cooldown in SkyrimNet's Action library, or switch it off on th
 
 Once you lead the Companions, the College, the Thieves Guild or the Dark Brotherhood, or are made Thane, some of the town's stories come to you as that office: a matter to rule on, one guild asking you to use the other, a contract the Listener would rather not grant, a petition the jarl's court won't hear. Experimental and off by default, because the story model may touch on game quests you haven't finished.
 
+"Title stories come", right below it, says how often: "Now and then", "Often" or "Always". With the switch on, people of a guild you lead also offer you no payment for the stories they bring you: it's a matter for the head of their guild, not a job.
+
 ### Will a story spoil or break a vanilla quest?
 
 Stories never retell a quest of the game. Someone a running quest still needs isn't made the guilty one, places a quest needs are left out, and no faction war or attempt is made on a guild whose questline you haven't finished.
@@ -184,7 +298,7 @@ Whether someone keeps your secret depends on who they are: a loyal friend keeps 
 
 ### Can I start things myself, or make my own quests?
 
-Dashboard → Director: send any story type to any NPC, have two NPCs meet or gossip, start a political event, or run any of IntelEngine's actions. A way to design your own quests is planned.
+Dashboard → Director: send any story type to any NPC, have two NPCs meet or gossip, start a political event, or run any of IntelEngine's actions. Under **Quest designer** on the same page you describe a story of your own and choose somebody who lives nearby, and IntelEngine writes the quest around it.
 
 ## Factions and war
 
@@ -228,7 +342,7 @@ Please post the logs themselves: an AI's summary can't be checked, and it often 
 
 ### Which game versions?
 
-Played on Skyrim SE 1.5.97; run on 1.6.640, 1.6.1170 and 1.7.104; VR 1.4.15 starts (not fully tested). Use the matching SKSE and Address Library; on VR the VR Address Library, or the DLL can't start. On 1.7, use the 1.7 build of Papyrus MessageBox if you need it.
+Played on Skyrim SE 1.5.97; run on 1.6.640, 1.6.1170 and 1.7.104; VR 1.4.15 starts (not fully tested). Use the matching SKSE and Address Library; on VR the VR Address Library, or the DLL can't start.
 
 ### Windows says the download has a virus.
 
@@ -238,7 +352,7 @@ A false positive; it happened before with the old save converter. If Defender bl
 
 ### NPCs act before they finish talking.
 
-SkyrimNet picks actions in parallel with the line. Its embedded actions (in SkyrimNet's conversation settings) keep the action in step with what is said; or turn on "Tasks: ask before starting" so nobody sets out before you have heard them.
+SkyrimNet picks actions in parallel with the line. Its embedded actions (in SkyrimNet's conversation settings) keep the action in step with what is said; or leave "Tasks: ask before starting" on, so nobody sets out before you have heard them.
 
 ### I said "follow me" and they travelled somewhere.
 
@@ -264,11 +378,15 @@ Off by default. On, an NPC's bio is rewritten after "Lines before a profile refr
 
 ### Where do I get IntelEngine?
 
-From the GitHub releases (the zip under "Assets", not the green "Code" button) or the SkyrimNet plugin hub. One package has everything. Install it over the old version; if a new version seems not to load, look for old IntelEngine files in Overwrite (the first line of IntelEngine.log says which version loaded).
+From the GitHub releases (the zip under "Assets", not the green "Code" button) or the SkyrimNet plugin hub. One package has everything. Install it as a new mod and switch the old one off; if a new version seems not to load, look for old IntelEngine files in Overwrite (the first line of IntelEngine.log says which version loaded).
 
 ### How much does it cost in tokens?
 
-Writing a story is the biggest call: one long request per story, a few per game day at most at "Normal" pace. NPC scenes and politics send smaller requests at their own intervals. Slow them down or switch them off in the settings to spend less.
+Writing a quest is the biggest part, a few per game day at most at "Normal" pace. Since 4.3 three drafts are written at once, and short questions choose the best one and put your lines into words. Together that is 16 to 20 requests and about one US cent a quest with Gemma 4 31B at list price. A single draft was about half a cent.
+
+To spend less, close the game, open `IntelEngine.ini` (it lies beside `IntelEngine.log` in `Documents/My Games/Skyrim Special Edition/SKSE`) and put `QuestDrafts=1` under `[StoryEngine]`. A file from 4.2 has no such line yet, so add it there. You get one draft, as before 4.3, and there is nothing to choose from. Up to 5 are possible. In our trials five were no better than three.
+
+NPC scenes and politics send smaller requests at their own intervals. Slow them down or switch them off in the settings to spend less.
 
 ### What can I ask NPCs to do?
 

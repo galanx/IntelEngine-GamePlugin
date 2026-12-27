@@ -3,6 +3,7 @@
 {% set intelRumors = get_intelengine_rumors(actorUUID) %}
 {% if intelRumors != "" %}
 {{ intelRumors }}
+Keep each report tied to its stated source and time. Retell it as hearsay. Firsthand corrections supersede older reports.
 {% endif %}
 {% endif %}
 {% endif %}

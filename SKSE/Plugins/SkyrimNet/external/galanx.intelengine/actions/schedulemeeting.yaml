@@ -1,20 +1,24 @@
 customCategory: intel_scheduling
 name: ScheduleMeeting
 description: >
-  Plan to travel to a specific place at a specific future time. You stay put now and go later.
-
-  WHEN TO USE: Someone explicitly agrees to meet at a named place and time, or you make a
-  deliberate plan to go somewhere later.
+  Arrange a future meeting with the PLAYER at a specific named place and time.
+  Only use this when the speaker is addressing the player or directly accepting the player's plan.
+  Never use for a plan between two NPCs, overheard dialogue, or an NPC travelling alone.
+  A question about missing details, refusal, or condition still open means no action.
+  Only for an explicit "meet me here" use the named venue here: {{ location_building(get_location(npc.UUID)) }}.
+  If that is unknown, a town or a region, do not use it. Never fill a missing place from the scene.
+  For "where we last met" without an actual name, use destination "last meeting" for the game to check.
+  Keep exact place names in the game's language. Never add "interior".
 
   WHEN NOT TO USE:
   - Casual farewells like "see you later", "goodbye", "take care" — these are social niceties, NOT plans
   - Vague statements like "maybe sometime" or "we should hang out" — no concrete commitment
   - The conversation just mentions a place without any plan to go there
-  - You are already AT the destination
-  - No specific time was mentioned or implied
+  - You are together here now with no plan to return. Explicitly meeting here again later is a valid plan
+  - A time or venue is missing: ask for it before agreeing. Never take the clock or an unrelated plan as the time.
 
   Examples that SHOULD trigger:
-  - "meet me at the inn at sunset" (specific place + specific time)
+  - "meet me at the named inn at sunset" (specific place + specific time)
   - "I'll come by the named keep tomorrow morning" (explicit plan with place + time)
   - "sure, I'll be at the named shop at noon" (agreed commitment)
 
@@ -23,10 +27,14 @@ description: >
   - "goodbye, take care" (social pleasantry)
   - "maybe we can meet sometime" (no commitment)
   - "I was at the market earlier" (past event, not a plan)
+  - "Meet me tomorrow at dusk" (no venue in this proposal, even if the current location is known)
+  - "Meet me where we last met" (no time given, even after talking about tonight)
+  Require both details in this specific plan, across turns. If either was never stated, select no action.
+  A previous topic or the scene is never evidence for a missing detail.
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_Schedule
-executionFunctionName: ScheduleMeeting
+executionFunctionName: RequestPlayerMeeting
 
 parameterMapping:
   - type: speaker
@@ -34,13 +42,19 @@ parameterMapping:
     description: You (the NPC scheduling the meeting)
   - type: dynamic
     name: destination
+    optional: true
+    default: ""
     description: >
       Where to meet. MUST be a specific, real Skyrim location that someone could walk to.
       Copy the EXACT name of an inn, shop, house, keep, or landmark from the game/context,
       in the game's language; NEVER translate it. NOT a hold, province, region, or vague description.
-      Use "home" in English only for your own home.
+      For an explicit "meet me here" later, copy the exact name of the venue from the scene. Never output the
+      word "here" or a town in place of the venue. If no venue is known, ask where. Use "home" only for your
+      own home. For "where we last met" without a name, use "last meeting". Never guess a home or add "interior".
   - type: dynamic
     name: timeCondition
+    optional: true
+    default: ""
     description: >
       When to arrive. Must be a specific time, not vague.
       Examples: "at dawn", "at noon", "in the evening", "tonight",
@@ -61,6 +75,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="
@@ -68,8 +86,7 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
 
-eventString: "{{ actor.name }} plans to be at {{ destination }} {{ timeCondition }}"
-isShortLived: false
+# Dispatch is only a request. The schedule and meeting journals reflect accepted plans.
 enabled: true
 defaultPriority: 4
 tags: []

@@ -55,6 +55,7 @@ Int OID_ClearSlot2
 Int OID_ClearSlot3
 Int OID_ClearSlot4
 Int OID_ResetAllTasks
+Int OID_DashboardKey
 
 ; Scheduled Tasks page (OIDs stored via StorageUtil to avoid old-save array issues)
 Int OID_CancelAllSchedules
@@ -67,6 +68,7 @@ Int OID_AnswerWindowsBy
 Int OID_ConfirmGoToLocation
 Int OID_ConfirmDeliverMessage
 Int OID_ConfirmFetchPerson
+Int OID_ConfirmItemErrand
 Int OID_ConfirmEscortTarget
 Int OID_ConfirmSearchForActor
 Int OID_ConfirmScheduleFetch
@@ -106,6 +108,7 @@ Int OID_LWWaitDays
 Int OID_LWLifeDays
 Int OID_LWSkippedTime
 Int OID_LWTitleStories
+Int OID_LWTitleShare
 Int OID_LWGreetings
 Int OID_LWHomedStay
 Int OID_LWRetainersStay
@@ -299,6 +302,16 @@ Function ShowStatusPage()
     AddEmptyOption()
     AddHeaderOption("$IntelEngine_Actions")
     OID_ResetAllTasks = AddTextOption("$IntelEngine_ResetAllTasks", "$IntelEngine_Click")
+
+    ; ---- Right column: the dashboard, for whoever got IntelEngine with a mod list and was never told of it ----
+    OID_DashboardKey = -1
+    String opensWith = IntelEngine_Speech.DashboardKey()
+    If opensWith != ""
+        SetCursorPosition(1)
+        AddHeaderOption("$IntelEngine_Dashboard")
+        AddEmptyOption()
+        OID_DashboardKey = AddTextOption("$IntelEngine_DashboardKey", opensWith)
+    EndIf
 EndFunction
 
 Int Function AddSlotRow(Int slot)
@@ -669,6 +682,7 @@ Function ShowSettingsPage()
         OID_AnswerWindowsBy = AddTextOption("$IntelEngine_AnswerWindowsBy", AnswerByLabel(Core.StoryEngine.ChoiceAnswerMode))
         OID_ConfirmGoToLocation = AddTextOption("$IntelEngine_GoSomewhere", ConfirmModeLabel(Core.StoryEngine.ConfirmGoToLocation))
         OID_ConfirmFetchPerson = AddTextOption("$IntelEngine_FetchSomeone", ConfirmModeLabel(Core.StoryEngine.ConfirmFetchPerson))
+        OID_ConfirmItemErrand = AddTextOption("Companion item errands", ConfirmModeLabel(Core.ItemConfirmation()))
         OID_ConfirmDeliverMessage = AddTextOption("$IntelEngine_DeliverMessage", ConfirmModeLabel(Core.StoryEngine.ConfirmDeliverMessage))
         OID_ConfirmEscortTarget = AddTextOption("$IntelEngine_EscortSomeone", ConfirmModeLabel(Core.StoryEngine.ConfirmEscortTarget))
         OID_ConfirmSearchForActor = AddTextOption("$IntelEngine_SearchSomeone", ConfirmModeLabel(Core.StoryEngine.ConfirmSearchForActor))
@@ -722,6 +736,7 @@ Function ShowSettingsPage()
         OID_LWPacing = AddTextOption("$IntelEngine_Pacing", LivingWorldLabel(3, Core.StoryEngine.LivingWorldPacing))
         OID_LWSkippedTime = AddToggleOption("$IntelEngine_SkippedTime", Core.StoryEngine.LivingWorldSkippedTime)
         OID_LWTitleStories = AddToggleOption("$IntelEngine_TitleStories", Core.StoryEngine.LivingWorldTitleStories)
+        OID_LWTitleShare = AddTextOption("$IntelEngine_TitleShare", LivingWorldLabel(4, Core.StoryEngine.LivingWorldTitleShare))
         OID_LWGreetings = AddToggleOption("$IntelEngine_Greetings", !Core.StoryEngine.LivingWorldNoGreetings)
         OID_LWHomedStay = AddToggleOption("$IntelEngine_HomedStay", Core.StoryEngine.LivingWorldHomedStay)
         OID_LWRetainersStay = AddToggleOption("$IntelEngine_RetainersStay", Core.StoryEngine.LivingWorldRetainersStay)
@@ -980,7 +995,7 @@ Function ShowHoldRestrictionsPage()
 EndFunction
 
 String Function LivingWorldLabel(Int which, Int index)
-    {The choice names of the four living-world settings, as on SkyrimNet's settings page.}
+    {The choice names of the five living-world settings, as on SkyrimNet's settings page.}
     If which == 0
         If index == 0
             Return "$IntelEngine_Classic"
@@ -1002,6 +1017,13 @@ String Function LivingWorldLabel(Int which, Int index)
             Return "$IntelEngine_IfImportant"
         EndIf
         Return "$IntelEngine_Freely"
+    ElseIf which == 4
+        If index == 0
+            Return "$IntelEngine_NowAndThen"
+        ElseIf index == 1
+            Return "$IntelEngine_Often"
+        EndIf
+        Return "$IntelEngine_Always"
     EndIf
     If index == 0
         Return "$IntelEngine_Calm"
@@ -1031,6 +1053,10 @@ Function CycleLivingWorld(Int optionId)
         which = 3
         settingKey = "livingWorldPacing"
         value = Core.StoryEngine.LivingWorldPacing
+    ElseIf optionId == OID_LWTitleShare
+        which = 4
+        settingKey = "livingWorldTitleShare"
+        value = Core.StoryEngine.LivingWorldTitleShare
     EndIf
     value = (value + 1) % 3
     Core.StoryEngine.SetLivingWorldSetting(settingKey, value as Float)
@@ -1067,6 +1093,8 @@ Function CycleConfirmMode(Int optionId, String propName)
         current = Core.StoryEngine.ConfirmDeliverMessage
     ElseIf propName == "FetchPerson"
         current = Core.StoryEngine.ConfirmFetchPerson
+    ElseIf propName == "ItemErrand"
+        current = Core.ItemConfirmation()
     ElseIf propName == "EscortTarget"
         current = Core.StoryEngine.ConfirmEscortTarget
     ElseIf propName == "SearchForActor"
@@ -1085,6 +1113,8 @@ Function CycleConfirmMode(Int optionId, String propName)
         Core.StoryEngine.ConfirmDeliverMessage = next
     ElseIf propName == "FetchPerson"
         Core.StoryEngine.ConfirmFetchPerson = next
+    ElseIf propName == "ItemErrand"
+        Core.SetItemConfirmation(next)
     ElseIf propName == "EscortTarget"
         Core.StoryEngine.ConfirmEscortTarget = next
     ElseIf propName == "SearchForActor"
@@ -1175,6 +1205,9 @@ Event OnOptionSelect(Int optionId)
             Core.ForceResetAllSlots()
             ; Also restart story engine monitoring (prevents tick death after reset)
             If Core.StoryEngine != None
+                ; (Everything anew: nobody waits for an answer that is still out either.)
+                IntelEngine.ClearSystemPending("storyAnswer")
+                IntelEngine.ClearSystemPending("npcInteraction")
                 Core.StoryEngine.RestartMonitoring()
             EndIf
             ShowMessage("$IntelEngine_ResetComplete", false)
@@ -1247,7 +1280,7 @@ Event OnOptionSelect(Int optionId)
         Core.SetSettingBool("Intel_MCM_DebugMode", newVal)
         SetToggleOptionValue(OID_DebugMode, newVal)
 
-    ElseIf optionId == OID_LWLevel || optionId == OID_LWInterruptions || optionId == OID_LWQuestNpcs || optionId == OID_LWPacing
+    ElseIf optionId == OID_LWLevel || optionId == OID_LWInterruptions || optionId == OID_LWQuestNpcs || optionId == OID_LWPacing || optionId == OID_LWTitleShare
         CycleLivingWorld(optionId)
     ElseIf optionId == OID_LWSkippedTime && Core != None && Core.StoryEngine != None
         Float counts = 1.0
@@ -1304,6 +1337,8 @@ Event OnOptionSelect(Int optionId)
         CycleConfirmMode(optionId, "DeliverMessage")
     ElseIf optionId == OID_ConfirmFetchPerson
         CycleConfirmMode(optionId, "FetchPerson")
+    ElseIf optionId == OID_ConfirmItemErrand
+        CycleConfirmMode(optionId, "ItemErrand")
     ElseIf optionId == OID_ConfirmEscortTarget
         CycleConfirmMode(optionId, "EscortTarget")
     ElseIf optionId == OID_ConfirmSearchForActor
@@ -1681,6 +1716,8 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_SkippedTime_Info")
     ElseIf optionId == OID_LWTitleStories
         SetInfoText("$IntelEngine_TitleStories_Info")
+    ElseIf optionId == OID_LWTitleShare
+        SetInfoText("$IntelEngine_TitleShare_Info")
     ElseIf optionId == OID_LWGreetings
         SetInfoText("$IntelEngine_Greetings_Info")
     ElseIf optionId == OID_LWHomedStay
@@ -1701,6 +1738,8 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_DefaultWait_Info")
     ElseIf optionId == OID_ResetAllTasks
         SetInfoText("$IntelEngine_ResetAllTasks_Info")
+    ElseIf optionId == OID_DashboardKey
+        SetInfoText("$IntelEngine_DashboardKey_Info")
     ElseIf optionId == OID_AnswerWindowsBy
         SetInfoText("$IntelEngine_AnswerWindowsBy_Info")
     ElseIf optionId == OID_ConfirmGoToLocation || optionId == OID_ConfirmDeliverMessage || \

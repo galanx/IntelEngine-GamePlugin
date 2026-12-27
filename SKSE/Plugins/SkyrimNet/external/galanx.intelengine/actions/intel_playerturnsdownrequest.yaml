@@ -1,13 +1,16 @@
 version: 2
 name: Intel_PlayerTurnsDownRequest
-label: accept their refusal
-summary: "{{ player.name }} clearly refused what you asked of them: the request leaves their journal and you remember it."
+label: hear their refusal
+summary: "{{ player.name }} has just said they will not do what you asked, and you react to it: the request leaves their journal for good."
 description: >
-  {{ player.name }} has just clearly refused to do what you asked of them earlier (you remember it under "What I
-  asked of {{ player.name }}"). It takes the request out of {{ player.name }}'s journal, and you will remember
-  the refusal.
+  In the line you answer, {{ player.name }} has just clearly refused to do what you asked of them earlier (you remember it
+  under "What I asked of {{ player.name }}"): they will not do it. In this line you react to that no, whether kindly,
+  coldly or in anger: your reaction is the action. It takes the request out of {{ player.name }}'s journal, and you will
+  remember the refusal.
 
-  Only on a clear no. "Later", "maybe" or a change of subject is not a refusal.
+  Do NOT use this while {{ player.name }} has not said no to it: they have found nothing so far, there is none to be had,
+  it is too dear or too far, it will take them longer than you like, they have not got around to it, "later", "maybe", or
+  a change of subject. However much that annoys you, the request still stands.
 category: world
 risk: medium
 

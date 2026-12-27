@@ -1,0 +1,16 @@
+{# IntelEngine tales: what somebody who asked for help wants to have settled, one thing at a time (TaleParts.h), asked while the
+   drafts of the story are written: of two things asked for in one breath the story's writer often forgot the second.
+   Context: player_name, asker_name, asked, asked_why (both from talk), text_language. #}
+[ system ]
+You take a request apart into the things that were asked for. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ asker_name }} asked {{ player_name }} {{ asked }}.
+{% if asked_why != "" %}The reason they gave: "{{ asked_why }}"
+{% endif %}
+What does {{ asker_name }} want to have in the end? One entry for each thing asked for, in the words of the request, one to three of them, in the order they were asked: something to be found out ("what Hulda owes the Gray-Manes"), something to be brought or won over from somebody ("a week more to pay, from Eorlund"), something to be done. What is only the way to it, and what is only the reason, is no entry of its own.
+Each names the people and things by name, so that it can be understood by itself, in at most 15 words.
+{% if asked_why != "" %}"odd": the one thing in the reason that they have seen or found themselves and cannot explain, and that {{ player_name }} will wonder about until somebody explains it: a boot beside the spade that is not his, a lock nobody has forced, a ring seen before on another hand. As a question, by name, in at most 15 words ("whose boot lay beside Hrefna's spade"). Only where the "parts" leave it open even once they are answered: whom somebody goes to meet explains why he washes his shirt, and is asked for already. "" where there is no such thing: a worry, a boast, an insult, a habit or a mood is none.
+{% endif %}Answer exactly like {"parts":["..."]{% if asked_why != "" %},"odd":"..."{% endif %}} or {"parts":["...","..."]{% if asked_why != "" %},"odd":""{% endif %}}
+{% if text_language != "" %}Write them all in {{ text_language }}.
+{% endif %}

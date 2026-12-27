@@ -70,6 +70,7 @@ Int Property MAX_SCHEDULED = 10 AutoReadOnly
 ; =============================================================================
 
 Event OnInit()
+    RegisterForModEvent("IntelEngine_MeetingOffer", "OnPartnerOffer")
     ; Nothing here may call another script: an OnInit that waits on Core while Core's first Maintenance waits for
     ; this OnInit to finish left the whole quest stuck on new games (3.8.2; dashboard empty, MCM frozen). The
     ; game-time tick is asked for by RestartMonitoring, which Maintenance calls on the first load too.
@@ -83,6 +84,10 @@ Function RestartMonitoring()
     {Restart the schedule update loop after game load. Called by Core.Maintenance().
     Quest scripts don't receive OnPlayerLoadGame ? this is the equivalent.
     Script-level arrays survive save/load, so scheduled tasks are still intact.}
+    RegisterForModEvent("IntelEngine_MeetingOffer", "OnPartnerOffer")
+    RegisterForModEvent("IntelEngine_Unsigned", "OnUnsigned")
+    RegisterForModEvent("IntelEngine_UnsignedNotice", "OnUnsignedNotice")
+    RestoreUnsigned()
     If !ScheduledAgents
         InitializeScheduleArrays()
     EndIf
@@ -259,11 +264,33 @@ Bool Function ScheduleDelivery(Actor akNPC, String targetName, String msgContent
     If meetLocation and meetTime are provided, the recipient will also
     be scheduled to travel to that location after receiving the message.}
 
+    ; 4.3: arranged in conversation, so it is from whoever spoke to them just now (NPCTasks.DeliverMessage).
+    Actor sender = None
+    If akNPC != None && Core.PlayerJustSpokeNear(akNPC)
+        sender = Game.GetPlayer()
+    EndIf
+    Return ScheduleDeliveryFrom(akNPC, targetName, msgContent, timeCondition, meetLocation, meetTime, taskOrigin, sender, "")
+EndFunction
+
+Bool Function ScheduleDeliveryFrom(Actor akNPC, String targetName, String msgContent, String timeCondition, String meetLocation, String meetTime, String taskOrigin, Actor akSender, String senderName)
+    {ScheduleDelivery for a message somebody sent (akSender, or only their name, or neither: nobody on record).}
     If akNPC == None || akNPC.IsDead()
         Return false
     EndIf
     If targetName == ""
         Core.SendTaskNarration(akNPC, akNPC.GetDisplayName() + " was asked to schedule a delivery but no target was specified.")
+        Return false
+    EndIf
+
+    ; Whom it is for is settled now, where it is said: "the jarl" is still this hold's when the messenger sets off from
+    ; somewhere else, and somebody who has to ask which Jon is meant can do so while the player is there.
+    Actor recipient = NPCTasks.MessageFor(akNPC, targetName, akSender)
+    If recipient == None
+        Return false
+    EndIf
+    targetName = recipient.GetDisplayName()
+    If recipient == Game.GetPlayer()
+        Core.NotifyPlayer(targetName + " is already right here; no delivery was arranged.")
         Return false
     EndIf
 
@@ -283,6 +310,15 @@ Bool Function ScheduleDelivery(Actor akNPC, String targetName, String msgContent
     StorageUtil.SetStringValue(akNPC, "Intel_ScheduledMessage", msgContent)
     StorageUtil.SetStringValue(akNPC, "Intel_ScheduledMeetLocation", meetLocation)
     StorageUtil.SetStringValue(akNPC, "Intel_ScheduledMeetTime", meetTime)
+    StorageUtil.SetFormValue(akNPC, "Intel_ScheduledRecipient", recipient)
+    If akSender != None
+        StorageUtil.SetFormValue(akNPC, "Intel_ScheduledFrom", akSender)
+        senderName = akSender.GetDisplayName()
+    Else
+        StorageUtil.UnsetFormValue(akNPC, "Intel_ScheduledFrom")
+    EndIf
+    StorageUtil.SetStringValue(akNPC, "Intel_ScheduledFromName", senderName)
+    StorageUtil.SetIntValue(akNPC, "Intel_ScheduledTicket", IntelEngine_Speech.NewMessageErrand())
 
     Core.NotifyPlayer(akNPC.GetDisplayName() + " will deliver message to " + targetName + " " + ShownTime(targetHour))
     Core.DebugMsg("Scheduled delivery: " + akNPC.GetDisplayName() + " ? message to " + targetName + " at game time " + ScheduledTimes[slot])
@@ -328,8 +364,7 @@ Int Function PrepareScheduleSlot(Actor akNPC, String taskType, String taskDescri
     String promptText = npcName + " wants to " + taskDescription + " " + ShownTime(targetHour) + "."
     Int confirmResult = Core.ShowTaskConfirmationForAction(akNPC, promptText, scheduleActionName, taskOrigin)
     If confirmResult == 1
-        Core.SendTaskNarration(akNPC, Game.GetPlayer().GetDisplayName() + " told " + npcName + " not to schedule that.")
-        Core.InjectFact(akNPC, "invited " + Game.GetPlayer().GetDisplayName() + " to " + taskDescription + " but was turned down")
+        Core.ToldNotNow(akNPC, taskDescription)
         Return -1
     ElseIf confirmResult == 2
         Core.InjectFact(akNPC, "proposed to " + taskDescription + " but the plan fell through")
@@ -339,6 +374,11 @@ Int Function PrepareScheduleSlot(Actor akNPC, String taskType, String taskDescri
         Return -1
     EndIf
 
+    ; A new booking may have taken the slot while the player was answering.
+    If taskOrigin == "Partner meeting" && PartnerOccupied(akNPC)
+        Return -1
+    EndIf
+    YieldUnsigned(akNPC)
     ; Override any existing schedule for this NPC (after confirmation)
     Int existingSchedule = FindScheduleSlotByAgent(akNPC)
     If existingSchedule >= 0
@@ -525,6 +565,9 @@ Function ClearScheduleSlot(Int slot)
     Actor npc = ScheduledAgents[slot]
     If npc != None
         ; A completed meeting has already reported its result through Travel.
+        If StorageUtil.GetStringValue(npc, "Intel_ScheduledOrigin") == "Partner meeting"
+            IntelEngine_API.PartnerMeeting(npc, "cancelled")
+        EndIf
         If ScheduledTaskTypes[slot] == "travel" && StorageUtil.GetIntValue(npc, "Intel_StorylineScheduled", 0) > 0
             IntelEngine_Threads threads = Quest.GetQuest("IntelEngine_Threads") as IntelEngine_Threads
             If threads != None
@@ -538,12 +581,17 @@ Function ClearScheduleSlot(Int slot)
         StorageUtil.UnsetStringValue(npc, "Intel_ScheduledMessage")
         StorageUtil.UnsetStringValue(npc, "Intel_ScheduledMeetLocation")
         StorageUtil.UnsetStringValue(npc, "Intel_ScheduledMeetTime")
+        StorageUtil.UnsetFormValue(npc, "Intel_ScheduledRecipient")
+        StorageUtil.UnsetFormValue(npc, "Intel_ScheduledFrom")
+        StorageUtil.UnsetStringValue(npc, "Intel_ScheduledFromName")
+        StorageUtil.UnsetIntValue(npc, "Intel_ScheduledTicket")
         StorageUtil.UnsetFloatValue(npc, "Intel_ScheduledDepartureHours")
         StorageUtil.UnsetFloatValue(npc, "Intel_ScheduledHour")
         StorageUtil.UnsetStringValue(npc, "Intel_ScheduledOrigin")
         StorageUtil.UnsetFloatValue(npc, "Intel_ScheduledStartTime")
         StorageUtil.UnsetStringValue(npc, "Intel_ScheduledReason")
         StorageUtil.UnsetIntValue(npc, "Intel_ScheduleHeldTries")
+        StorageUtil.UnsetIntValue(npc, "Intel_ScheduleHeldBeside")
         StorageUtil.UnsetFloatValue(npc, "Intel_ScheduleHeldUntil")
         StorageUtil.UnsetIntValue(npc, "Intel_ScheduleSlotWaitTold")
     EndIf
@@ -694,8 +742,15 @@ Function RunScheduledTask(Int slot)
     ; off at the first look and dropped a fetch or a message without a word (a scene of the background, the bard's
     ; songs or a chat at the inn, holds nobody: Core.HeldByTheGame).
     If Core.HeldByTheGame(npc)
+        ; A meeting where they stand asks nothing of them that a quest could mind. A jarl is easily the target of some objective
+        ; of the player's: the meeting in their own palace was given up two hours after it was to be set out for, before its
+        ; hour, with both of them in the room (Discord, 2026-12-13). Until the hour it can still come about, too: the quest
+        ; may let them go, or the player bring them there.
+        If taskType == "travel" && KeptWhereTheyAre(slot, npc, destination, meetingGameTime)
+            Return
+        EndIf
         Int heldTries = StorageUtil.GetIntValue(npc, "Intel_ScheduleHeldTries") + 1
-        If heldTries <= SCHEDULE_HELD_TRIES
+        If heldTries <= SCHEDULE_HELD_TRIES || (taskType == "travel" && CanStillBeKept(npc, destination, meetingGameTime))
             StorageUtil.SetIntValue(npc, "Intel_ScheduleHeldTries", heldTries)
             StorageUtil.SetFloatValue(npc, "Intel_ScheduleHeldUntil", Utility.GetCurrentGameTime() + SCHEDULE_HELD_WAIT_HOURS / 24.0)
             Core.DebugMsg("Schedule: " + npc.GetDisplayName() + " is held by a quest of the game right now - " + taskType + " tried again in a quarter of an hour (" + heldTries + " of " + SCHEDULE_HELD_TRIES + ")")
@@ -711,6 +766,7 @@ Function RunScheduledTask(Int slot)
         Return
     EndIf
     StorageUtil.UnsetIntValue(npc, "Intel_ScheduleHeldTries")
+    StorageUtil.UnsetIntValue(npc, "Intel_ScheduleHeldBeside")
     StorageUtil.UnsetFloatValue(npc, "Intel_ScheduleHeldUntil")
 
     ; Every task slot busy, and none of them theirs: a meeting waits for one, for as long as it could still be kept; only
@@ -735,6 +791,11 @@ Function RunScheduledTask(Int slot)
     StorageUtil.UnsetIntValue(npc, "Intel_ScheduleSlotWaitTold")
 
     ; If NPC is already on a task, clear it first so the scheduled task takes priority
+    If taskOrigin == "Partner meeting" && (Core.FindSlotByActor(npc) >= 0 || Core.WaitsWithoutSlot(npc))
+        IntelEngine_API.PartnerMeeting(npc, "busy")
+        ClearScheduleSlot(slot)
+        Return
+    EndIf
     If npc.IsInFaction(Core.IntelEngine_TaskFaction)
         Core.DebugMsg("Scheduled NPC " + npc.GetDisplayName() + " is on a task ? clearing it for scheduled task")
         Int existingSlot = Core.FindSlotByAgent(npc)
@@ -777,7 +838,8 @@ Function RunScheduledTask(Int slot)
         ; waitForPlayer=1, isScheduled=true bypasses MCM confirmation (player already agreed)
         Bool success = Travel.GoToLocation(npc, destination, speed, 1, true, taskOrigin)
         If success
-            If npc.Is3DLoaded()
+            Int way = Core.FindSlotByAgent(npc)
+            If npc.Is3DLoaded() && way >= 0 && Core.SlotStates[way] == 1   ; (met where the two are standing already: nobody departs)
                 ; Narrate TO the player so the NPC addresses them directly ("see you there")
                 ; instead of monologuing about the player in third person
                 Core.SendTaskNarration(npc, npc.GetDisplayName() + " departed for " + destination + ".", Game.GetPlayer())
@@ -803,11 +865,86 @@ Function RunScheduledTask(Int slot)
 
     ElseIf taskType == "deliver_message"
         Core.DebugMsg("Schedule execute: " + npc.GetDisplayName() + " ? deliver message to " + targetName)
+        ; (One arranged by an older version names neither: whoever the name means now, and nobody on record as the sender.)
+        Actor recipient = StorageUtil.GetFormValue(npc, "Intel_ScheduledRecipient") as Actor
+        Actor sender = StorageUtil.GetFormValue(npc, "Intel_ScheduledFrom") as Actor
+        String senderName = StorageUtil.GetStringValue(npc, "Intel_ScheduledFromName")
+        Int errand = StorageUtil.GetIntValue(npc, "Intel_ScheduledTicket")   ; numbered when it was arranged: the words are of that day
         ClearScheduleSlot(slot)  ; Non-meeting tasks don't need persistent schedule tracking
         StorageUtil.SetIntValue(npc, "Intel_ScheduledExecution", 1)   ; agreed when scheduled: no second prompt
-        NPCTasks.DeliverMessage(npc, targetName, msgContent, meetLoc, meetTimeStr, taskOrigin)
+        StorageUtil.SetIntValue(npc, "Intel_ScheduledTicket", errand)
+        NPCTasks.DeliverMessageFrom(npc, targetName, msgContent, meetLoc, meetTimeStr, taskOrigin, "none", sender, senderName, recipient)
         StorageUtil.UnsetIntValue(npc, "Intel_ScheduledExecution")
+        StorageUtil.UnsetIntValue(npc, "Intel_ScheduledTicket")
     EndIf
+EndFunction
+
+Bool Function StandsAtThePlace(Actor npc, String destination)
+    {Is this host at the place of their meeting already? A building is told by its door: the room behind it is the place
+    (Travel.ArrivedByBeingInside). A word such as "upstairs" is a way they would have to go, whatever room they are in.}
+    If IntelEngine.IsSemanticTerm(destination)
+        Return false
+    EndIf
+    ObjectReference place = IntelEngine.ResolveSkyrimNetPlace(npc, destination)
+    If place != None
+        Return IntelEngine_Speech.InRoomOf(npc, place)      ; (outdoors this is only something to measure from, not the place)
+    EndIf
+    place = IntelEngine.ResolveAnyDestination(npc, destination)
+    If place == None
+        Return false
+    EndIf
+    Return IntelEngine_Speech.InRoomOf(npc, IntelEngine.GetDoorDestinationRef(place)) || Travel.InMeetingArea(npc, place)
+EndFunction
+
+Bool Function CanStillBeKept(Actor npc, String destination, Float meetingGameTime)
+    {May a meeting with somebody the game holds still come about? Until its hour, and at the place itself for as long as a
+    host waits for the player.}
+    Float now = Utility.GetCurrentGameTime()
+    If now < meetingGameTime
+        Return true
+    EndIf
+    Return now < meetingGameTime + StorageUtil.GetFloatValue(Game.GetPlayer(), "Intel_MeetingTimeoutHours", 5.0) / 24.0 && StandsAtThePlace(npc, destination)
+EndFunction
+
+Bool Function KeptWhereTheyAre(Int slot, Actor npc, String destination, Float meetingGameTime)
+    {The player is with a host the game holds, at the place of their meeting and not before its time: the two have met, with
+    the same words as in Travel.OnPlayerArrived and with nothing put on the host. In the middle of the game's own dialogue the
+    next try has it. True when the row is settled.}
+    Actor player = Game.GetPlayer()
+    Bool beside = npc.Is3DLoaded() && player.Is3DLoaded() && npc.GetDistance(player) < 1000.0
+    Bool waitedBeside = StorageUtil.GetIntValue(npc, "Intel_ScheduleHeldBeside") == 1     ; (the hour can pass between two tries, in the wait menu)
+    StorageUtil.SetIntValue(npc, "Intel_ScheduleHeldBeside", beside as Int)
+    Float now = Utility.GetCurrentGameTime()
+    String cameWhen = Core.DetermineLatenessOutcome(now, meetingGameTime)
+    If !beside || cameWhen == "early" || IntelEngine_Speech.ScriptedDialogueBusy() || !StandsAtThePlace(npc, destination)
+        Return false
+    EndIf
+    ; (Nothing holds them awake for it here, and nobody speaks across the room into a scene the player is in.)
+    If npc.GetSleepState() != 0 || npc.IsInCombat() || player.IsInCombat() || IntelEngine_Speech.SceneWithPlayerNow()
+        Return false
+    EndIf
+    String npcName = npc.GetDisplayName()
+    String playerName = player.GetDisplayName()
+    If ScheduledAgents[slot] != npc || ScheduledTimes[slot] != meetingGameTime
+        Return true     ; (called off while this was looked at)
+    EndIf
+    Core.DebugMsg("Schedule: " + npcName + " is held by a quest of the game, but at " + destination + " already, and so is " + playerName + ": met")
+    Core.ClearMeetingOutcome(npc)
+    String outcome = "success"
+    If cameWhen == "late" && !waitedBeside
+        outcome = "player_late"
+        Float late = (now - meetingGameTime) * 24.0
+        StorageUtil.SetFloatValue(npc, "Intel_MeetingLateHours", late)
+        Core.SendTaskNarration(npc, npcName + " waited at " + destination + " for " + playerName + " who arrived " + Travel.MeetingDelayWords(late) + " late.", player)
+    Else
+        Core.SendTaskNarration(npc, npcName + " met " + playerName + " at " + destination + " as agreed.", player)
+    EndIf
+    Core.StoreMeetingOutcome(npc, outcome, destination)
+    Core.NotifyPlayer(npcName + " met you at " + destination)
+    If ScheduledAgents[slot] == npc && ScheduledTimes[slot] == meetingGameTime
+        ClearScheduleSlot(slot)
+    EndIf
+    Return true
 EndFunction
 
 ; =============================================================================
@@ -998,3 +1135,241 @@ Function RegisterForNextDispatch()
         Core.RequestGameTimeTick(1.0)
     EndIf
 EndFunction
+
+; Only SkyrimNet's dialogue action enters here. Scripted follow-ups, the Director,
+; relayed messages and normal signed invitations still use ScheduleMeeting directly.
+Bool Function RequestPlayerMeeting(Actor akNPC, String destination, String timeCondition, String taskOrigin = "Schedule")
+    If !akNPC || !IntelEngine_API.MeetingWithPlayer(akNPC)
+        Return false
+    EndIf
+    ; A missing dialogue slot must never inherit the evening default used by scripted callers.
+    timeCondition = IntelEngine.StringTrim(timeCondition)
+
+    destination = IntelEngine.StringTrim(destination)
+    If destination == "last meeting"
+        ; Only the last appointment where BOTH were present supplies a venue. A missed
+        ; appointment, the current cell and either person's home are not evidence.
+        String outcome = StorageUtil.GetStringValue(akNPC, "Intel_MeetingOutcome", "")
+        If outcome == "success" || outcome == "npc_arrived_late" || outcome == "player_late" || outcome == "player_slightly_late"
+            destination = IntelEngine.StringTrim(StorageUtil.GetStringValue(akNPC, "Intel_MeetingOutcomeDest", ""))
+        Else
+            destination = ""
+        EndIf
+        ; A relative direction recorded on a past trip has no fixed destination today.
+        If destination == "home" || destination == "here" || destination == "inside" || destination == "outside"
+            destination = ""
+        EndIf
+    EndIf
+    ; Ask the player once, in the speaker's own voice. No task or journal entry yet.
+    Bool needPlace = MissingMeetingDetail(destination) || destination == "here" || destination == "last meeting" || destination == "my place" || destination == "your place" || destination == "same place" || destination == "the same place"
+    Bool needTime = MissingMeetingDetail(timeCondition)
+    If needPlace || needTime
+        String detail = "when"
+        If needPlace && needTime
+            detail = "when and where"
+        ElseIf needPlace
+            detail = "where"
+        EndIf
+        Core.TellFailure(akNPC, akNPC.GetDisplayName() + " asks " + detail + " to meet and waits for an answer.", Game.GetPlayer())
+        Return false
+    EndIf
+    Return ScheduleMeeting(akNPC, destination, timeCondition, taskOrigin)
+EndFunction
+
+Bool Function MissingMeetingDetail(String detail)
+    Return detail == "" || detail == "none" || detail == "null" || detail == "unknown" || detail == "__NOT_STATED__" || detail == "__LEAVE_EMPTY__"
+EndFunction
+
+; An unsigned invitation owns one independent road. No public alias, meeting
+; journal objective or slot containing the writer's name is created.
+Actor unsignedWriter
+ObjectReference unsignedTarget
+Package unsignedRoad
+Int unsignedTicket
+Bool handlingUnsigned
+
+Event OnUnsignedNotice(String eventName, String noticeText, Float number, Form sender)
+    If noticeText != ""
+        Core.NotifyPlayer(noticeText)
+        Core.PushDashboardState()
+    EndIf
+EndEvent
+
+; An invitation has no ordinary slot. Keep its road package until the
+; appointment hands off, expires or yields to a new assignment.
+Bool Function HoldsActor(Actor npc)
+    Return npc != None && npc == unsignedWriter && unsignedTicket > 0 && unsignedRoad != None && unsignedTarget != None
+EndFunction
+
+Function ReleaseUnsigned(Int ticket)
+    If ticket < 1 || ticket != unsignedTicket
+        Return
+    EndIf
+    Actor writer = unsignedWriter
+    ObjectReference where = unsignedTarget
+    Package road = unsignedRoad
+    unsignedTicket = 0
+    unsignedWriter = None
+    unsignedTarget = None
+    unsignedRoad = None
+    If writer && Core.FindSlotByActor(writer) < 0
+        ObjectReference linked = writer.GetLinkedRef(Core.IntelEngine_TravelTarget)
+        If road && (!linked || linked == where)
+            ActorUtil.RemovePackageOverride(writer, road)
+            If linked == where
+                PO3_SKSEFunctions.SetLinkedRef(writer, None, Core.IntelEngine_TravelTarget)
+            EndIf
+            writer.EvaluatePackage()
+        EndIf
+    EndIf
+EndFunction
+
+Function YieldUnsigned(Actor writer)
+    If writer && writer == unsignedWriter && unsignedTicket > 0
+        Int oldTicket = unsignedTicket
+        IntelEngine_API.UnsignedCheck(writer, oldTicket, 4)
+        ReleaseUnsigned(oldTicket)
+    EndIf
+EndFunction
+
+Function RestoreUnsigned()
+    handlingUnsigned = false
+    If unsignedTicket < 1
+        Return
+    EndIf
+    Int ticket = unsignedTicket
+    Actor writer = unsignedWriter
+    If !writer || !unsignedTarget || !unsignedRoad || IntelEngine_API.UnsignedCheck(writer, ticket, 0) != 5 || Core.FindSlotByActor(writer) >= 0 || FindScheduleSlotByAgent(writer) >= 0
+        ReleaseUnsigned(ticket)
+        Return
+    EndIf
+    ObjectReference linked = writer.GetLinkedRef(Core.IntelEngine_TravelTarget)
+    If linked && linked != unsignedTarget
+        YieldUnsigned(writer)
+        Return
+    EndIf
+    If ticket == unsignedTicket
+        PO3_SKSEFunctions.SetLinkedRef(writer, unsignedTarget, Core.IntelEngine_TravelTarget)
+        ActorUtil.AddPackageOverride(writer, unsignedRoad, Core.PRIORITY_TRAVEL, 1)
+        writer.EvaluatePackage()
+    EndIf
+EndFunction
+
+Event OnUnsigned(String eventName, String inviteAction, Float number, Form sender)
+    If handlingUnsigned
+        Return
+    EndIf
+    handlingUnsigned = true
+    RunUnsigned(inviteAction, number as Int, sender as Actor)
+    handlingUnsigned = false
+EndEvent
+
+Function RunUnsigned(String inviteAction, Int ticket, Actor writer)
+    If !writer || ticket < 1
+        Return
+    EndIf
+    If inviteAction == "end"
+        If IntelEngine_API.UnsignedCheck(writer, ticket, 4) == 4
+            ReleaseUnsigned(ticket)
+            Core.NotifyPlayer("The meeting from the letter has fallen through.")
+            Core.PushDashboardState()
+        EndIf
+        Return
+    EndIf
+    If inviteAction != "begin" && inviteAction != "walk"
+        ; The game courier handles a stamped individual reference. A stranger
+        ; does not acquire directions to the player's house through this.
+        WICourierScript mail = Quest.GetQuest("WICourier") as WICourierScript
+        Form paper = Game.GetFormFromFile(0x0058E9, "IntelEngine.esp")
+        If mail && mail.pCourierContainer && paper && inviteAction != ""
+            ObjectReference letter = Game.GetPlayer().PlaceAtMe(paper, 1, false, true)
+            If letter
+                If letter.SetDisplayName(inviteAction, true) && IntelEngine_API.UnsignedCheck(writer, ticket, 1) == 1
+                    mail.addRefToContainer(letter)
+                Else
+                    letter.Delete()
+                EndIf
+            EndIf
+        EndIf
+        Return
+    EndIf
+    If FindScheduleSlotByAgent(writer) >= 0 || Core.FindSlotByActor(writer) >= 0 || StorageUtil.GetIntValue(writer, "Intel_IsScheduledMeeting") == 1 || Travel.HoldsActor(writer)
+        If unsignedTicket == ticket
+            YieldUnsigned(writer)
+        EndIf
+        Return
+    EndIf
+    If inviteAction == "begin"
+        If unsignedTicket || writer.GetLinkedRef(Core.IntelEngine_TravelTarget) || ActorUtil.CountPackageOverride(writer) > 0 || writer.GetCurrentScene() || writer.IsInCombat()
+            Return
+        EndIf
+        ObjectReference where = IntelEngine_API.UnsignedVenue(writer, ticket)
+        Package road = Core.GetTravelPackage(1)
+        If !where || !road || IntelEngine_API.UnsignedCheck(writer, ticket, 2) != 2
+            Return
+        EndIf
+        unsignedWriter = writer
+        unsignedTarget = where
+        unsignedRoad = road
+        unsignedTicket = ticket
+        If Core.FindSlotByActor(writer) >= 0 || FindScheduleSlotByAgent(writer) >= 0 || writer.GetLinkedRef(Core.IntelEngine_TravelTarget)
+            YieldUnsigned(writer)
+            Return
+        EndIf
+        PO3_SKSEFunctions.SetLinkedRef(writer, where, Core.IntelEngine_TravelTarget)
+        ActorUtil.AddPackageOverride(writer, road, Core.PRIORITY_TRAVEL, 1)
+        writer.EvaluatePackage()
+        Return
+    EndIf
+    If unsignedTicket != ticket || writer != unsignedWriter
+        Return
+    EndIf
+    If writer.GetLinkedRef(Core.IntelEngine_TravelTarget) != unsignedTarget
+        YieldUnsigned(writer)
+        Return
+    EndIf
+    Bool signedNote = IntelEngine_API.UnsignedCheck(writer, ticket, 6) == 6
+    Int status = IntelEngine_API.UnsignedCheck(writer, ticket, 3)
+    If status == 5
+        Return
+    EndIf
+    ReleaseUnsigned(ticket)
+    If status == 3
+        String name = writer.GetDisplayName()
+        If signedNote
+            Core.NotifyPlayer(name + " is here for your meeting.")
+        Else
+            Core.NotifyPlayer(name + " wrote the unsigned invitation.")
+        EndIf
+        Core.PushDashboardState()
+        Actor player = Game.GetPlayer()
+        Core.SendPersistentMemory(writer, player, name + " met " + player.GetDisplayName() + " at the agreed place and acknowledged writing the invitation.")
+        If !IntelEngine_API.UnsignedOffer(writer, ticket)
+            Core.SendTaskNarration(writer, "You arranged this meeting by letter. Acknowledge it in your own words. You wanted to get to know this person better. Keep it understated. Do not invent shared history or presume mutual interest.", player)
+        EndIf
+    ElseIf status == 4
+        Core.NotifyPlayer("The meeting from the letter has passed.")
+        Core.PushDashboardState()
+    EndIf
+EndFunction
+
+Bool Function PartnerOccupied(Actor who)
+    Return !who || who.IsDead() || who.IsDisabled() || who.IsChild() || who.IsInCombat() || who.IsHostileToActor(Game.GetPlayer()) || who == unsignedWriter || FindScheduleSlotByAgent(who) >= 0 || Core.FindSlotByActor(who) >= 0 || Core.WaitsWithoutSlot(who) || Core.HeldByTheGame(who) || IntelEngine_API.HasOpenStory(who)
+EndFunction
+
+Event OnPartnerOffer(String eventName, String token, Float number, Form sender)
+    Actor who = sender as Actor
+    If !who
+        Return
+    EndIf
+    String place = IntelEngine_API.PartnerField(who, token, false)
+    String whenText = IntelEngine_API.PartnerField(who, token, true)
+    If place == "" || whenText == ""
+        Return
+    EndIf
+    If place != "none" && !PartnerOccupied(who) && ScheduleMeeting(who, place, whenText, "Partner meeting")
+        IntelEngine_API.PartnerMeeting(who, "scheduled")
+    Else
+        IntelEngine_API.PartnerMeeting(who, "declined_or_unavailable")
+    EndIf
+EndEvent

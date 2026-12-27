@@ -1,0 +1,61 @@
+IntelEngine Native Plugin
+Copyright 2026 Galanx
+
+This product includes software developed by Galanx.
+
+"IntelEngine" is a trademark of Galanx. The Apache License 2.0 grants
+copyright and patent rights to this software but, per Section 6 of the
+License, does not grant permission to use the "IntelEngine" name, logo,
+or other Galanx trademarks except as required to describe the origin of
+the Work and to reproduce the content of this NOTICE file.
+
+Forks, derivative works, and redistributions must:
+  * retain this NOTICE and the accompanying LICENSE file, and
+  * be renamed so as not to imply endorsement by, or affiliation with,
+    Galanx, and must not use the "IntelEngine" name in the project
+    title, package name, or marketing without prior written permission
+    from Galanx.
+
+Attribution must be preserved in source distributions and in any
+documentation or "about" screens that list third-party components.
+
+Third-party component: SNRelationships_API.h (SkyrimNet Relationships, deadohiosky48)
+Source: https://github.com/deadohiosky48/SkyrimNet-Relationships (native/include/SkyrimNetRelationships/SNRelationships_API.h, commit 3f43191)
+Copied unchanged into SKSE/src/third_party/. Its own notice: this file only may be copied into another project,
+changed, and distributed with it, free of charge; the rest of SkyrimNet Relationships stays under its own licence.
+
+Third-party component: PublicAPIMemoryQuery.h (SkyrimNet's plugin API, Fateless.Ai)
+Source: SkyrimNet's plugin API headers as of SkyrimNet 1.4.2 (MinLL/SkyrimNet, include/PublicAPIMemoryQuery.h, commit 26e991f;
+the same files SkyrimNet gives mod authors in its developer kit, CppAPI/).
+Copied unchanged into SKSE/src/third_party/. Its own notice: SPDX-License-Identifier MIT, "SkyrimNet's plugin API headers
+are MIT licensed: include them in any mod, open or closed source. SkyrimNet itself is not open source." (SkyrimNet's
+changelog for Beta 28, "API headers are MIT licensed", says the same of PublicAPI.h and PublicAPIMemoryQuery.h.)
+
+Third-party component: CommonLibSSE (MinLL/CommonLibVR v4.39.5)
+Source: https://github.com/MinLL/CommonLibVR
+Revision: 550cc4fb9114649dcf526d1f3d73d710c5d7003b
+Local build correction: the generated SE/AE TESObjectREFR header omits the
+VR-only Unk_8C virtual declaration to preserve the engine's virtual slots.
+The pinned upstream checkout remains unchanged.
+
+MIT License
+
+Copyright (c) 2018 Ryan-rsm-McKenzie
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

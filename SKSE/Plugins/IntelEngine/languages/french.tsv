@@ -3,6 +3,8 @@
 #   meta   what language this is (code, codes, name, game = the word in Skyrim.ini's sLanguage, script)
 #   time   words of time. The key is English as the time reader knows it; the value is every form, | between them.
 #   place  words of place ("home", "outside", "upstairs"): the same way.
+#   title  who holds an office in a hold ("the jarl"): ruler, steward, wizard (the court's), housecarl; * other words
+#          of rank that may stand beside a name ("captain"). The same way.
 #   none   the words for "none" / "nobody" / "nothing".
 #   free   little words that stand beside a name and are no part of it (articles, prepositions).
 #   label  what the player reads: the English sentence with {1} {2} for names, then the same in this language.
@@ -62,6 +64,12 @@ place	kitchen	la cuisine|à la cuisine|cuisine
 place	bath	le bain|au bain|bain|les bains|source chaude
 place	river	la rivière|à la rivière|rivière|riviere|le fleuve
 place	lake	le lac|au lac|lac
+
+title	ruler	jarl
+title	steward	chambellan|chambellane|intendant|intendante
+title	wizard	sorcier de la cour|sorcière de la cour|mage de la cour|mage de cour
+title	housecarl	huscarl
+title	*	thane|capitaine|commandant
 
 none	none	aucun|aucune|personne|rien|nulle part|néant|sans
 
@@ -172,7 +180,9 @@ label	Lead the way	Montrez-moi le chemin
 label	Let them in	Faire entrer
 label	Not interested	Sans moi
 label	Send them away	Renvoyer
+label	Ask {1} to let them in	Demander à {1} d'ouvrir
 label	{1} is knocking at your door.	{1} frappe à votre porte.
+label	{1} knocks firmly and asks for a word.	{1} frappe avec insistance et demande à vous parler.
 label	Give the {1} back to {2}?	Rendre à {2} : {1} ?
 label	Give {1} back to {2}?	Rendre à {2} : {1} ?
 label	Give {1} to {2}?	Donner à {2} : {1} ?
@@ -181,15 +191,39 @@ label	Bad Blood	Vieille rancune
 label	Murder in {1}	Meurtre à {1}
 label	A Story	Une histoire
 label	Tell {1} how it ended	Dire à {1} comment cela s'est fini
-label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} gold.	On a volé {1}. {2} vous demande de retrouver le voleur et de rapporter l'objet. Récompense : {3} pièces d'or.
-label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} gold.	Vieille rancune : {1} et {2} se sont brouillés pour deux cents pièces d'or empruntées par {3}. {4} vous demande de régler l'affaire avec {5}, d'une façon ou d'une autre. Récompense : {6} pièces d'or.
-label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Vieille rancune : {1} raconte à l'auberge que {2} escroque les gens. {3} vous demande de régler l'affaire avec {4}, d'une façon ou d'une autre. Récompense : {5} pièces d'or.
-label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Vieille rancune : {1} a insulté en public la famille de {2}. {3} vous demande de régler l'affaire avec {4}, d'une façon ou d'une autre. Récompense : {5} pièces d'or.
-label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Vieille rancune : {1} affirme que {2} a triché aux dés. {3} vous demande de régler l'affaire avec {4}, d'une façon ou d'une autre. Récompense : {5} pièces d'or.
-label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1} vous demande de découvrir qui a tué {2} et de nommer le coupable, preuve à l'appui. Récompense : {3} pièces d'or.
-label	{1} Reward: {2} gold.	{1} Récompense : {2} pièces d'or.
-label	{1} Reward: {2} gold and a lesson in their craft.	{1} Récompense : {2} pièces d'or et une leçon de son métier.
-label	{1} Reward: {2} gold and something of their trade.	{1} Récompense : {2} pièces d'or et quelque chose de son commerce.
+label	Hear what {1} says to it	Écouter ce que {1} en dit
+label	Hear what {1} has to say	Écouter ce que {1} en dit
+label	Tell {1} that {2} is dead	Annoncer à {1} : {2} n'est plus en vie
+label	Find out who is following me	Découvrir qui me suit
+label	Speak with {1}	Parler à {1}
+label	Find {1} at the heart of {2}	Trouver {1} au cœur de ce lieu : {2}
+label	{1} still has it: {2}.	{1} l'a encore : {2}.
+label	{1} still has it at home: {2}.	{1} l'a encore à la maison : {2}.
+label	What do you tell {1}?	Que dites-vous à {1} ?
+label	Only what I did and saw	Seulement ce que j'ai fait et vu
+label	What do you say to it?	Qu'en dites-vous ?
+label	What do you say to that?	Qu'en dites-vous ?
+label	Take the road to {1}	Prendre la route vers {1}
+label	An unsigned note found its way to me: "{1}"	Un billet sans signature m'est parvenu : "{1}"
+label	Somebody left word for me and gave no name: "{1}"	Quelqu'un a laissé un message pour moi sans donner de nom : "{1}"
+label	A scrap of paper was slipped into my pack, and I never saw by whom: "{1}"	Un bout de papier a été glissé dans mon sac, et je n'ai pas vu par qui : "{1}"
+label	A letter with a blank seal was waiting for me: "{1}"	Une lettre au sceau vierge m'attendait : "{1}"
+label	If you want to know more, come alone to the road to {1}.	Si tu veux en savoir plus, viens sans personne sur la route vers {1}.
+label	Their leader let me know who had sent them: "{1}"	Leur chef m'a fait savoir qui les avait envoyés : "{1}"
+label	{1} paid us, and that is all you need to know.	{1} nous a payés, et tu n'as pas besoin d'en savoir plus.
+label	They beat me down and left me lying in the road.	Ils ont eu le dessus et sont partis en me laissant à terre sur la route.
+label	They did not find what I carry.	Ils n'ont pas trouvé ce que je porte sur moi.
+label	There is more to it	Ce n'est pas tout
+label	I told {1} what I had done and seen, and no more than that.	J'ai dit à {1} ce que j'avais fait et vu, et rien de plus.
+label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} septims.	On a volé {1}. {2} vous demande de retrouver le voleur et de rapporter l'objet. Récompense : {3} pièces d'or.
+label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} septims.	Vieille rancune : {1} et {2} se sont brouillés pour deux cents pièces d'or empruntées par {3}. {4} vous demande de régler l'affaire avec {5}, d'une façon ou d'une autre. Récompense : {6} pièces d'or.
+label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Vieille rancune : {1} raconte à l'auberge que {2} escroque les gens. {3} vous demande de régler l'affaire avec {4}, d'une façon ou d'une autre. Récompense : {5} pièces d'or.
+label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Vieille rancune : {1} a insulté en public la famille de {2}. {3} vous demande de régler l'affaire avec {4}, d'une façon ou d'une autre. Récompense : {5} pièces d'or.
+label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Vieille rancune : {1} affirme que {2} a triché aux dés. {3} vous demande de régler l'affaire avec {4}, d'une façon ou d'une autre. Récompense : {5} pièces d'or.
+label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1} vous demande de découvrir qui a tué {2} et de nommer le coupable, preuve à l'appui. Récompense : {3} pièces d'or.
+label	{1} Reward: {2} septims.	{1} Récompense : {2} pièces d'or.
+label	{1} Reward: {2} septims and a lesson in their craft.	{1} Récompense : {2} pièces d'or et une leçon de son métier.
+label	{1} Reward: {2} septims and something of their trade.	{1} Récompense : {2} pièces d'or et un article de son commerce.
 label	Settle it with {1} here and now, with your fists?	Régler ça avec {1} ici et maintenant, aux poings ?
 label	{1} stole {2}. What will you do with {3}?	{1} a volé {2}. Que ferez-vous de {3} ?
 label	How will you settle it between {1} and {2}?	Comment réglerez-vous l'affaire entre {1} et {2} ?
@@ -201,32 +235,41 @@ label	Let {1} go	Laisser partir {1}
 label	Settle it with your fists against {1}	Régler ça aux poings contre {1}
 label	Talk them into making peace	Les convaincre de faire la paix
 label	Talk {1} round (Speech)	Faire changer d'avis {1} (Éloquence)
-label	Pay {1} {2} gold to let it go	Payer pour clore l'affaire : {1} {2} pièces d'or
+label	Pay {1} {2} septims to let it go	Payer pour clore l'affaire : {1} {2} pièces d'or
 label	Accuse {1}	Accuser {1}
 label	{1} (Speech)	{1} (Éloquence)
 label	Bounty: {1}	Prime : {1}
 label	Into {1} with {2}	À {1} avec {2}
 label	A Request	Une requête
-label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1} vous demande de récupérer un bien volé ({2}) à {3}. Récompense : {4} pièces d'or.
-label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1} vous demande de récupérer un bien volé ({2}) à {3}. Récompense : {4} pièces d'or.
-label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1} vous demande de récupérer un bien volé ({2}) à {3}. Récompense : {4} pièces d'or.
-label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1} vous demande de régler son compte à {2}, à {3}. Récompense : {4} pièces d'or.
+label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} septims.	{1} vous demande de récupérer un bien volé ({2}) à {3}. Récompense : {4} pièces d'or.
+label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} septims.	{1} vous demande de récupérer un bien volé ({2}) à {3}. Récompense : {4} pièces d'or.
+label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} septims.	{1} vous demande de récupérer un bien volé ({2}) à {3}. Récompense : {4} pièces d'or.
+label	{1} asks you to deal with {2} at {3}. Reward: {4} septims.	{1} vous demande de régler son compte à {2}, à {3}. Récompense : {4} pièces d'or.
 label	{1} asks to be taken to {2}.	{1} vous demande une escorte. Destination : {2}.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1} et {2} s'apprêtent à nettoyer {3} et vous demandent d'entrer avec eux. Dites oui : ils vous suivent à l'intérieur et partagent le butin ; dites non : ils entrent sans vous.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1} s'apprête à nettoyer {2} et vous demande d'entrer aussi. Dites oui : {3} vous suit à l'intérieur et partage le butin ; dites non : {4} entre sans vous.
 label	{1} and {2} are on their way to clear out {3} and ask you to come along. Say yes and they follow you there and share what you find; say no and they go alone.	{1} et {2} sont en route pour nettoyer {3} et vous demandent de venir. Dites oui : ils vous suivent jusque-là et partagent le butin ; dites non : ils y vont sans vous.
 label	{1} is on the way to clear out {2} and asks you to come along. Say yes and {3} follows you there and shares what you find; say no and {4} goes alone.	{1} est en route pour nettoyer {2} et vous demande de venir. Dites oui : {3} vous suit jusque-là et partage le butin ; dites non : {4} y va sans vous.
-label	Your share of the spoils: {1} gold.	Votre part du butin : {1} pièces d'or.
+label	Your share of the spoils: {1} septims.	Votre part du butin : {1} pièces d'or.
 label	{1} pleads for help rescuing {2} near {3}.	{1} implore votre aide pour secourir {2} près de {3}.
 label	{1} tells you about {2} near {3}.	{1} vous parle de {2} près de {3}.
 label	{1} rallies you to fight alongside the {2} near {3}.	{1} vous exhorte à combattre aux côtés du camp {2} près de {3}.
 label	{1} urges you to rescue {2} for the {3} near {4}.	{1} vous presse de secourir {2} pour le camp {3}, près de {4}.
 label	{1} tells you about trouble near {2}.	{1} vous parle d'ennuis près de {2}.
-label	You gave {1} {2} gold.	Vous donnez à {1} {2} pièces d'or.
+label	You gave {1} {2} septims.	Vous donnez à {1} {2} pièces d'or.
 label	{1} gave you {2} (2).	{1} vous donne {2} (2).
 label	{1} gave you {2} gold.	{1} vous donne {2} pièces d'or.
+label	{1} gave you {2} septims.	{1} vous donne {2} pièces d'or.
+label	{1} gave {2} {3} septims for you.	{1} remet à {2} {3} pièces d'or pour vous.
 label	{1} showed you something of their craft ({2}).	{1} vous montre un tour de son métier ({2}).
 label	{1} gave you something of their trade.	{1} vous donne quelque chose de son commerce.
+label	{1} has sent you {2} septims.	{1} vous envoie {2} pièces d'or.
+label	{1} had put {2} septims aside for you.	{1} avait mis {2} pièces d'or de côté pour vous.
+label	{1} had put {2} septims aside for you, and they have been sent on to you.	{1} avait mis {2} pièces d'or de côté pour vous ; on vous les a fait parvenir.
+label	{1} brought you notes on {2}'s craft ({3}).	{1} vous apporte des notes sur le métier de {2} ({3}).
+label	{1} has sent you notes on their craft ({2}).	{1} vous envoie des notes sur son métier ({2}).
+label	{1} brought you something of {2}'s trade.	{1} vous apporte un article du commerce de {2}.
+label	{1} has sent you something of their trade.	{1} vous envoie un article de son commerce.
 label	What you did taught you something: {1}.	Ce que vous avez fait vous a appris quelque chose : {1}.
 label	You have two active stories. This offer will still be here later.	Vous avez déjà deux histoires en cours. Cette offre tiendra encore plus tard.
 label	{1} gave you {2}.	{1} vous donne {2}.
@@ -270,17 +313,25 @@ label	{1} could not find {2} to deliver the message.	{1} n'a pas trouvé {2} pou
 label	{1} delivered a message to {2} and is heading back	{1} a remis le message à {2} et revient
 label	{1} delivered the message	{1} a remis le message
 label	{1} escorted {2} to {3}	{1} a escorté {2} jusqu'à {3}
+label	{1} escorted {2} to their destination	{1} a escorté {2} jusqu'à destination
+label	{1} could not get {2} to {3}	{1} n'a pas pu mener {2} jusqu'à {3}
+label	{1} could not get {2} to their destination	{1} n'a pas pu mener {2} à destination
 label	{1} found {2}	{1} a trouvé {2}
 label	{1} gave up the search for {2}	{1} a abandonné la recherche de {2}
 label	{1} is already right here; no delivery task started.	{1} est déjà sur place ; aucune livraison lancée.
+label	{1} is already right here; no delivery was arranged.	{1} est déjà sur place ; aucune livraison prévue.
+label	{1} cannot tell who is meant by {2}: {3}.	{1} ne sait pas qui est désigné par {2} : {3}.
 label	{1} is escorting {2} to {3}	{1} escorte {2} jusqu'à {3}
+label	{1} is escorting {2} to their destination	{1} escorte {2} jusqu'à destination
 label	{1} is going to escort {2} to {3}	{1} va escorter {2} jusqu'à {3}
 label	{1} is going to search for {2}	{1} part à la recherche de {2}
 label	{1} lost their escort target	{1} a perdu la personne escortée
+label	{1} goes their own way instead of going along with {2}	{1} suit son propre chemin au lieu d'accompagner {2}
 label	{1} returned from delivering message to {2}	{1} est de retour après le message porté à {2}
 label	{1} went to deliver a message to {2}	{1} part porter un message à {2}
 label	{1} went to find {2}	{1} part chercher {2}
 label	{1}: {2} refused - {3}	{1} : {2} a refusé - {3}
+label	{1}: {2} refused - was busy	{1} : {2} a refusé, faute de temps
 label	{1} wants to go fetch {2}.	{1} veut aller chercher {2}.
 label	{1} wants to help search for {2}.	{1} veut aider à rechercher {2}.
 label	{1} wants to escort {2} to {3}.	{1} veut escorter {2} jusqu'à {3}.
@@ -341,11 +392,17 @@ label	{1} can no longer lead the way. The map marker shows where to go.	{1} ne p
 label	{1} didn't make it.	{1} n'a pas survécu.
 label	{1} has been freed!	{1} est libre !
 label	{1} gave you an answer for {2}.	{1} vous confie une réponse pour {2}.
+label	{1} gave you an answer for them.	{1} vous confie une réponse à rapporter.
 label	{1} gave you more time.	{1} vous accorde plus de temps.
 label	{1} is coming with you to see {2}.	{1} vous accompagne pour voir {2}.
+label	{1} is coming with you to see them.	{1} vous accompagne.
 label	{1} needs it within half a day now.	{1} en a désormais besoin sous une demi-journée.
 label	{1} no longer needs your help with it.	{1} n'a plus besoin de votre aide pour cela.
+label	Reach {1} and stay until the danger passes.	Rejoignez {1} et restez jusqu'à ce que le danger soit passé.
+label	Stay with {1} until the fighting ends.	Restez avec {1} jusqu'à la fin des combats.
+label	{1} survived the encounter.	{1} a survécu à l'affrontement.
 label	{1} will come with you to see {2} once done here.	{1} vous accompagnera voir {2} une fois libre ici.
+label	{1} will come with you to see them once done here.	{1} vous accompagnera une fois libre ici.
 label	{1} will give you {2} gold for it.	{1} vous en donnera {2} pièces d'or.
 label	{1} arrived at {2}	{1} arrive à {2}
 label	{1} arrived late to {2} and eventually gave up waiting for you	{1} a eu du retard pour {2} et a fini par renoncer à vous attendre
@@ -359,6 +416,28 @@ label	Stay a while longer	Reste encore un peu
 label	Go well	Bonne route
 label	{1} headed off to {2}	{1} se met en route pour {2}
 label	{1} left {2}	{1} a quitté {2}
+label	{1} is going outside	{1} va dehors
+label	{1} is going inside	{1} va à l'intérieur
+label	{1} is going upstairs	{1} va à l'étage
+label	{1} is going downstairs	{1} va en bas
+label	{1} is going to the back	{1} va à l'arrière
+label	{1} is outside now	{1} est maintenant dehors
+label	{1} is inside now	{1} est maintenant à l'intérieur
+label	{1} is upstairs now	{1} est maintenant à l'étage
+label	{1} is downstairs now	{1} est maintenant en bas
+label	{1} is in the back now	{1} est maintenant à l'arrière
+label	{1} is at the door now	{1} est maintenant à la porte
+label	{1} has moved on	{1} a repris sa route
+label	{1} wants to go outside.	{1} veut aller dehors.
+label	{1} wants to go inside.	{1} veut aller à l'intérieur.
+label	{1} wants to go upstairs.	{1} veut aller à l'étage.
+label	{1} wants to go downstairs.	{1} veut aller en bas.
+label	{1} wants to go to the back.	{1} veut aller à l'arrière.
+label	{1} wants to go outside, then meet you at {2}.	{1} veut aller dehors, puis vous retrouver à {2}.
+label	{1} wants to go inside, then meet you at {2}.	{1} veut aller à l'intérieur, puis vous retrouver à {2}.
+label	{1} wants to go upstairs, then meet you at {2}.	{1} veut aller à l'étage, puis vous retrouver à {2}.
+label	{1} wants to go downstairs, then meet you at {2}.	{1} veut aller en bas, puis vous retrouver à {2}.
+label	{1} wants to go to the back, then meet you at {2}.	{1} veut aller à l'arrière, puis vous retrouver à {2}.
 label	{1} met you at {2}	{1} vous rejoint à {2}
 label	{1} never made it to the meeting at {2}	{1} n'a jamais atteint le rendez-vous à {2}
 label	The {1} now count you an Auxiliary.	{1} : vous avez désormais le rang d'Auxiliaire.
@@ -408,14 +487,26 @@ label	Page after page in the same hand: some entries a line long, some running o
 label	A few lines, written in haste.	Quelques lignes, écrites à la hâte.
 label	Press {1} to answer, or just say it.	Appuyez sur {1} pour répondre, ou dites-le simplement.
 label	Press {1} to answer.	Appuyez sur {1} pour répondre.
+label	Point at your answer, or just say it.	Désignez votre réponse, ou dites-la simplement.
+label	Point at your answer.	Désignez votre réponse.
 label	Arrows and Enter to answer. Esc to keep playing.	Flèches et Entrée pour répondre. Échap pour continuer à jouer.
 label	Hold the arrow shown on your answer, or answer them in your own words.	Maintenir la flèche indiquée sur la réponse, ou répondre avec ses propres mots.
 label	Hold the arrow shown on your answer.	Maintenir la flèche indiquée sur la réponse.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Les fenêtres d’IntelEngine nécessitent Magelight UI 1.7.1 ou plus récent : il est fourni avec l’installateur d’IntelEngine.
+label	IntelEngine: the story model gives no answer, so the world stays quieter for now.	IntelEngine : le modèle des histoires ne répond pas ; le monde reste plus calme pour l'instant.
+label	IntelEngine: the story model's answers are cut off, so it writes no new stories for now.	IntelEngine : les réponses du modèle des histoires sont coupées ; pour l'instant, il n'en écrit plus.
+label	Tasks on the dashboard ({1}) says where to look.	La page "Tâches" du tableau de bord ({1}) dit où regarder.
+label	SkyrimNet's AI Models page is the place to look.	C'est sur la page "AI Models" de SkyrimNet qu'il faut regarder.
+label	IntelEngine: {1} opens the map, the talk of the day and your stories.	IntelEngine : {1} ouvre la carte, les rumeurs du jour et vos histoires.
+label	Ctrl	Ctrl
+label	Shift	Maj
+label	Alt	Alt
 label	{1} wants to travel to {2}, then meet you at {3}.	{1} veut se rendre à {2}, puis vous retrouver à {3}.
 label	{1} wants to lead you to {2}.	{1} veut vous conduire à {2}.
 label	{1} is leading the way to {2}	{1} vous montre le chemin : {2}
 label	{1} brought you to {2}	{1} vous a conduit à {2}
+label	{1} found the door of {2} locked and gave up	{1} a trouvé la porte de {2} verrouillée et a renoncé
+label	The door stays locked. {1} waits outside.	La porte reste verrouillée. {1} attend dehors.
 label	{1} gave up leading the way to {2}	{1} a renoncé à vous conduire à {2}
 label	{1} asks you to come for a drink with them at {2}.	{1} vous propose de boire un verre ensemble à {2}.
 label	{1} asks you to come for a drink with them at the inn.	{1} vous propose de boire un verre ensemble à l'auberge.
@@ -424,3 +515,51 @@ label	{1} asks you to share a meal with them at the inn.	{1} vous propose de par
 label	{1} asks you to go round the market in {2} with them.	{1} vous propose de faire ensemble le tour du marché de {2}.
 label	{1} asks you to go hunting with them.	{1} vous propose d'aller chasser ensemble.
 label	{1} asks you to take a walk with them.	{1} vous propose de faire une promenade ensemble.
+label	Ask me later	Demandez-moi plus tard
+label	No, thanks	Non, merci
+label	Auto-follow	Suivre automatiquement
+label	Cannot send {1} right now.	Impossible d'envoyer {1} pour l'instant.
+label	Choose a nearby, available follower and a public destination.	Choisissez un compagnon disponible à proximité et une destination publique.
+label	Choose two different people for a conversation or rumor.	Choisissez deux personnes différentes pour une conversation ou une rumeur.
+label	Could not change pace. Check the current travel task.	Impossible de changer l'allure. Vérifiez la tâche de voyage en cours.
+label	Follow manually	Suivre manuellement
+label	Keep following	Continuer à suivre
+label	Meeting from the letter cancelled.	Le rendez-vous de la lettre est annulé.
+label	Quest designer: check the draft or wait for the writer to finish.	Création de quêtes : vérifiez le brouillon ou attendez que l'histoire soit écrite.
+label	Quest designer: checking the story with the local cast.	Création de quêtes : vérification de l'histoire avec les personnages du lieu.
+label	Say nothing	Ne rien dire
+label	Stop following automatically and take control?	Arrêter de suivre automatiquement et reprendre la main ?
+label	Take control	Reprendre la main
+label	These two have already exchanged this news.	Ces deux personnes se sont déjà raconté cette nouvelle.
+label	{1} cannot be sent now: another visitor is on the way to you, or it is about the hour of your wedding.	Impossible d'envoyer {1} pour l'instant : quelqu'un d'autre est déjà en route vers vous, ou l'heure de votre mariage approche.
+label	{1} arrived - {2} has not arrived yet	{1} est sur place - {2} n'est pas encore là
+label	{1} found {2} but could not bring them over	{1} a trouvé {2} mais n'a pas pu l'amener jusqu'à vous
+label	Go together	Y aller ensemble
+label	I'll lead	J'ouvre la marche
+label	No guide slot is free right now.	Aucun emplacement de guide n'est libre pour l'instant.
+label	The route is no longer available.	Cet itinéraire n'est plus disponible.
+label	Who should lead?	Qui ouvre la marche ?
+label	The meeting from the letter has fallen through.	Le rendez-vous de la lettre est tombé à l'eau.
+label	The meeting from the letter has passed.	L'heure du rendez-vous de la lettre est passée.
+label	{1} is here for your meeting.	{1} est là pour votre rendez-vous.
+label	{1} wrote the unsigned invitation.	C'est {1} qui a écrit l'invitation non signée.
+label	A challenge	Un défi
+label	A letter was entrusted to Skyrim's courier.	Une lettre a été confiée au coursier de Bordeciel.
+label	A letter was left at a familiar front door.	Une lettre a été déposée devant une porte familière.
+label	A letter was left with an innkeeper.	Une lettre a été laissée dans une auberge.
+label	Hear them out	Écouter d'abord
+label	No letter sent. Check letter timing and available delivery routes.	Aucune lettre envoyée. Vérifiez l'intervalle entre les lettres et les moyens de remise disponibles.
+label	Settle this with fists, or hear them out?	Régler ça aux poings, ou écouter d'abord ?
+label	{1} couldn't reach the door. {2} is waiting outside.	{1} n'a pas pu atteindre la porte. {2} attend dehors.
+label	Another social trip has started. Refresh before replacing it.	Un autre trajet pour une rencontre a commencé. Actualisez avant de le remplacer.
+label	Choose news the other person can actually receive.	Choisissez une nouvelle que l'autre personne peut recevoir.
+label	No one is free to make this trip. No conversation took place.	Personne n'est libre de faire ce trajet. La conversation n'a pas eu lieu.
+label	No room for another trip under the current task limit.	La limite de tâches actuelle ne permet pas d'ajouter un trajet.
+label	Social trip changed. Refresh before replacing it.	Le trajet pour la rencontre a changé. Actualisez avant de le remplacer.
+label	Social trip is already ending. Refresh before replacing it.	Le trajet pour la rencontre touche à sa fin. Actualisez avant de le remplacer.
+label	The pair moved apart before they could speak.	Les deux personnes se sont éloignées avant de pouvoir se parler.
+label	The previous trip no longer owns this person.	Cette personne n'est plus chargée du trajet précédent.
+label	These two cannot meet here. Choose people closer together.	Ces deux personnes ne peuvent pas se rencontrer ici. Choisissez deux personnes plus proches l'une de l'autre.
+label	These two cannot speak to each other right now.	Ces deux personnes ne peuvent pas se parler pour le moment.
+label	This conversation cannot start while a participant is occupied.	La conversation ne peut pas commencer tant que l'une des deux personnes est occupée.
+label	This person has another task now.	Cette personne a maintenant une autre tâche.

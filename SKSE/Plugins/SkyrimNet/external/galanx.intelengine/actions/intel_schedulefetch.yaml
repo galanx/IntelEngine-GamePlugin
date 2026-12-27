@@ -1,18 +1,20 @@
 version: 2
 name: Intel_ScheduleFetch
-label: fetch someone later
-summary: "Agree to go and bring a named person here at a set later time; you stay here until then."
+label: arrange a later fetch
+summary: "Agree now, in this line, to go and bring a named person here at a set later time."
 description: >
-  You agree, in this line, to go and bring a specific person at a later time, because someone asked you to.
-  You stay where you are now and go when the time comes.
+  In this line you agree to go and bring a specific person here at a specific later time, because someone asked you to.
+  Agreeing is the action, and it happens in this line; you stay where you are now and go when the time comes.
 
   Do NOT use this when:
   - they are to be fetched now (that is fetching a person);
-  - only words are to be carried later (that is a delivery planned for later);
-  - it is a place you are to go to later (that is meeting there later);
+  - only words are to be carried later (that is telling or asking later);
+  - it is a place you are to go to later (that is arranging a meeting);
+  - you refuse, or promise nothing;
   - nobody asked you: never give yourself this task.
 category: movement
 risk: medium
+minConfidence: 0.5
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_Schedule
@@ -35,7 +37,8 @@ parameterMapping:
     description: >
       The person to bring: a named person or a hold guard ("Ysolda", "Whiterun Guard"), never a made-up role
       ("Soldier", "Courier", "Traveler"). The name exactly as it stands in the game and the conversation, in the
-      game's language and in its plain form: no case ending, no article, never translated.
+      game's language and in its plain form: no case ending, no article, never translated. When your line only says
+      "him" or "her", the one you two were just speaking of.
   - type: dynamic
     name: timeCondition
     slot: when
@@ -57,6 +60,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

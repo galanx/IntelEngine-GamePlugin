@@ -3,6 +3,7 @@
 {% set intelStorylines = get_intelengine_storylines(actorUUID) %}
 {% if intelStorylines != "" %}
 {{ intelStorylines }}
+Use the latest known outcome. A resolved request stays closed unless new evidence changes it.
 {% endif %}
 {% endif %}
 {% endif %}

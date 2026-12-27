@@ -6,9 +6,9 @@ description: >
   WHEN TO USE: Someone asks you to relay a specific message to a specific person at a future time.
 
   WHEN NOT TO USE:
-  - Deliver the message NOW — use DeliverMessage instead
+  - Deliver the message NOW, even about a later event — use DeliverMessage instead
   - Fetch a PERSON later — use ScheduleFetch instead
-  - Go to a PLACE later — use ScheduleMeeting instead
+  - A later meeting with the player — use ScheduleMeeting instead
   - Nobody asked — do not self-assign
 
 questEditorId: IntelEngine
@@ -22,7 +22,8 @@ parameterMapping:
   - type: dynamic
     name: targetName
     description: >
-      Who to deliver the message to. Must be a named NPC or hold guard (e.g., "Nazeem", "Riften Guard").
+      Who to deliver the message to: a named NPC, a hold guard (e.g., "Nazeem", "Riften Guard"), or the hold's jarl,
+      steward or court wizard by title, with the hold if one was named ("the jarl", "the steward of Riften").
       INVALID: "Soldier", "Courier", "Messenger", "Bandit", "Traveler".
       Write the name exactly as it stands in the game and the context, in the game's language and in its plain
       form: no case ending, no article, never translated.
@@ -40,6 +41,8 @@ parameterMapping:
       "tomorrow morning").
   - type: dynamic
     name: meetLocation
+    optional: true
+    default: "none"
     description: >
       If the message includes a meeting request, provide a specific named location
       (inn, shop, keep, landmark — NOT a hold or province name).
@@ -47,6 +50,8 @@ parameterMapping:
       If NOT a meeting request: set this to "none"
   - type: dynamic
     name: meetTime
+    optional: true
+    default: "none"
     description: >
       If the message includes a meeting time, provide it.
       Write it in English in one of these forms, whatever language you are speaking: "today 18:00",
@@ -67,6 +72,10 @@ eligibilityRules:
     logicalOperator: "AND"
     required: true
   - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
       - decoratorName: is_in_combat
         arguments: ["currentActor"]
         comparisonOperator: "=="

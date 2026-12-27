@@ -1,0 +1,13 @@
+{# SkyrimNet's travel history (0600_relationships) knows hired followers only, by the game's own faction for them. Of everybody else it says "has never been a member of the party", also of a companion who came along by a follower mod, and that line made them speak to the player as to a stranger. So, right after it: what this mod saw of the road (LivingWorld::TravelNote), or else that their own memory counts for more than that list. No memory, no journey: tried on all four models, nobody made one up. #}
+{% if render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" %}
+{% if actorUUID and isValidActor(actorUUID) and not is_player(actorUUID) %}
+{% if not is_follower(actorUUID) and not is_in_faction(actorUUID, "DismissedFollowerFaction") %}
+{% set intelRoad = get_intelengine_travelled(actorUUID) %}
+{% if intelRoad != "" %}
+- {{ intelRoad }}
+{% else %}
+- That covers hired followers only. What {{ decnpc(actorUUID).name }} remembers of {{ player.name }} counts for more.
+{% endif %}
+{% endif %}
+{% endif %}
+{% endif %}

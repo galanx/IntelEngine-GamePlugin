@@ -1,10 +1,28 @@
-{# Last bio submodule in "full" mode (7100_memories is the previous one); set by StoryEngine on arrival, cleared by Core.ReleaseLinger. #}
+{# Private, per-speaker context. The native cue ends on speech, dismissal, timeout or load. #}
 {% if render_mode == "full" %}
 {% if actorUUID and isValidActor(actorUUID) %}
+{% set cue = get_intelengine_visit_cue(actorUUID) %}
+{% set revision = get_intelengine_correction(actorUUID) %}
+{% if revision != "" %}
+Private hearsay, superseding the earlier account. {{ revision }}
+Use this only if the subject comes up. Do not repeat the old version as fact or assume anyone else knows.
+{% endif %}
+{% if cue == "opening" %}
 {% set purpose = papyrus_util("GetStringValue", actorUUID, "Intel_ArrivalPurpose", "") %}
 {% if purpose != "" %}
-## Why I came to find {{ player.name }}
-**Important:** {{ purpose }}
+## What brought me here
+{{ purpose }}
+Answer the other person's latest words first. Bring this up only if it is still unsaid and fits the moment. Speak in your own words.
+{% endif %}
+{% else if cue == "note" or cue == "letter" %}
+I left a {{ cue }} on {{ player.name }}'s door when nobody answered. I have no idea who was inside or whether it was read. If we are speaking privately and there is a lull, I can ask once in my own words. Let it go if we have moved on.
+{% else if cue == "privacy" %}
+If I actually want time alone with {{ player.name }}, I can say so quietly once. The decision is theirs. I know only who called at the door.
+{% else if cue == "postpone" %}
+If my own experience with this caller gives me a reason, I may quietly suggest another day once. Otherwise let the visit take its course. Leave the decision to {{ player.name }}. Make no accusation.
+{% else if cue != "" %}
+Private recollection: {{ cue }}
+Answer the current question first. Let this color my choices quietly. Mention it only in private if relevant, in my own words. Draw no conclusions about who is home.
 {% endif %}
 {% endif %}
 {% endif %}

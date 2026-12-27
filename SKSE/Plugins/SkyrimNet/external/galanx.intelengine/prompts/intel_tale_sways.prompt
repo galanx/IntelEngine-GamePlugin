@@ -1,0 +1,49 @@
+{# IntelEngine tales: why somebody gives way (TaleSways.h). What they had told the player before and what they answer to the decision were
+   written apart: refused until the contract is lifted, and handed over with nothing gained. Whoever stands in the examples here stands in
+   TaleSways::kExamples as well.
+   Context: player_name, asker_name, ask, asked / asked_why, known (as for the player's words), npc_name, npc_sex, npc_work, truth (what
+   npc_name knows for themselves), ways (was: what the player says; gives: what goes into their hands; answer: what they answer; later: how
+   it is afterwards, where that is certain), text_language. #}
+[ system ]
+You know the people of a story and what moves them. Answer with ONLY one raw JSON object.
+
+[ user ]
+# What {{ player_name }} has been through so far, in the order it came
+- {{ asker_name }} {% if exists("asked") %}asked {{ player_name }} {{ asked }}.{% if asked_why != "" %} The reason they gave: "{{ asked_why }}"{% endif %}{% else %}asked {{ player_name }} for help: "{{ ask }}"{% endif %}
+{% for f in known %}- {% if f.how == "told" %}{{ f.who }} told {{ player_name }}: {{ f.text }}
+{% else if f.how == "answered" %}{{ f.who }} answered: {{ f.text }}
+{% else if f.how == "said" %}{{ player_name }} said to {{ f.who }}: "{{ f.text }}"
+{% else if f.how == "has" %}{{ player_name }} has this now: {{ f.thing }}
+{% else if f.how == "read" %}{{ player_name }} has read what stands in it ({{ f.thing }}): "{{ f.text }}"
+{% else if f.how == "gave" %}{{ player_name }} gave this to {{ f.who }}: {{ f.thing }}
+{% else %}{{ f.text }}
+{% endif %}{% endfor %}
+# {{ npc_name }}{% if npc_sex != "" %}, {{ npc_sex }}{% endif %}, {{ npc_work }}
+What {{ npc_name }} knows for themselves: "{{ truth }}"
+
+# Now {{ player_name }} stands before {{ npc_name }} and decides{% if length(ways) > 1 %}, one way or the other{% endif %}
+{% for w in ways %}WAY {{ loop.index1 }}. {{ player_name }} says: "{{ w.was }}"{% if w.gives != "" %} {{ player_name }} puts into their hands: {{ w.gives }}.{% endif %}
+   {{ npc_name }}'s answer: {{ w.answer }}.{% if w.later != "" %}
+   Afterwards: {{ w.later }}{% endif %}
+{% endfor %}
+Listen to {{ npc_name }} the way a careful listener does, and answer for each way, in this order:
+"before": what {{ npc_name }} had told {{ player_name }} of this very matter in the lines above: what they would not do, what they would do only for a price or on a condition, what they could not do or pay, what they had done themselves, or what they had kept hidden. At most 12 words.
+"now": what they do, pay or say in the answer to this way, at most 12 words.
+"turn": how the two go together, one of these words:
+  "price": they had named a price or a condition for just this, it is not met, and they do it all the same;
+  "means": they had said that they cannot pay for it or have nothing left, now they pay for it all the same, and their answer leaves open where they take it from;
+  "gone": they had said that they have the money for it, now they lack it, and their answer leaves open what became of it;
+  "refusal": they had said that they will not do just this, and now they do it;
+  "blame": they had owned up to it themselves, and now they lay it on somebody else;
+  "secret": they had kept something hidden out of shame, fear or loyalty, and now it comes out;
+  "none": they get what they had asked for, keep what they had wanted to keep, say what they had said before, or their answer names already what moves them ("to avoid a scandal").
+"why": after "price", "refusal", "means", "gone" and "blame" {{ player_name }} asks "And why now, after all?", and these are three different things {{ npc_name }} could say to that, in their own voice, at most 16 words each; after "secret" and "none" it is []. Each says something that {{ npc_name }} has not told {{ player_name }} before, and is true by what {{ npc_name }} knows for themselves. Each is a plain thing that has happened or is going to happen, said as people say it over the fence: no figure of speech, and nothing weighed against anything (no "worth more", "weighs more", "a heavier burden"):
+  after "price" and "refusal": whom it would hurt if they held on ("I'll not have Hulda bury him without it."); what holding on can no longer bring them ("Keeping it won't bring my own boy back."); what it has come to for them, holding on ("Ralof crosses the road when he sees me now.");
+  after "means": three things out of their own work and home that they sell, pledge or go without for it ("Ralof can have the second boat, and I'll row my uncle's.");
+  after "gone": three things that became of it ("Ralof had it off me for the rent, all but four septims.");
+  after "blame": three things they hold against the other all the same ("Ralof could have come and asked me before he opened it.").
+"best": 1, 2 or 3: the one of them that anybody who has heard all this would believe at once from {{ npc_name }}, and that goes with every word of their answer and with how it is afterwards; 0 after "secret" and "none".
+"because": that one, as somebody tells it who stood by: it begins with the name of {{ npc_name }} and "says" and keeps the words, with "he" or "she" for "I", "his" or "her" for "my", and {{ player_name }} for "you"; at most 22 words, else "": "Eorlund says that he will not have Hulda bury her husband without it."
+Answer exactly like {"ways":[{"before":"...","now":"...","turn":"none","why":[],"best":0,"because":""}{% if length(ways) > 1 %},{"before":"...","now":"...","turn":"price","why":["...","...","..."],"best":1,"because":"..."}{% endif %}{% if length(ways) > 2 %},{"before":"...","now":"...","turn":"secret","why":[],"best":0,"because":""}{% endif %}]}
+{% if text_language != "" %}Write "why" and "because" in {{ text_language }}.
+{% endif %}

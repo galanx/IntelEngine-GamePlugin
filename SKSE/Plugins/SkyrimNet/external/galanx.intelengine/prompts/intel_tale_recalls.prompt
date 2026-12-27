@@ -1,0 +1,31 @@
+{# IntelEngine tales: which of what the people of a story remember has to do with its matter (TaleMemories.h; TaleAuthor.cpp asks it
+   before the story is written). SkyrimNet's search brings the nearest of all that somebody remembers, and most of that is everyday
+   life: quests came out that stood on a pair of boots or on a hen that had got out. It is asked twice at once, the second time
+   with the last memory first; what a mark does, and whether the two looks agree, is decided by the plugin (Marks, Agreed).
+   Context: player_name, asker_name, asked, asked_why, recent_exchange (all three from talk), why (what the one who comes has on
+   their mind, for a story nobody asked for), memories (n, who, what). #}
+[ system ]
+You find, among what people remember, what belongs to one matter. Answer with ONLY one raw JSON object.
+
+[ user ]
+THE MATTER
+{% if asked != "" %}{{ asker_name }} wants somebody {{ asked }}.
+{% if asked_why != "" %}The reason: "{{ asked_why }}"
+{% endif %}{% if recent_exchange != "" %}What was said just before:
+{{ recent_exchange }}
+{% endif %}{% else %}What {{ asker_name }} has on their mind:
+{{ why }}
+{% endif %}
+WHAT PEOPLE REMEMBER, each of them alone
+{% for m in memories %}{{ m.n }}. {{ m.who }}: "{{ m.what }}"
+{% endfor %}
+Behind every matter there is a story: who did it, who saw it, who gains by it, who is ashamed or afraid, what somebody owes, hides, promised or cannot do any more. Give every memory above two marks.
+The first is how much it weighs for the one who remembers it:
+1 something was found out, done, promised, lost or hidden that somebody would keep to themselves or never forget
+0 an ordinary day: work, food, the weather, a dream, something bought or lent, a small kindness, a small quarrel
+The second is what it has to do with the matter:
+2 it tells of the matter itself: the thing, the event, the quarrel, or what somebody did, saw, heard or found there
+1 it shows why one of these people did it, gains by it, keeps silent or cares about it: their debt, illness, guilt, promise, hope or secret, on its own or together with another memory above
+0 it has nothing to do with it, whoever is named in it; {{ player_name }} is only asked to help and was no part of it
+Most people around a matter know nothing of it: often every second mark is 0.
+Answer with every number and its two marks, exactly like {"1":[0,0],"2":[0,0],"3":[1,2],"4":[0,0],"5":[1,0],"6":[0,0]}

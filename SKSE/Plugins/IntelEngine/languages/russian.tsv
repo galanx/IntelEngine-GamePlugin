@@ -3,6 +3,8 @@
 #   meta   what language this is (code, codes, name, game = the word in Skyrim.ini's sLanguage, script)
 #   time   words of time. The key is English as the time reader knows it; the value is every form, | between them.
 #   place  words of place ("home", "outside", "upstairs"): the same way.
+#   title  who holds an office in a hold ("the jarl"): ruler, steward, wizard (the court's), housecarl; * other words
+#          of rank that may stand beside a name ("captain"). The same way.
 #   none   the words for "none" / "nobody" / "nothing".
 #   free   little words that stand beside a name and are no part of it (articles, prepositions).
 #   label  what the player reads: the English sentence with {1} {2} for names, then the same in this language.
@@ -63,6 +65,12 @@ place	kitchen	на кухню|кухня|кухню|на кухне
 place	bath	в баню|баня|в купальню|купальня|горячий источник
 place	river	к реке|река|на реку|реку
 place	lake	к озеру|озеро|на озеро
+
+title	ruler	ярл
+title	steward	управитель|управительница
+title	wizard	придворный маг|придворный чародей|придворная чародейка
+title	housecarl	хускарл
+title	*	тан|капитан|командир
 
 none	none	нет|никто|ничего|ничто|никуда|никого|никак|отсутствует|не указано
 
@@ -173,24 +181,50 @@ label	Lead the way	Ведите
 label	Let them in	Впустить
 label	Not interested	Мне это неинтересно
 label	Send them away	Прогнать
+label	Ask {1} to let them in	Пусть откроет {1}
 label	{1} is knocking at your door.	{1} стучится в вашу дверь.
+label	{1} knocks firmly and asks for a word.	{1} настойчиво стучит и просит вас о разговоре.
 label	Give the {1} back to {2}?	{2}: вернуть {1}?
 label	Give {1} back to {2}?	{2}: вернуть {1}?
 label	Give {1} to {2}?	{2}: отдать {1}?
 label	A Thief Among Us	Вор среди нас
-label	Bad Blood	Дурная кровь
+label	Bad Blood	Вражда
 label	Murder in {1}	Убийство ({1})
 label	A Story	Одна история
 label	Tell {1} how it ended	Расскажите, чем всё кончилось. Кому: {1}
-label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} gold.	Украдена вещь: {1}. {2} просит вас найти вора и вернуть пропажу. Награда: {3} золотых.
-label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} gold.	Дурная кровь: {1} и {2} в ссоре из-за двухсот золотых, взятых в долг (должник: {3}). {4} просит вас так или иначе уладить дело. Вторая сторона: {5}. Награда: {6} золотых.
-label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Дурная кровь: {1} рассказывает в таверне, будто {2} обманывает людей. {3} просит вас так или иначе уладить дело. Вторая сторона: {4}. Награда: {5} золотых.
-label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Дурная кровь: прилюдное оскорбление семьи. Обидчик: {1}, обиженная сторона: {2}. {3} просит вас так или иначе уладить дело. Вторая сторона: {4}. Награда: {5} золотых.
-label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} gold.	Дурная кровь: {1} винит соперника в нечестной игре в кости. Обвиняемая сторона: {2}. {3} просит вас так или иначе уладить дело. Вторая сторона: {4}. Награда: {5} золотых.
-label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} gold.	{1} просит вас выяснить, кто убийца, и назвать его с доказательствами. Жертва: {2}. Награда: {3} золотых.
-label	{1} Reward: {2} gold.	{1} Награда: {2} золотых.
-label	{1} Reward: {2} gold and a lesson in their craft.	{1} Награда: {2} золотых и урок своего ремесла.
-label	{1} Reward: {2} gold and something of their trade.	{1} Награда: {2} золотых и кое-что из своего товара.
+label	Hear what {1} says to it	Послушайте, что на это скажет {1}
+label	Hear what {1} has to say	Послушайте, что на это скажет {1}
+label	Tell {1} that {2} is dead	Сообщите о смерти. Кто: {2}. Кому: {1}
+label	Find out who is following me	Узнать, кто за мной следит
+label	Speak with {1}	Поговорите. Собеседник: {1}
+label	Find {1} at the heart of {2}	Найдите в глубине этого места ({2}): {1}
+label	{1} still has it: {2}.	{1} всё ещё держит это при себе: {2}.
+label	{1} still has it at home: {2}.	{1} всё ещё держит это дома: {2}.
+label	What do you tell {1}?	Что вы расскажете? Собеседник: {1}.
+label	Only what I did and saw	Только то, что было у меня на глазах
+label	What do you say to it?	Что скажете?
+label	What do you say to that?	Что скажете?
+label	Take the road to {1}	Отправьтесь по дороге ({1})
+label	An unsigned note found its way to me: "{1}"	Мне подбросили записку без подписи: "{1}"
+label	Somebody left word for me and gave no name: "{1}"	Кто-то оставил для меня весточку и не назвал имени: "{1}"
+label	A scrap of paper was slipped into my pack, and I never saw by whom: "{1}"	Кто-то незаметно сунул мне в сумку клочок бумаги: "{1}"
+label	A letter with a blank seal was waiting for me: "{1}"	Меня ждало письмо с печатью без герба: "{1}"
+label	If you want to know more, come alone to the road to {1}.	Если хочешь знать больше, приходи без спутников на дорогу ({1}).
+label	Their leader let me know who had sent them: "{1}"	Их главарь дал мне знать, кто их послал: "{1}"
+label	{1} paid us, and that is all you need to know.	Нам платит {1}, и больше тебе знать незачем.
+label	They beat me down and left me lying in the road.	Они одолели меня и оставили лежать на дороге.
+label	They did not find what I carry.	То, что у меня при себе, они не нашли.
+label	There is more to it	Это ещё не всё
+label	I told {1} what I had done and seen, and no more than that.	Рассказано только то, что было у меня на глазах. Кому: {1}.
+label	Someone stole {1}. {2} asks you to find the thief and bring it back. Reward: {3} septims.	Украдена вещь: {1}. {2} просит вас найти вора и вернуть пропажу. Награда: {3} золотых.
+label	Bad blood: {1} and {2} fell out over two hundred gold {3} borrowed. {4} asks you to settle it with {5}, one way or another. Reward: {6} septims.	Вражда: {1} и {2} в ссоре из-за двухсот золотых, взятых в долг (должник: {3}). {4} просит вас так или иначе уладить дело. Вторая сторона: {5}. Награда: {6} золотых.
+label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Вражда: {1} рассказывает в таверне, будто {2} обманывает людей. {3} просит вас так или иначе уладить дело. Вторая сторона: {4}. Награда: {5} золотых.
+label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Вражда: прилюдное оскорбление семьи. Обидчик: {1}, обиженная сторона: {2}. {3} просит вас так или иначе уладить дело. Вторая сторона: {4}. Награда: {5} золотых.
+label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Вражда: {1} винит соперника в нечестной игре в кости. Обвиняемая сторона: {2}. {3} просит вас так или иначе уладить дело. Вторая сторона: {4}. Награда: {5} золотых.
+label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1} просит вас выяснить, кто убийца, и назвать его с доказательствами. Жертва: {2}. Награда: {3} золотых.
+label	{1} Reward: {2} septims.	{1} Награда: {2} золотых.
+label	{1} Reward: {2} septims and a lesson in their craft.	{1} Награда: {2} золотых и урок ремесла.
+label	{1} Reward: {2} septims and something of their trade.	{1} Награда: {2} золотых и кое-что из товара.
 label	Settle it with {1} here and now, with your fists?	Решить дело на кулаках здесь и сейчас? Противник: {1}.
 label	{1} stole {2}. What will you do with {3}?	Вор найден: {1}. Украдено: {2}. Как вы поступите?
 label	How will you settle it between {1} and {2}?	Как вы уладите дело? Стороны: {1} и {2}.
@@ -202,32 +236,41 @@ label	Let {1} go	Отпустить: {1}
 label	Settle it with your fists against {1}	Решить на кулаках. Противник: {1}
 label	Talk them into making peace	Уговорить помириться
 label	Talk {1} round (Speech)	Переубедить: {1} (Красноречие)
-label	Pay {1} {2} gold to let it go	Заплатить за мир: {1} {2} золотых
+label	Pay {1} {2} septims to let it go	Заплатить за мир: {1} {2} золотых
 label	Accuse {1}	Обвинить: {1}
 label	{1} (Speech)	{1} (Красноречие)
 label	Bounty: {1}	Награда за голову: {1}
 label	Into {1} with {2}	Поход ({1}), спутник: {2}
 label	A Request	Просьба
-label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} gold.	{1} просит вас вернуть украденную вещь ({2}). Место: {3}. Награда: {4} золотых.
-label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} gold.	{1} просит вас вернуть украденную вещь ({2}). Место: {3}. Награда: {4} золотых.
-label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} gold.	{1} просит вас вернуть украденную вещь ({2}). Место: {3}. Награда: {4} золотых.
-label	{1} asks you to deal with {2} at {3}. Reward: {4} gold.	{1} просит вас разобраться с разбойником. Цель: {2}. Место: {3}. Награда: {4} золотых.
+label	{1} asks you to recover his stolen {2} from {3}. Reward: {4} septims.	{1} просит вас вернуть украденную вещь ({2}). Место: {3}. Награда: {4} золотых.
+label	{1} asks you to recover her stolen {2} from {3}. Reward: {4} septims.	{1} просит вас вернуть украденную вещь ({2}). Место: {3}. Награда: {4} золотых.
+label	{1} asks you to recover their stolen {2} from {3}. Reward: {4} septims.	{1} просит вас вернуть украденную вещь ({2}). Место: {3}. Награда: {4} золотых.
+label	{1} asks you to deal with {2} at {3}. Reward: {4} septims.	{1} просит вас разобраться с разбойником. Цель: {2}. Место: {3}. Награда: {4} золотых.
 label	{1} asks to be taken to {2}.	{1} просит проводить. Место: {2}.
 label	{1} and {2} are about to clear out {3} and ask you to come in with them. Say yes and they follow you in and share what you find; say no and they go in alone.	{1} и {2} вот-вот начнут зачистку ({3}) и зовут вас с собой. Согласитесь — они пойдут за вами внутрь и разделят добычу; откажетесь — войдут без вас.
 label	{1} is about to clear out {2} and asks you to come in too. Say yes and {3} follows you in and shares what you find; say no and {4} goes in alone.	{1} вот-вот начнёт зачистку ({2}) и зовёт вас с собой. Согласитесь — {3} пойдёт за вами внутрь и разделит добычу; откажетесь — {4} войдёт без вас.
 label	{1} and {2} are on their way to clear out {3} and ask you to come along. Say yes and they follow you there and share what you find; say no and they go alone.	{1} и {2} идут на зачистку ({3}) и зовут вас с собой. Согласитесь — они пойдут за вами и разделят добычу; откажетесь — пойдут без вас.
 label	{1} is on the way to clear out {2} and asks you to come along. Say yes and {3} follows you there and shares what you find; say no and {4} goes alone.	{1} идёт на зачистку ({2}) и зовёт вас с собой. Согласитесь — {3} пойдёт за вами и разделит добычу; откажетесь — {4} пойдёт без вас.
-label	Your share of the spoils: {1} gold.	Ваша доля добычи. Золото: {1}.
+label	Your share of the spoils: {1} septims.	Ваша доля добычи. Золото: {1}.
 label	{1} pleads for help rescuing {2} near {3}.	{1} умоляет помочь со спасением. Пленник: {2}. Место: {3}.
 label	{1} tells you about {2} near {3}.	{1} рассказывает вам вот о чём: {2}. Место: {3}.
 label	{1} rallies you to fight alongside the {2} near {3}.	{1} призывает вас сражаться на стороне «{2}». Место: {3}.
 label	{1} urges you to rescue {2} for the {3} near {4}.	{1} просит вас спасти пленника ради стороны «{3}». Пленник: {2}. Место: {4}.
 label	{1} tells you about trouble near {2}.	{1} рассказывает вам о беде неподалёку. Место: {2}.
-label	You gave {1} {2} gold.	Вы отдаёте золото: {1} {2}.
+label	You gave {1} {2} septims.	Вы отдаёте золото: {1} {2}.
 label	{1} gave you {2} (2).	{1} отдаёт вам: {2} (2).
 label	{1} gave you {2} gold.	{1} отдаёт вам золото: {2}.
+label	{1} gave you {2} septims.	{1} отдаёт вам золото: {2}.
+label	{1} gave {2} {3} septims for you.	{1} передаёт для вас золото: {3} (несёт: {2}).
 label	{1} showed you something of their craft ({2}).	{1} показывает вам кое-что из своего ремесла ({2}).
 label	{1} gave you something of their trade.	{1} отдаёт вам кое-что из своего товара.
+label	{1} has sent you {2} septims.	{1} присылает вам золото: {2}.
+label	{1} had put {2} septims aside for you.	Золото, отложенное для вас ({1}): {2}.
+label	{1} had put {2} septims aside for you, and they have been sent on to you.	Вам прислали отложенное для вас золото ({1}): {2}.
+label	{1} brought you notes on {2}'s craft ({3}).	{1} приносит вам записи о ремесле ({3}), от кого: {2}.
+label	{1} has sent you notes on their craft ({2}).	{1} присылает вам записи о своём ремесле ({2}).
+label	{1} brought you something of {2}'s trade.	{1} приносит вам кое-что из товара (от кого: {2}).
+label	{1} has sent you something of their trade.	{1} присылает вам кое-что из своего товара.
 label	What you did taught you something: {1}.	Сделанное кое-чему вас научило: {1}.
 label	You have two active stories. This offer will still be here later.	У вас уже две начатые истории. Это предложение подождёт.
 label	{1} gave you {2}.	{1} отдаёт вам: {2}.
@@ -271,17 +314,25 @@ label	{1} could not find {2} to deliver the message.	{1}: послание не 
 label	{1} delivered a message to {2} and is heading back	{1}: послание доставлено ({2}), обратный путь начат
 label	{1} delivered the message	{1}: послание доставлено
 label	{1} escorted {2} to {3}	{1}: сопровождение завершено. Спутник: {2}, место: {3}
+label	{1} escorted {2} to their destination	{1}: сопровождение завершено. Спутник: {2}
+label	{1} could not get {2} to {3}	{1}: сопровождение не удалось. Спутник: {2}, место: {3}
+label	{1} could not get {2} to their destination	{1}: сопровождение не удалось. Спутник: {2}
 label	{1} found {2}	{1}: поиск окончен, цель найдена: {2}
 label	{1} gave up the search for {2}	{1}: поиски прекращены. Цель: {2}
 label	{1} is already right here; no delivery task started.	{1} и так здесь; доставка не начата.
+label	{1} is already right here; no delivery was arranged.	{1} и так здесь; доставка не назначена.
+label	{1} cannot tell who is meant by {2}: {3}.	{1} не знает, кто имеется в виду ({2}): {3}.
 label	{1} is escorting {2} to {3}	{1} сопровождает спутника: {2}. Куда: {3}
+label	{1} is escorting {2} to their destination	{1} сопровождает спутника: {2}
 label	{1} is going to escort {2} to {3}	{1} берётся сопроводить спутника: {2}. Куда: {3}
 label	{1} is going to search for {2}	{1} отправляется на поиски. Цель: {2}
 label	{1} lost their escort target	{1}: подопечный потерян
+label	{1} goes their own way instead of going along with {2}	{1}: идёт своей дорогой, без провожатого ({2})
 label	{1} returned from delivering message to {2}	{1}: возвращение после доставки послания ({2})
 label	{1} went to deliver a message to {2}	{1} несёт послание. Адресат: {2}
 label	{1} went to find {2}	{1} идёт за спутником: {2}
 label	{1}: {2} refused - {3}	{1}: отказ ({2}) - {3}
+label	{1}: {2} refused - was busy	{1}: отказ ({2}) - нет времени
 label	{1} wants to go fetch {2}.	{1} хочет сходить за спутником: {2}.
 label	{1} wants to help search for {2}.	{1} хочет помочь в поисках. Кого ищут: {2}.
 label	{1} wants to escort {2} to {3}.	{1} хочет проводить спутника: {2}. Куда: {3}.
@@ -342,11 +393,17 @@ label	{1} can no longer lead the way. The map marker shows where to go.	{1} бо
 label	{1} didn't make it.	{1}: спасти не удалось.
 label	{1} has been freed!	{1} на свободе!
 label	{1} gave you an answer for {2}.	{1} передаёт с вами ответ. Кому: {2}.
+label	{1} gave you an answer for them.	{1} передаёт с вами ответ.
 label	{1} gave you more time.	{1} даёт вам больше времени.
 label	{1} is coming with you to see {2}.	{1} идёт с вами. К кому: {2}.
+label	{1} is coming with you to see them.	{1} идёт с вами.
 label	{1} needs it within half a day now.	{1}: теперь это нужно в течение полудня.
 label	{1} no longer needs your help with it.	{1}: ваша помощь в этом больше не нужна.
+label	Reach {1} and stay until the danger passes.	Доберитесь до места и будьте рядом, пока опасность не минует. Кто: {1}.
+label	Stay with {1} until the fighting ends.	Оставайтесь рядом, пока бой не кончится. Кто: {1}.
+label	{1} survived the encounter.	{1} остаётся в живых.
 label	{1} will come with you to see {2} once done here.	{1} пойдёт с вами, как только закончит здесь. К кому: {2}.
+label	{1} will come with you to see them once done here.	{1} пойдёт с вами, как только закончит здесь.
 label	{1} will give you {2} gold for it.	{1} заплатит вам за это. Золото: {2}.
 label	{1} arrived at {2}	{1} на месте: {2}
 label	{1} arrived late to {2} and eventually gave up waiting for you	{1}: опоздание на встречу ({2}); в конце концов ждать вас перестали
@@ -360,6 +417,28 @@ label	Stay a while longer	Останься ещё ненадолго
 label	Go well	В добрый путь
 label	{1} headed off to {2}	{1} отправляется в путь. Цель: {2}
 label	{1} left {2}	{1} покидает место: {2}
+label	{1} is going outside	{1} идёт наружу
+label	{1} is going inside	{1} идёт внутрь
+label	{1} is going upstairs	{1} идёт наверх
+label	{1} is going downstairs	{1} идёт вниз
+label	{1} is going to the back	{1} идёт в заднюю часть
+label	{1} is outside now	{1} теперь снаружи
+label	{1} is inside now	{1} теперь внутри
+label	{1} is upstairs now	{1} теперь наверху
+label	{1} is downstairs now	{1} теперь внизу
+label	{1} is in the back now	{1} теперь в задней части
+label	{1} is at the door now	{1} теперь у двери
+label	{1} has moved on	{1} идёт дальше своей дорогой
+label	{1} wants to go outside.	{1} хочет пойти наружу.
+label	{1} wants to go inside.	{1} хочет пойти внутрь.
+label	{1} wants to go upstairs.	{1} хочет пойти наверх.
+label	{1} wants to go downstairs.	{1} хочет пойти вниз.
+label	{1} wants to go to the back.	{1} хочет пойти в заднюю часть.
+label	{1} wants to go outside, then meet you at {2}.	{1} хочет пойти наружу, а потом встретиться с вами. Место встречи: {2}.
+label	{1} wants to go inside, then meet you at {2}.	{1} хочет пойти внутрь, а потом встретиться с вами. Место встречи: {2}.
+label	{1} wants to go upstairs, then meet you at {2}.	{1} хочет пойти наверх, а потом встретиться с вами. Место встречи: {2}.
+label	{1} wants to go downstairs, then meet you at {2}.	{1} хочет пойти вниз, а потом встретиться с вами. Место встречи: {2}.
+label	{1} wants to go to the back, then meet you at {2}.	{1} хочет пойти в заднюю часть, а потом встретиться с вами. Место встречи: {2}.
 label	{1} met you at {2}	{1}: встреча состоялась ({2})
 label	{1} never made it to the meeting at {2}	{1}: до места встречи дойти не удалось ({2})
 label	The {1} now count you an Auxiliary.	{1}: теперь ваше звание — Ауксиларий.
@@ -409,14 +488,26 @@ label	Page after page in the same hand: some entries a line long, some running o
 label	A few lines, written in haste.	Несколько строк, написанных в спешке.
 label	Press {1} to answer, or just say it.	Нажмите {1}, чтобы ответить, или просто скажите это.
 label	Press {1} to answer.	Нажмите {1}, чтобы ответить.
+label	Point at your answer, or just say it.	Укажите на свой ответ или просто скажите это.
+label	Point at your answer.	Укажите на свой ответ.
 label	Arrows and Enter to answer. Esc to keep playing.	Стрелки и Enter — ответить. Esc — играть дальше.
 label	Hold the arrow shown on your answer, or answer them in your own words.	Удерживайте стрелку, показанную у ответа, или ответьте своими словами.
 label	Hold the arrow shown on your answer.	Удерживайте стрелку, показанную у ответа.
 label	IntelEngine's windows need Magelight UI 1.7.1 or newer: it comes with IntelEngine's installer.	Окнам IntelEngine нужен Magelight UI 1.7.1 или новее: он входит в установщик IntelEngine.
-label	{1} wants to travel to {2}, then meet you at {3}.	{1} хочет отправиться в {2}, а потом встретиться с вами в {3}.
+label	IntelEngine: the story model gives no answer, so the world stays quieter for now.	IntelEngine: модель, пишущая истории, не отвечает, и мир пока будет тише.
+label	IntelEngine: the story model's answers are cut off, so it writes no new stories for now.	IntelEngine: ответы модели, пишущей истории, обрываются; новых историй она пока не пишет.
+label	Tasks on the dashboard ({1}) says where to look.	Страница «Tasks» на панели ({1}) подскажет, где искать причину.
+label	SkyrimNet's AI Models page is the place to look.	Загляните в SkyrimNet на страницу «AI Models».
+label	IntelEngine: {1} opens the map, the talk of the day and your stories.	IntelEngine: {1} открывает карту, толки дня и ваши истории.
+label	Ctrl	Ctrl
+label	Shift	Shift
+label	Alt	Alt
+label	{1} wants to travel to {2}, then meet you at {3}.	{1} хочет отправиться в путь, а потом встретиться с вами. Куда: {2}. Место встречи: {3}.
 label	{1} wants to lead you to {2}.	{1} хочет проводить вас. Куда: {2}.
 label	{1} is leading the way to {2}	{1} показывает дорогу. Куда: {2}
 label	{1} brought you to {2}	{1}: вы на месте. Куда: {2}
+label	{1} found the door of {2} locked and gave up	{1}: дверь заперта, попытка оставлена. К кому: {2}
+label	The door stays locked. {1} waits outside.	Дверь остаётся запертой. {1} ждёт снаружи.
 label	{1} gave up leading the way to {2}	{1} больше не провожает вас. Куда: {2}
 label	{1} asks you to come for a drink with them at {2}.	{1} зовёт вас выпить вместе. Место: {2}.
 label	{1} asks you to come for a drink with them at the inn.	{1} зовёт вас выпить вместе в таверне.
@@ -425,3 +516,51 @@ label	{1} asks you to share a meal with them at the inn.	{1} зовёт вас �
 label	{1} asks you to go round the market in {2} with them.	{1} зовёт вас пройтись по рынку. Место: {2}.
 label	{1} asks you to go hunting with them.	{1} зовёт вас вместе на охоту.
 label	{1} asks you to take a walk with them.	{1} зовёт вас вместе прогуляться.
+label	Ask me later	Спросите меня позже
+label	No, thanks	Нет, спасибо
+label	Auto-follow	Следовать автоматически
+label	Cannot send {1} right now.	{1}: сейчас отправить нельзя.
+label	Choose a nearby, available follower and a public destination.	Выберите свободного спутника поблизости и место, открытое для всех.
+label	Choose two different people for a conversation or rumor.	Для разговора или сплетни выберите двух разных людей.
+label	Could not change pace. Check the current travel task.	Не удалось изменить темп. Проверьте текущую поездку.
+label	Follow manually	Следовать самостоятельно
+label	Keep following	Следовать дальше
+label	Meeting from the letter cancelled.	Встреча из письма отменена.
+label	Quest designer: check the draft or wait for the writer to finish.	Конструктор заданий: проверьте черновик или дождитесь, пока история будет дописана.
+label	Quest designer: checking the story with the local cast.	Конструктор заданий: история сверяется с местными персонажами.
+label	Say nothing	Промолчать
+label	Stop following automatically and take control?	Перестать следовать автоматически и взять управление на себя?
+label	Take control	Взять управление
+label	These two have already exchanged this news.	Эти двое уже обменялись этой новостью.
+label	{1} cannot be sent now: another visitor is on the way to you, or it is about the hour of your wedding.	{1}: сейчас отправить нельзя — к вам уже идёт другой гость либо близок час вашей свадьбы.
+label	{1} arrived - {2} has not arrived yet	{1} на месте - {2} ещё не здесь
+label	{1} found {2} but could not bring them over	{1}: цель найдена ({2}), но привести её не удалось
+label	Go together	Пойти вместе
+label	I'll lead	Поведу я
+label	No guide slot is free right now.	Сейчас нет свободного места для проводника.
+label	The route is no longer available.	Этот маршрут больше недоступен.
+label	Who should lead?	Кто поведёт?
+label	The meeting from the letter has fallen through.	Встреча из письма сорвалась.
+label	The meeting from the letter has passed.	Время встречи из письма прошло.
+label	{1} is here for your meeting.	{1} уже на месте вашей встречи.
+label	{1} wrote the unsigned invitation.	Вот кто написал приглашение без подписи: {1}.
+label	A challenge	Вызов
+label	A letter was entrusted to Skyrim's courier.	Письмо доверено курьеру Скайрима.
+label	A letter was left at a familiar front door.	Письмо оставлено у знакомой двери.
+label	A letter was left with an innkeeper.	Письмо оставлено в таверне.
+label	Hear them out	Выслушать
+label	No letter sent. Check letter timing and available delivery routes.	Письмо не отправлено. Проверьте промежуток между письмами и доступные способы доставки.
+label	Settle this with fists, or hear them out?	Решить дело на кулаках или выслушать?
+label	{1} couldn't reach the door. {2} is waiting outside.	{1} не может дойти до двери. {2} ждёт снаружи.
+label	Another social trip has started. Refresh before replacing it.	Началась другая поездка на встречу. Обновите данные перед заменой.
+label	Choose news the other person can actually receive.	Выберите новость, которую можно передать собеседнику.
+label	No one is free to make this trip. No conversation took place.	Никто не смог отправиться в эту поездку. Разговор не состоялся.
+label	No room for another trip under the current task limit.	Текущий лимит заданий не позволяет добавить ещё одну поездку.
+label	Social trip changed. Refresh before replacing it.	Поездка на встречу изменилась. Обновите данные перед заменой.
+label	Social trip is already ending. Refresh before replacing it.	Поездка на встречу уже подходит к концу. Обновите данные перед заменой.
+label	The pair moved apart before they could speak.	Собеседники разошлись, не успев поговорить.
+label	The previous trip no longer owns this person.	Этот человек больше не участвует в предыдущей поездке.
+label	These two cannot meet here. Choose people closer together.	Эти двое не могут встретиться здесь. Выберите людей, которые находятся ближе друг к другу.
+label	These two cannot speak to each other right now.	Эти двое сейчас не могут поговорить друг с другом.
+label	This conversation cannot start while a participant is occupied.	Разговор не может начаться, пока один из участников занят.
+label	This person has another task now.	У этого человека теперь другое задание.
