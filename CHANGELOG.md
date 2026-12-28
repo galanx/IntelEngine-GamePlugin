@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.3.0 VR Dashboard Power preview 1
+
+- Open the dashboard from **Magic → Powers → IntelEngine Dashboard**. Skyrim VR players can favorite this free, reusable power for their spell wheel. Shift+7 remains available.
+- The power is designed to appear automatically in VR once the dashboard is ready. It leaves your current shout and favorites alone when granted. Casting it again while the dashboard is open leaves it open.
+- SkyrimNet’s recent events omit the cast. Equipping the power can still produce a brief equipment notice.
+- Desktop casting passed an isolated in-game check. Automatic learning and controls still need confirmation on a headset.
+
 ## 4.3.0 — 2026-12-27
 
 *The stories you leave behind*

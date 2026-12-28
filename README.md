@@ -1,5 +1,8 @@
 # IntelEngine
 
+> **VR preview for 4.3.0** · [Download the optional dashboard power and read the test instructions](https://github.com/galanx/IntelEngine-GamePlugin/releases/tag/v4.3.0-vr-preview.1). The patch requires the full 4.3.0 installation.
+
+
 ![IntelEngine 4.3](https://raw.githubusercontent.com/galanx/IntelEngine-GamePlugin/v4.3.0/media/cover-4.3.0.png)
 
 [Download the full installer for 4.3.0](https://github.com/galanx/IntelEngine-GamePlugin/releases/download/v4.3.0/IntelEngine-v4.3.0.zip) · [Read the release notes](https://github.com/galanx/IntelEngine-GamePlugin/releases/tag/v4.3.0)
