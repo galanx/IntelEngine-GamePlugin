@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.3.2
+
+**Open the dashboard in VR.** Find *IntelEngine Dashboard* under Magic → Powers and add it to your favorites. Cast it from your wheel, or equip it and press your Shout/Power button. The power costs no Magicka and leaves your hands free. The keyboard shortcut remains Shift+7.
+
+**A crash near certain NPCs is fixed.** The game could close when IntelEngine worked out who around you would hear the latest news and someone's faction list held a damaged entry. In the reported case it was Katana at the Winking Skeever. IntelEngine now skips the damaged entry and reads the rest. This affected 4.3.0.
+
+**Scheduled battles recognize both armies.** A change in capitalization could make an active war disappear just as you arrived. IntelEngine now recognizes the same factions across saves and keeps losses and morale with the correct side. Peace still cancels the battle.
+
+**Upgrading from the VR preview**  
+This is the full installer. Disable the separate preview so its older DLL cannot override this build. Keep one IntelEngine.esp enabled. Magelight UI is required for the dashboard.
+
 ## 4.3.0 — 2026-12-27
 
 *The stories you leave behind*

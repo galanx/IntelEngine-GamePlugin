@@ -2,14 +2,14 @@
 
 ![IntelEngine 4.3](https://raw.githubusercontent.com/galanx/IntelEngine-GamePlugin/v4.3.0/media/cover-4.3.0.png)
 
-[Download the full installer for 4.3.0](https://github.com/galanx/IntelEngine-GamePlugin/releases/download/v4.3.0/IntelEngine-v4.3.0.zip) · [Read the release notes](https://github.com/galanx/IntelEngine-GamePlugin/releases/tag/v4.3.0)
+[Installation and updates](https://github.com/galanx/IntelEngine-GamePlugin/releases) · [Release history](CHANGELOG.md)
 
 Use the installer ZIP for Mod Organizer 2 or Vortex. The automatic source downloads omit bundled components.
 
 ### NPC Autonomy, Faction Politics & Player-Driven Task Framework for SkyrimNet
 
 > [!IMPORTANT]
-> **IntelEngine 4.3.0** requires **SkyrimNet 1.3.1 or newer**. Install Magelight UI for the dashboard and choices. Phantasm adds optional character previews. Both are included. [Check which copies to install](#choosing-the-ui-components).
+> **IntelEngine 4.3.2** requires **SkyrimNet 1.3.1 or newer**. Install Magelight UI for the dashboard and choices. Phantasm adds optional character previews. Both are included. [Check which copies to install](#choosing-the-ui-components).
 >
 > **Ready for SkyrimNet 1.5.** IntelEngine uses Actions V2 when available and supports classic actions on earlier SkyrimNet versions.
 >
@@ -414,6 +414,8 @@ Disable the old IntelEngine folder before upgrading. In Vortex, deploy that chan
 **IntelEngine's windows** appear at the bottom of the screen for story offers, decisions, knocks, tasks and calls to arms. Play continues while the bar is visible. You can also speak your answer when someone is listening. If time runs out, an offer is neither accepted nor declined and a task is not approved.
 
 **Desktop.** Hold the arrow shown on the answer or the corresponding D-pad direction until the bar fills. If these controls conflict with gameplay, the window takes focus instead. Home gives the bar keyboard and mouse focus. Use arrows and Enter, 1–3 or a click. Escape returns focus to the game. The dashboard setting **Answer windows by** can also switch to a window that pauses desktop play.
+
+**Open in VR.** After loading the game, favorite *IntelEngine Dashboard* in Magic → Powers. If your wheel equips it, press your Shout/Power button to cast. The dashboard requires Magelight UI. Disable the separate preview if you used it. The same power is in this installer.
 
 **VR.** Hold the button shown on your answer for 0.7 seconds. On the stock Oculus layout the two choices use X and B. A third choice adds Y in the middle. IntelEngine checks your current Skyrim mappings for menu shortcuts each time a bar opens. Controls shared with movement, combat, activation or other gameplay actions are excluded. SteamVR overrides and mods that read the hardware directly may be invisible to this check. When there are too few safe buttons, point at your answer or speak where available. VR keeps running in either answer mode.
 

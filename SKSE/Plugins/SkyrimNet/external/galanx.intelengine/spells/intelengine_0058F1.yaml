@@ -1,0 +1,4 @@
+# This power opens a menu. It is not an in-world spell for NPCs to discuss.
+form: "IntelEngine.esp|0x0058F1"
+originalName: IntelEngine Dashboard
+show_in_prompts: false
