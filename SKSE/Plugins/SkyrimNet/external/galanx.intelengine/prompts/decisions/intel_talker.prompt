@@ -1,0 +1,17 @@
+{# IntelEngine town talk: what somebody does with what they hear about other people, read once from who they are, when they are about to have something to pass on
+   (TalkBridge::ReadSomebody, TownCircles.h Ready). One question about one person, ever, six a game day at the most. Until it is read they are taken for what their
+   work says, or for one like most. Context: npc_name, player_name, bio (their bio summary as SkyrimNet has it). The answer names (spreads, usual, keeps) are the
+   contract with TownCircles::ReadyOf; keep them. Without a decision provider the chat form answers (intel_talker_chat.prompt). #}
+[ state record ]
+Who {{ npc_name }} is:
+{{ bio }}
+[ end state ]
+
+[ question telling choice ]
+{{ npc_name }} lives among neighbours, and hears things about them as everybody does. Going only by who {{ npc_name }} is as written above: what do they do with what they hear about other people? Go by character, habits, way of speaking and station. One quarrel, one secret of their own or one friendly talk says little about it. When the text says nothing about it, take usual.
+[ criteria ]
+spreads: The text shows somebody who passes on what they hear about others: they love to talk about people, are nosy, cannot keep a thing to themselves, or trade in news and secrets.
+usual: The text does not say, or says both: they pass on what is worth telling, now and then, like most people.
+keeps: The text shows somebody who keeps what they hear about others to themselves: tight-lipped, discreet, a person of few words, bound to silence by an oath or a post, or somebody who wants nothing to do with other people's affairs.
+[ end criteria ]
+[ end question ]

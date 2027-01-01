@@ -64,6 +64,16 @@ The candidate scorer gets only a category. A selected personal visit bypasses qu
 | Request | actor and 0 | Current IDs, sources, stages and expiry days. Resting entries prevent immediate repeats. |
 | Approach | 0 and 0 | busy, actor, source and until in game days; id, kind, and phase: none, reserved, departed, claimed (another mod's) or quiet (one has just been there). Use claim to reserve atomically. |
 | Facts | recipient and 0 | Up to four recent authorized facts including source, id, speaker, scope and fact. |
+| Talk | a reference that stands in a town, or a location, and how many (0 for 8, 16 at most) | `[{"about":[4660],"days":1.4,"id":12,"kind":"life","small":true,"text":"...","town":true}]`: what is talked of there, the most telling first. `days` is its age, `kind` life, deed, trouble or news, `town` false for the talk of the whole hold, `small` true for what nothing hangs on. What is kept out of sight of the guards is not in it. Since 4.4; an older version answers 0. |
+
+## The talk of the towns (since 4.4)
+
+```json
+{"v":1,"op":"rumor","source":"Example","id":"goat-1","text":"The miller's goat ate every flower in front of the hall.","place":4660,"about":[4660],"circle":"folk","stakes":"small","days":4}
+{"v":1,"op":"rumor_over","source":"Example","id":"goat-1"}
+```
+
+These two take no `actor`. `place` is a location or a reference that stands in the town. `stakes` is `small` or `serious`, `circle` one of folk, trade, temple, guild, court, garrison, underworld; `about` and both of them can be left out, and `days` (0 or left out: as long as such talk lasts, 30 at most). Accepted means it goes round or did already, busy that the town or the book has enough of other mods' talk, unavailable that the player has switched the living world down to Classic or no game runs, forbidden that it is about somebody kept out of gossip or asks for silence, invalid everything else. The rules for the text are in [MOD_AUTHOR_API.md](MOD_AUTHOR_API.md#adding-a-rumor).
 
 ## Scoped facts (B4)
 
@@ -124,3 +134,32 @@ With neither mod nothing of this listens, asks, keeps or says anything.
 Partners can submit their own cues directly under v1.
 
 The store is capped at 64 rows including one place reserved for IntelEngine visits. It uses one optional SKSE record with remapped references. There is no extra periodic task or model request per person. Childlike actors and Kinship player children cannot be sent on partner travel. A family story can be requested by an eligible adult. The interface never mutates a partner's bond, family, marriage or points.
+
+## Public reports and revisions in 4.4
+
+The original v1 table and Talk query still work. New read operations can return no result on older versions. Check the return size, query at the point of use and discard results after a load.
+
+| Query | First value | Second value | Result |
+|---|---|---|---|
+| Reports | Actor | Maximum, default 8, cap 16 | Public reports available to this speaker |
+| Report | Report number | Actor | The same check for just that number |
+| Published | PublicationKey("MyMod","ferry") | Actor | Current eligible publication for that pair |
+| Companies | Actor | 0 | Public circles and town, when available |
+| NewsRoutes | Offset from zero | Maximum, default 8, cap 16 | Public one-way and configured two-leg routes |
+| NewsBooks | Offset from zero | Maximum, default 8, cap 16 | Public book IDs, titles and interest groups |
+| NewsGroups | Offset from zero | Maximum, default 8, cap 16 | Broad public circle names |
+| PublicationState | PublicationKey(source,id) | PublicationCheck(source,id) | Current id and previous id for a public notice |
+
+The three directories are installation metadata. Page forward by the number returned until the array is empty. Discard cursors on reload. Each route lists from, to, send, receive, minimum total hours, and final reach percent. A relay adds via (intermediate location), group, viaHours and viaReach. Directory queries omit custom clubs, private affiliations, actor lists and topic text.
+
+PublicationState can recover a notice number for a correction without a listener. It only supports new public partner notices with a stored key, no associated actors and a public origin. Both indexes are case insensitive, and neither authenticates a caller. Unknown, expired, superseded without replacement, withdrawn, legacy hash-only and restricted records return no result. The text always requires an eligible listener through Published.
+
+A row contains id, text, age in game days, place (origin town when known), reported (already brought to the player) and source. Correspondence carries a destination, the earliest hearing day (heardAt) and minimum total hours. An author-enabled relay also lists via, viaAt and viaHours for the intermediate stop. A verified hold route lists location IDs in travel order. Partner revisions can name their previous report number. Eligibility gives no proof of a particular conversation. Keep results scoped to the speaker. The reader does not expose source memories, identities of private informants, sealed circles or correction explanations.
+
+To replace your report safely, resubmit the same pair and full public fields with `"op":"rumor_correct"` and `"expected":41`, substituting the current number. To withdraw it, use `"op":"rumor_over"` with source, id and the same expected number. A stale or expired expected number returns Invalid. Invalid replacements leave the original intact. Changed reports get a new number and their own clock. A duplicate does not refresh the lifetime. Legacy upserts and withdrawals without an expected number still work.
+
+Listen for IntelEngine_RumorChanged. The event carries JSON with v, phase (added, corrected or withdrawn), current and previous. A missing number is 0. Recheck eligibility before using any replacement. A correction removes the superseded report from future circulation and the live hearsay trail. It cannot erase words already spoken or another mod's history. Expiry is checked on read and does not broadcast a callback.
+
+Source and id are case-insensitive integration names. PublicationKey is a lookup index. These names are a cooperation convention and cannot authenticate a DLL. Older saves recorded only the paired hash. New entries preserve and check both names as well.
+
+The old town-talk layout is still saved as version 1 whenever possible. New publisher names and witness club keys need the extended record. Keep a pre-upgrade save if you may downgrade, as older builds cannot interpret those permissions. Unreadable permission records in the new build suppress the affected town reports. Historical saves without a permission record still follow the original load path.

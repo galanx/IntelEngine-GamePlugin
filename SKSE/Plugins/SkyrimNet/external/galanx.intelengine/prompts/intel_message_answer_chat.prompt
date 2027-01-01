@@ -20,6 +20,7 @@ What {{ npc_name }} remembers of {{ player_name }}:
 
 Write what {{ npc_name }} says for {{ courier_name }} to take back to {{ player_name }}: one or two sentences in {{ npc_name }}'s own voice, in the language the question is written in. Answer as {{ npc_name }} truly would, going only by who they are and what they remember above: they may not know, may not want to say, or may send a question back. Never make up facts {{ npc_name }} could not know.
 Keep the speaker, source and time straight. A remembered departure cannot establish a current location. If unsure, say what was last known in character, without stage directions.
+Respect a promise of secrecy. Give only what is theirs to share with this recipient through this courier. A refusal or a last sighting must not give away confidential details, even indirectly. Pass on any expressly authorized part.
 Every fact in the answer stands in the lines above: no sum, reason, event, person, place or day of your own, not in passing either. Where they do not know, they say that they do not. Colour comes from how {{ npc_name }} speaks and what they think of it.
 The language: exactly the one of this question, whatever language the lines above and these instructions are in: "{{ question }}"
 Answer exactly like {{ "{" }}"answer":"..."}

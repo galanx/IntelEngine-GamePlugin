@@ -1,0 +1,87 @@
+{# IntelEngine: one step of an aim somebody has of their own (docs/OWN_AIMS.md, OwnAimsBridge): what happens between two people now, as it is about to
+   be played in the game. Context: step (confide, ask, paper, quarrel, hand, settle, win, fetch, open), kind, facing (the other one has heard of it and comes to them),
+   first, second (the two; the first one goes to the other), first_bio, second_bio, owner, other, friend, player_name, place (the town the two are in as it happens, "" where that is not known), aim, why, basis (what the owner remembers of the deed or the loan, ""), so_far (what has
+   happened, oldest first), player_did (lines), paper (the name of a sheet that is out), paper_gone, ends ("", "well", "badly"; for "win" "yes", "no"), thing (what it is about, "" for
+   none), thing_there (the owner has it), job (what a friend is asked for: word, watch, thing), solved (the other one has come by such a thing
+   without them), told (the other one has heard of it from the player), taker (the friend, where it was the friend who took the thing), watched, wrote (what there is to show for it), sum, wants_paper,
+   wants_word, again (what did not hold in the last answer, "" the first time), text_language. #}
+[ system ]
+You write one short scene between two people of a town, plain and exact, as it can be seen and heard. Answer with ONLY one raw JSON object.
+
+[ user ]
+What {{ owner }} is after: {{ aim }}{% if length(why) > 0 %} {{ why }}{% endif %}
+{% if length(basis) > 0 %}What {{ owner }} remembers of it: {{ basis }}
+{% endif %}{% if length(thing) > 0 %}The thing it is about, by its name: {{ thing }}.
+{% endif %}
+{{ first }}: {{ first_bio }}
+{{ second }}: {{ second_bio }}
+{% if length(so_far) > 0 %}What has happened over it so far:
+{% for s in so_far %}- {{ s }}
+{% endfor %}{% else %}Nothing has happened over it so far.
+{% endif %}{% if length(player_did) > 0 %}What {{ player_name }} has to do with it:
+{% for s in player_did %}- {{ s }}
+{% endfor %}{% endif %}
+{% if length(place) > 0 %}Now they are somewhere in {{ place }}. In which house, room or street is not known, and none is named.
+{% else %}Where they are now is not known, and no place is named for it.
+{% endif %}What happens now:
+{% if exists("beat") %}{{ beat }} The two speak privately. Show a gesture or tone. They keep what they had.
+{% elif step == "confide" and kind == "parcel" %}{{ first }} asks {{ second }}, in a low voice, to carry a letter for them that {{ other }} must not hear of. {{ second }} says yes. The letter is not handed over yet.
+{% elif step == "confide" %}{{ first }} takes {{ second }} aside and tells them, in a low voice, what they are after with {{ other }}. {{ second }} has something of their own to say to it. {{ other }} is not there.
+{% elif step == "win" %}{{ first }} takes {{ second }} aside, says in a low voice what is open with {{ other }}, and asks {{ second }} {% if job == "watch" %}to keep an eye on {{ other }} for a while{% elif job == "thing" %}for the {{ thing }} that {{ second }} has{% elif kind == "loss" %}to ask {{ other }} what they have seen or heard of it{% else %}to put in a word with {{ other }}{% endif %}. {% if ends == "yes" %}{{ second }} says yes to it. Nothing of it is done yet.{% else %}{{ second }} says no to it, plainly, and says why. The no stands.{% endif %} {{ other }} is not there.
+{% elif step == "fetch" %}{{ first }} brings {{ second }} the {{ thing }}, as they said they would, and {{ second }} takes it. No coins are spoken of. {{ other }} is not there.
+{% elif step == "open" %}{{ first }} says it before others, where people stand about and {{ second }} is among them: what is open between the two{% if watched %}, and what was seen of {{ second }}, just as it stands above{% endif %}{% if wrote %}, and what stands in writing{% endif %}. {{ second }} answers and gives no way. No blows, no threat, and nothing is settled by it.
+{% elif step == "ask" and kind == "promise" %}{{ first }} asks {{ second }} whether the {{ thing }} can wait a few days more. {{ second }} says that it can.
+{% elif step == "ask" and kind == "loss" %}{{ first }} tells {{ second }} of it and asks what {{ second }} has seen or heard. {{ second }} cannot say more for now, and wants to think about it. {{ first }} blames nobody, and nobody is named for it.
+{% elif step == "ask" and kind == "parcel" %}{{ first }} has noticed that {{ second }} is up to something, and asks about it. {{ second }} gives an answer that gives nothing away. The letter stays hidden.
+{% elif step == "ask" and first != owner %}{{ first }} goes to {{ second }} and puts in a word for {{ owner }}, who is not there. {{ second }} gives no yes: puts it off, laughs it away, wants to think about it, or names a condition.
+{% elif step == "ask" %}{{ first }} goes to {{ second }} and asks for it, in the way {{ first }} would. {{ second }} gives no yes: puts it off, laughs it away, wants to think about it, or names a condition.
+{% elif step == "quarrel" and facing %}{{ first }} has heard from {{ player_name }} what {{ second }} is after, goes to {{ second }} and wants to know if it is true. They have words over it, and part without settling anything.
+{% elif step == "quarrel" %}{{ first }} has waited long enough and has it out with {{ second }} where others can hear. Loud words, no blows, no threat to life. They part without settling anything.
+{% elif step == "paper" and kind == "debt" %}{{ first }} writes down that {{ second }} owes them {{ sum }} septims, and what for, and has somebody bring the sheet to {{ second }}, who reads it by themselves.
+{% elif step == "paper" and kind == "deal" %}{{ first }} writes down that they offer {{ sum }} septims, and what they would have for it, with a line left free where {{ second }} can put their own name, and has somebody bring the sheet to {{ second }}, who reads it by themselves and signs nothing yet.
+{% elif step == "paper" %}{{ first }} writes a few lines to {{ second }} and has somebody bring them. {{ second }} reads them by themselves and gives no answer yet.
+{% elif step == "hand" %}{{ first }} gives {{ second }} the letter that {{ other }} must not hear of, and {{ second }} puts it away.
+{% elif kind == "parcel" and ends == "well" %}{{ first }} comes to {{ second }} and says that the letter is out of town and that {{ other }} knows nothing of it.
+{% elif kind == "parcel" and paper_gone %}{{ first }} comes to {{ second }} and has to say that the letter is gone from their things, and that nobody knows who has it.{% if told %} {{ other }} has heard of it by now.{% endif %}{{ "" }}
+{% elif kind == "parcel" %}{{ first }} comes to {{ second }} and has to say that {{ other }} found the letter and kept it.
+{% elif kind == "promise" and solved %}{{ second }} tells {{ first }} that they have come by a {{ thing }} meanwhile, and that nothing is owed any more. Where it came from is not said.
+{% elif kind == "promise" and ends == "well" %}{{ first }} gives {{ second }} the {{ thing }}, as promised, and {{ second }} takes it.
+{% elif kind == "promise" and not thing_there %}{{ first }} has to tell {{ second }} that there is no {{ thing }} to be had. {{ second }} goes without it.
+{% elif kind == "promise" %}{{ first }} holds the {{ thing }} out to {{ second }}, who does not want it any more, and says why.
+{% elif kind == "spoil" and ends == "well" %}{{ first }} misses the {{ thing }}, and asks {{ second }} about it as they would ask anybody. {{ second }} gives nothing away: no word and no look that could tell {{ first }} who has it. {{ first }} leaves and knows no more than before. In "{% if first == owner %}first{% else %}second{% endif %}" {{ owner }} may know better; in "seen" and in what {{ other }} keeps of it nobody does.
+{% elif kind == "spoil" %}{% if told %}{{ first }} has heard by now that {{ second }} is behind it that the {{ thing }} is gone, and says so to {{ second }}.{% else %}{{ first }} misses the {{ thing }}, and asks {{ second }} about it.{% endif %} {{ second }} owns up{% if length(taker) > 0 %}: it was {{ taker }} who took it for them{% else %} to having taken it{% endif %}. {{ second }} {% if paper_gone %}does not give it back{% else %}gives it back there and then{% endif %}.
+{% elif ends == "well" and kind == "debt" %}{{ second }} pays {{ first }} the {{ sum }} septims, there and then.
+{% elif ends == "well" and kind == "deal" %}{{ second }} says yes{% if length(paper) > 0 %}, puts their name to the sheet{% endif %} and takes {{ sum }} septims from {{ first }} for it.
+{% elif ends == "well" and kind == "wrong" %}{{ second }} owns up to it, and says what they will do about it.
+{% elif ends == "well" and kind == "loss" %}{{ second }} tells {{ first }} all they know of it, which is not whose doing it was, and will send word if they hear more. That is what {{ first }} asked for.
+{% elif ends == "well" and kind == "heart" %}{{ second }} says yes to an evening together. No more than that.
+{% elif ends == "well" %}{{ second }} gives way and says so plainly: {{ first }} gets what they were after, and it is over.
+{% elif kind == "debt" %}{{ second }} says for good that there will be no coins, and why. {{ first }} goes without them.
+{% elif kind == "deal" and paper_gone %}The sheet with the offer is gone and nobody can say where. {{ second }} takes it for a sign and says no.
+{% elif kind == "wrong" %}{{ second }} does not own up to it, whatever {{ first }} says, and has an answer of their own. Nothing more comes of it.
+{% elif kind == "loss" %}{{ second }} knows nothing of it and says so. {{ first }} lets it rest. Whose doing it was stays open, and nobody is named for it.
+{% else %}{{ second }} gives a no that stands, and says why.
+{% endif %}
+This, and nothing that goes beyond it.{% if step == "paper" %} The two do not meet over it.{% endif %}{% if length(player_did) > 0 %} What {{ player_name }} did may have a bearing on what the two say; {{ player_name }} is not there and takes no part{% if not facing %}, and is not in "seen"{% endif %}.{% endif %}
+
+- Only people named above have names in it, and no child has a part in it. Nobody dies, is hurt, is arrested, marries or leaves town.
+- No god, prayer or offering in it. No year, no date.
+- What has happened up to now is only what stands above, and nothing is added to it: no other deed, thing, loss, delivery, talk, agreement, place or reason. Who did something is whoever the line names for it, and nobody else. What somebody wants, thinks, asks for or will do next may be new.
+- It is a world of carts, candles and coins. Whatever is named or asked for in it is something such a world has, and it is put the way its people talk, never the way an office writes.
+"seen": one sentence, at most thirty words, that begins with "{{ first }}" and has {{ second }} in it: what the two do and what it is about, as somebody a few steps away could tell it. Present tense. No thoughts, no feelings that are only named.
+{% if step == "paper" %}"first": what {{ first }} keeps of it, in the first person and in the past: one sentence on what they wrote and sent.
+"second": what {{ second }} keeps of it, in the first person and in the past: one sentence on what they read.
+{% else %}"first": what {{ first }} keeps of it, in the first person and in the past: one sentence with one thing in it that {{ second }} said or did.
+"second": the same for {{ second }}.
+{% endif %}{% if wants_paper %}"paper": what the sheet is, in two to five words, as it could stand on the outside. No name of a person in it.
+{% if kind == "parcel" %}"page": the letter itself, as {{ first }} wrote it to somebody out of town: three to five sentences, signed {{ first }}. It tells that reader the one thing {{ other }} must not hear of, as it stands above and no further, plainly enough that whoever finds it knows what it is about. The rest is what {{ first }} makes of it, and what {{ first }} will do now or asks of the reader. No name for the reader. It is not written to {{ second }}, and says nothing of how it is carried or that it is secret.
+{% else %}"page": what is written on it, in the hand of {{ first }}, to {{ second }}: two to five sentences, only what is told above and what {{ first }} wants of {{ second }} now, no day and no hour, signed {{ first }}.{% if sum > 0 %} The sum stands in it in figures: {{ sum }}. Nothing else is {% if kind == "deal" %}offered{% else %}asked for{% endif %}, no other coins and no goods.{% endif %}
+
+{% endif %}{% endif %}{% if wants_word %}"word": what somebody who stood by tells in town: one sentence with {{ first }} and {{ second }} in it, only what could be seen and heard. "" where nobody would make anything of it.
+{% endif %}"stands": how the matter stands after it: {% if ends == "well" %}"well", because {{ owner }} now has what they wanted{% elif ends == "badly" %}"badly", because {{ owner }} goes without what they wanted{% elif ends == "yes" %}"yes", because {{ second }} has said yes{% elif ends == "no" %}"no", because {{ second }} has said no{% else %}"open", as long as nothing is settled by it{% endif %}.
+{% if exists("beat") %}Use only this exchange for ALL THREE sentences: {{ beat }}
+In "seen", show the request and response through their words or gestures{% if step == "apology" or step == "amends" or step == "counsel" %}, and name in a few plain words the matter it is about, taken from what {{ owner }} is after, so that somebody who knows nothing of it understands what the two speak of{% endif %}. In each memory restate the same exchange from that person's side. Let their voices differ. The terms, evidence, and ownership stay exactly as given. Leave out scenery, dates, deadlines, extra conditions and new testimony.{% if sum > 0 %} Keep the sum in figures.{% endif %}
+{% endif %}Answer exactly like {"seen":"...","first":"...","second":"...",{% if wants_paper %}"paper":"...","page":"...",{% endif %}{% if wants_word %}"word":"...",{% endif %}"stands":"{% if length(ends) > 0 %}{{ ends }}{% else %}open{% endif %}"}
+{% if length(text_language) > 0 %}Write everything but "stands" in {{ text_language }}.
+{% endif %}{% if length(again) > 0 %}The last answer to this did not hold: {{ again }}. {% if ends == "well" %}After this scene {{ owner }} has what they wanted. {% elif ends == "badly" %}After this scene {{ owner }} goes without it for good. {% endif %}Give one that does.
+{% endif %}

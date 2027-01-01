@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.4.0 — Word Travels
+
+You walk into an inn two holds away. The people at the next table are telling your story. Then a friend turns to you and asks, **“Is it true?”**
+
+- **News crosses holds.** Overhear a rumor, trace its source and watch a correction spread.
+- **Friends change plans** after a setback and write letters about memories you share.
+- **Send a party ahead** or invite several guests through one messenger. Each guest decides for themselves.
+- **Negotiate trade and truces**, or switch off deadlines for accepted quests.
+
+Plus horseback travel for eligible riders, smoother errands, clearer quest clues and fewer duplicate rumors.
+
 ## 4.3.2
 
 **Open the dashboard in VR.** Find *IntelEngine Dashboard* under Magic → Powers and add it to your favorites. Cast it from your wheel, or equip it and press your Shout/Power button. The power costs no Magicka and leaves your hands free. The keyboard shortcut remains Shift+7.

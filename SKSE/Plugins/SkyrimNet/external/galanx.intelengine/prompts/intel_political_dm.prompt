@@ -114,9 +114,11 @@ The `status` field in the relations data uses these labels (mapped from the nume
 {% endif %}
 ## Faction Leader Awareness
 
-If `faction_leaders` is present in the political state, it contains faction leaders the player has recently interacted with or is physically near. Each entry has a `nearby` field:
+If `faction_leaders` is present in the political state, it lists the living leaders of the factions, those the player has met and those they never have. Each entry has a `nearby` field:
 - **`nearby: true`** — the player is physically standing near this leader right now.
-- **`nearby: false`** — the player recently spoke with this leader but isn't near them now. The conversation still happened and should influence the DM's decisions.
+- **`nearby: false`** — the player is somewhere else. It says nothing of whether the two know each other.
+
+`last_spoke_with_player` says when the player and this leader last talked. That conversation happened and should influence the DM's decisions. A leader without it has had no known talk with the player: tell of none.
 {% if not exists("thisTurn") or thisTurn == "" %}
 **Proximity rules for face-to-face events:**
 - **If leaders from TWO different factions are both `nearby: true`**, prefer face-to-face events between their factions — the player can witness a direct confrontation. `diplomatic_gift`, `alliance_proposal`, `mutual_defense_pact`, `peace_offer`, or `political_marriage` work when both parties are present. For conflict: use the appropriate event for their faction type (see Faction-Specific Conflict Styles) if relations are Tense or worse. **Exception:** if the spread rule (Rule 8) says this pair was used recently, treat it as a one-leader scenario instead.
@@ -204,7 +206,8 @@ Only include standing changes when the dialogue clearly shows faction-relevant b
 {% if exists("thisTurn") and thisTurn != "" %}It is the turn of {{ thisTurn }}. What really happens between these two now, given how they stand, what each of them wants and what is on record above?
 {% else %}Study the political state above. Given current relations, recent events, and faction personalities, what is the single most likely political development right now? Remember to spread events across different faction pairs — don't repeat the same pair as recent events.
 {% endif %}
-Also check recent_player_dialogues: if the player said anything politically relevant, include standing changes.
+{% if not exists("peActive") or not peActive %}First count the distinct IDs in factions, excluding groups dissolved in world_knowledge. Old events and relations add no IDs. If fewer than two remain or this_turn names an ineligible side, stop and return only {{ "{" }}"should_act":false}.
+{% endif %}Also check recent_player_dialogues: if the player said anything politically relevant, include standing changes.
 
 Respond with ONLY a raw JSON object. No markdown, no explanation. **TOTAL response MUST be under 700 characters** — longer responses are truncated and break parsing:
 For `battle_location` and places named in `description` or standing-change `reason`, copy names EXACTLY from the game/context, in the game's language; NEVER translate them. English place names below and in geographic guidance are examples only, not replacements for localized names.

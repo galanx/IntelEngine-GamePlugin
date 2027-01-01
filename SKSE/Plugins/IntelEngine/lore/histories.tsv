@@ -1,0 +1,22 @@
+# UTF-8. Three tab-separated fields: plugin|local BOOK hex ID, public audience or @club, short original public theme.
+# Titles come from the actual installed book, in the game's language. Never include private journals, spoilers, dialogue or copied pages.
+# MyLibrary.esl|8E0	@scribes	The chronicles offer two different accounts of how the town chose its first mayor.
+Skyrim.esm|F456D	garrison	The Great War ended with the White-Gold Concordat. People still debate the price of that peace.
+Skyrim.esm|EB090	folk	Did Olaf really bring down the dragon by himself? The old tale leaves plenty for a listener to argue over.
+Skyrim.esm|EDDD5	temple	An ancient rebellion turned against the dragon priests and the powers they served.
+Skyrim.esm|ED60C	guild	The constructs of the vanished Dwemer continued working long after their makers were gone.
+Skyrim.esm|ED062	folk	A collection of songs preserves the heroes and troubles that have occupied Skyrim's singers.
+Skyrim.esm|ED03F	temple	A scholar watched the draugr tending the burial chambers. Their routines are one way of interpreting the old tombs.
+Skyrim.esm|83168	trade	Accounts of Dwemer craft describe underground cities and the machines that sustained them.
+Skyrim.esm|E7F31	guild	The geometry of Dwemer buildings gives clues to how their builders used space underground.
+Skyrim.esm|E0D66	folk	An account of the Nords connects stories of their ancestors with the way they see their homeland.
+Skyrim.esm|C1771	garrison	A Reach legend remembers a warrior who resisted an invading army. A legend is no proof of what remains today.
+Skyrim.esm|1B272	guild	The histories of the First Council tell of a broken alliance between the Chimer and the Dwemer.
+Skyrim.esm|1B22B	trade	A history of Morrowind places the trading houses and their rivalries in the context of Imperial rule.
+Skyrim.esm|1AD09	court	The last king of the Ayleids figures in accounts of the collapse of their power and the rise of a human empire.
+Skyrim.esm|1AD05	folk	Stories of Wulfharth mix a king's deeds with feats that sound like the work of the gods.
+Skyrim.esm|1ACF7	garrison	An old battle account remembers a fallen Snow Elf prince whose opponents respected his courage.
+Skyrim.esm|1ACE1	temple	The imperial amulet was once the symbol of a covenant linking the rulers of Cyrodiil and the Divines.
+Skyrim.esm|1ACD6	court	A less flattering account of a queen's youth offers a different portrait from a court biography.
+Skyrim.esm|1ACB9	court	The history opens on the rise of the Septim dynasty and the early struggle over who would inherit the throne.
+Skyrim.esm|1ACB5	court	Official biographies and popular accounts disagree over how best to remember Queen Barenziah.

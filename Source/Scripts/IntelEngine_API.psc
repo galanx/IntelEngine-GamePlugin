@@ -8,6 +8,19 @@ EndFunction
 Bool Function HasOpenStory(Actor who) Global Native
 Bool Function CorrectGossip(Actor source, String original, String correction) Global Native
 Bool Function ProposeQuest(Actor giver, String draftJson) Global Native
+
+; The talk of the towns, since 4.4 (docs/MOD_AUTHOR_API.md, "Adding a rumor"). asSource: your mod, always the same word; asId: your own name
+; for this matter. asText: one plain sentence in the third person. akWhere: a location, or anything that stands in the town. asCircle: "",
+; "folk", "trade", "temple", "guild", "court", "garrison" or "underworld". afDays: 0 for as long as such talk lasts by itself.
+; "added", "known", or why it was not taken.
+String Function AddRumor(String asSource, String asId, String asText, Form akWhere, Actor akAbout = None, String asCircle = "", Bool abSerious = false, Float afDays = 0.0) Global Native
+Bool Function RemoveRumor(String asSource, String asId) Global Native
+; What goes round there, the most telling first; 16 at the most.
+String[] Function WhatGoesRound(Form akWhere, Int aiMost = 8) Global Native
+; Whether somebody knows what a mod has put round (the player: once somebody has told them, or they have overheard it).
+Bool Function HasHeardRumor(Actor akWho, String asSource, String asId) Global Native
+; The number IntelEngine_RumorTold gives for this rumor, as long as it is told: 0 for none.
+Int Function RumorNumber(String asSource, String asId) Global Native
 Bool Function CanScout(Actor who) Global Native
 
 Bool Function SendScout(Actor who, String destination) Global
@@ -98,3 +111,6 @@ String Function OldAnswerFor(Int place) Global Native
 
 ; The rumors somebody heard and told, as StorageUtil keeps them for their prompt (already encoded, and short enough for a script).
 String Function RenderGossip(String[] heard, String[] heardFrom, String[] told, String[] toldTo) Global Native
+; The same for one person's own lists, the oldest first, as they see it or (thirdPerson) as others do. A public report that is
+; certainly one exchange of theirs reads as both sides have it since; any other row as it was said.
+String Function GossipSheet(Actor who, String[] heard, String[] heardFrom, String[] told, String[] toldTo, Bool thirdPerson) Global Native

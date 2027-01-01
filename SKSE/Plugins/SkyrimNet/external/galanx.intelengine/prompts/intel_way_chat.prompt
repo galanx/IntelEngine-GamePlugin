@@ -18,8 +18,9 @@ Who {{ npc_name }} is:
 - bard: they sing, play an instrument or tell tales, and do it for coin
 - sword: they live by their weapon as a blade for hire: a mercenary, a sellsword, a hired guard or a bounty hunter
 - hunter: they live off the land: hunting, trapping, fishing or foraging, and selling what they bring in
-- craft: they live by a skill or learning of their own: magic, alchemy, enchanting, healing, smithing, a trade or scholarship
+- craft: they live by a skill or learning of their own: magic, alchemy, enchanting, healing, smithing, paid artisan work or art, a trade or scholarship
 - wits: they live outside the law or on its edge: theft, smuggling, gambling, cons, or dealings they keep to themselves
 - duty: they are bound to a post, a lord, an order or a household of their own that keeps them (a housecarl, a soldier, a sworn knight, a retainer, a member of an order or a guild): they go back to it and take no other work
 
+First honor an active oath (duty), then how this person actually earns a living. Work done as a single favour is no occupation. Consider the class only if the bio is silent.
 Answer exactly like {{ "{" }}"way":"guest"}

@@ -15,6 +15,7 @@ label	Note	Note
 label	Page after page in the same hand: some entries a line long, some running on for pages.	Page after page in the same hand: some entries a line long, some running on for pages.
 label	The letter has been folded and unfolded so often that the creases have worn through. The ink has run in places.	The letter has been folded and unfolded so often that the creases have worn through. The ink has run in places.
 label	Find {1} at the heart of {2}	Find {1} at the heart of {2}
+label	{1} There is no payment.	{1} There is no payment.
 label	A champion of the {1} takes the field.	A champion of the {1} takes the field.
 label	A second force of the {1} breaks from cover on the flank!	A second force of the {1} breaks from cover on the flank!
 label	Champion of the {1}	Champion of the {1}
@@ -43,6 +44,7 @@ label	Two armies are drawn up near {1}: the {2} and the {3}.	Two armies are draw
 label	Two soldiers of the {1} keep by your side.	Two soldiers of the {1} keep by your side.
 label	Word reaches you: neither side held the field near {1}.	Word reaches you: neither side held the field near {1}.
 label	Word reaches you: the {1} won the battle near {2}.	Word reaches you: the {1} won the battle near {2}.
+label	You are being hunted by {1}.	You are being hunted by {1}.
 label	You stand with the {1}.	You stand with the {1}.
 label	{1} Captain	{1} Captain
 label	{1} soldiers of the {2} keep by your side.	{1} soldiers of the {2} keep by your side.
@@ -83,10 +85,13 @@ label	Battle	Battle
 label	The field is yours, though none of your side is left standing to share it.	The field is yours, though none of your side is left standing to share it.
 label	You stand alone among the fallen.	You stand alone among the fallen.
 label	Allow	Allow
+label	An open objective in {1} points to this person. Sending them away could delay the quest.	An open objective in {1} points to this person. Sending them away could delay the quest.
 label	Another social trip has started. Refresh before replacing it.	Another social trip has started. Refresh before replacing it.
 label	Arrows and Enter to answer. Esc to keep playing.	Arrows and Enter to answer. Esc to keep playing.
 label	Auto-follow	Auto-follow
+label	Cannot confirm which quest needs this person.	Cannot confirm which quest needs this person.
 label	Cannot send {1} right now.	Cannot send {1} right now.
+label	Check the offer, the messenger and the meeting time. Nobody has been invited.	Check the offer, the messenger and the meeting time. Nobody has been invited.
 label	Choose a nearby, available follower and a public destination.	Choose a nearby, available follower and a public destination.
 label	Choose news the other person can actually receive.	Choose news the other person can actually receive.
 label	Choose two different people for a conversation or rumor.	Choose two different people for a conversation or rumor.
@@ -100,17 +105,21 @@ label	IntelEngine: All tasks reset	IntelEngine: All tasks reset
 label	IntelEngine: Resetting all tasks...	IntelEngine: Resetting all tasks...
 label	Keep following	Keep following
 label	Meeting from the letter cancelled.	Meeting from the letter cancelled.
+label	No new trade delegation. Check the offer and the messenger.	No new trade delegation. Check the offer and the messenger.
 label	No room for another trip under the current task limit.	No room for another trip under the current task limit.
+label	Open objectives in {1} point to this person. Sending them away could delay your progress.	Open objectives in {1} point to this person. Sending them away could delay your progress.
 label	Point at your answer, or just say it.	Point at your answer, or just say it.
 label	Point at your answer.	Point at your answer.
 label	Political event refused: {1} between {2} and {3}. The reason is in the IntelEngine log.	Political event refused: {1} between {2} and {3}. The reason is in the IntelEngine log.
 label	Political event: {1} between {2} and {3}.	Political event: {1} between {2} and {3}.
 label	Press {1} to answer, or just say it.	Press {1} to answer, or just say it.
 label	Press {1} to answer.	Press {1} to answer.
-label	Quest designer: check the draft or wait for the writer to finish.	Quest designer: check the draft or wait for the writer to finish.
 label	Quest designer: checking the story with the local cast.	Quest designer: checking the story with the local cast.
+label	Quest designer: this draft cannot be read. Check the numbers, shorten long fields and remove brackets.	Quest designer: this draft cannot be read. Check the numbers, shorten long fields and remove brackets.
 label	Quest dispatch refused: {1}.	Quest dispatch refused: {1}.
+label	Quest objective	Quest objective
 label	Say nothing	Say nothing
+label	Send anyway	Send anyway
 label	Social dispatch refused: missing narration, invalid type, identical NPCs, or unavailable StoryEngine.	Social dispatch refused: missing narration, invalid type, identical NPCs, or unavailable StoryEngine.
 label	Social replacement refused: active trip changed; refresh and confirm replacement.	Social replacement refused: active trip changed; refresh and confirm replacement.
 label	Social trip changed. Refresh before replacing it.	Social trip changed. Refresh before replacing it.
@@ -125,17 +134,21 @@ label	Take control	Take control
 label	Task permission	Task permission
 label	The pair moved apart before they could speak.	The pair moved apart before they could speak.
 label	The previous trip no longer owns this person.	The previous trip no longer owns this person.
+label	The quest or task changed. Check the Director before sending this person again.	The quest or task changed. Check the Director before sending this person again.
 label	These two cannot meet here. Choose people closer together.	These two cannot meet here. Choose people closer together.
 label	These two cannot speak to each other right now.	These two cannot speak to each other right now.
 label	These two have already exchanged this news.	These two have already exchanged this news.
 label	This conversation cannot start while a participant is occupied.	This conversation cannot start while a participant is occupied.
 label	This person has another task now.	This person has another task now.
 label	{1} and {2}: {3} started.	{1} and {2}: {3} started.
+label	{1} cannot be sent now. {2}	{1} cannot be sent now. {2}
 label	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.	{1} cannot be sent now: a driver or ferryman, or held by a scene or a quest.
 label	{1} cannot be sent now: another visitor is on the way to you, or it is about the hour of your wedding.	{1} cannot be sent now: another visitor is on the way to you, or it is about the hour of your wedding.
 label	{1} cannot be sent now: no free task slot.	{1} cannot be sent now: no free task slot.
+label	{1} cannot leave their carriage or ferry.	{1} cannot leave their carriage or ferry.
 label	{1} has no task to cancel.	{1} has no task to cancel.
 label	{1} is already busy ({2}). Cancel it first.	{1} is already busy ({2}). Cancel it first.
+label	{1} is held up and gives up the errand ({2})	{1} is held up and gives up the errand ({2})
 label	{1} sets out ({2}).	{1} sets out ({2}).
 label	{1}'s task cancelled.	{1}'s task cancelled.
 label	{1}'s task was cancelled	{1}'s task was cancelled
@@ -146,8 +159,21 @@ label	{1}: {2} started.	{1}: {2} started.
 label	Reach {1} and stay until the danger passes.	Reach {1} and stay until the danger passes.
 label	Stay with {1} until the fighting ends.	Stay with {1} until the fighting ends.
 label	{1} survived the encounter.	{1} survived the encounter.
+label	No invitation was sent. Check the messenger's availability and the settings for follower deliveries.	No invitation was sent. Check the messenger's availability and the settings for follower deliveries.
+label	Still coming to {1}: {2}.	Still coming to {1}: {2}.
+label	{1} went to invite people to {2}	{1} went to invite people to {2}
 label	IntelEngine: Slot {1} cleared	IntelEngine: Slot {1} cleared
+label	No more than three can come along on one trip.	No more than three can come along on one trip.
+label	{1} could not go on to {2}.	{1} could not go on to {2}.
+label	{1} does not come along.	{1} does not come along.
+label	{1} is busy with something else and does not come along.	{1} is busy with something else and does not come along.
+label	{1} is not here to come along.	{1} is not here to come along.
+label	{1} wants to find {2} and bring them to {3}, to meet you there.	{1} wants to find {2} and bring them to {3}, to meet you there.
+label	{1} wants to take {2} to {3}, then meet you at {4}.	{1} wants to take {2} to {3}, then meet you at {4}.
 label	{1} arrived - {2} has not arrived yet	{1} arrived - {2} has not arrived yet
+label	{1} brought this reply from {2}: {3}	{1} brought this reply from {2}: {3}
+label	{1} brought this reply from {2}: {3} Review the unsigned terms in Politics.	{1} brought this reply from {2}: {3} Review the unsigned terms in Politics.
+label	{1} brought this reply from {2}: {3} Those terms are no longer confirmed.	{1} brought this reply from {2}: {3} Those terms are no longer confirmed.
 label	{1} brought you to {2}	{1} brought you to {2}
 label	{1} brought {2}	{1} brought {2}
 label	{1} cannot deliver a message to themselves.	{1} cannot deliver a message to themselves.
@@ -157,6 +183,7 @@ label	{1} could not find the recipient	{1} could not find the recipient
 label	{1} could not find their target	{1} could not find their target
 label	{1} could not find {2} to deliver the message.	{1} could not find {2} to deliver the message.
 label	{1} could not get {2} to {3}	{1} could not get {2} to {3}
+label	{1} could not return to report. No trade was signed.	{1} could not return to report. No trade was signed.
 label	{1} delivered a message to {2} and is heading back	{1} delivered a message to {2} and is heading back
 label	{1} delivered the message	{1} delivered the message
 label	{1} escorted {2} to {3}	{1} escorted {2} to {3}
@@ -166,6 +193,7 @@ label	{1} found {2} but could not bring them over	{1} found {2} but could not br
 label	{1} gave up leading the way to {2}	{1} gave up leading the way to {2}
 label	{1} gave up the search for {2}	{1} gave up the search for {2}
 label	{1} goes their own way instead of going along with {2}	{1} goes their own way instead of going along with {2}
+label	{1} has an errand of their own and does not come along with {2}	{1} has an errand of their own and does not come along with {2}
 label	{1} is already right here; no delivery task started.	{1} is already right here; no delivery task started.
 label	{1} is escorting {2} to {3}	{1} is escorting {2} to {3}
 label	{1} is going to escort {2} to {3}	{1} is going to escort {2} to {3}
@@ -173,6 +201,7 @@ label	{1} is going to search for {2}	{1} is going to search for {2}
 label	{1} is leading the way to {2}	{1} is leading the way to {2}
 label	{1} lost their escort target	{1} lost their escort target
 label	{1} returned from delivering message to {2}	{1} returned from delivering message to {2}
+label	{1} returned without terms from {2}. No agreement was made.	{1} returned without terms from {2}. No agreement was made.
 label	{1} wants to deliver a message to {2}.	{1} wants to deliver a message to {2}.
 label	{1} wants to escort {2} to {3}.	{1} wants to escort {2} to {3}.
 label	{1} wants to go fetch {2}.	{1} wants to go fetch {2}.
@@ -224,6 +253,9 @@ label	{1} will fetch {2} {3}	{1} will fetch {2} {3}
 label	{1} will meet at {2} {3}	{1} will meet at {2} {3}
 label	{1} will meet {2}	{1} will meet {2}
 label	{1} wrote the unsigned invitation.	{1} wrote the unsigned invitation.
+label	{1} cannot come just now	{1} cannot come just now
+label	{1} left {2}	{1} left {2}
+label	{1} need not stay there any longer	{1} need not stay there any longer
 label	A challenge	A challenge
 label	A letter was entrusted to Skyrim's courier.	A letter was entrusted to Skyrim's courier.
 label	A letter was left at a familiar front door.	A letter was left at a familiar front door.
@@ -283,20 +315,90 @@ label	{1} needs it within half a day now.	{1} needs it within half a day now.
 label	{1} no longer needs your help with it.	{1} no longer needs your help with it.
 label	{1} will come with you to see {2} once done here.	{1} will come with you to see {2} once done here.
 label	{1} will give you {2} gold for it.	{1} will give you {2} gold for it.
+label	A day has passed. Those who could not set out are free of the order.	A day has passed. Those who could not set out are free of the order.
+label	Coming along: {1}.	Coming along: {1}.
 label	Go well	Go well
+label	No more companions fit this trip under the current task limit.	No more companions fit this trip under the current task limit.
+label	No way to '{1}' was found.	No way to '{1}' was found.
+label	Only the first sixteen names were checked for this trip.	Only the first sixteen names were checked for this trip.
 label	Stay a while longer	Stay a while longer
 label	Taking leave	Taking leave
+label	Which place is meant by '{1}'? {2}	Which place is meant by '{1}'? {2}
 label	{1} arrived at {2}	{1} arrived at {2}
 label	{1} arrived late to {2} and eventually gave up waiting for you	{1} arrived late to {2} and eventually gave up waiting for you
+label	{1} cannot join this trip.	{1} cannot join this trip.
 label	{1} could not come to the meeting at {2}. It is off.	{1} could not come to the meeting at {2}. It is off.
+label	{1} could not join the departure list.	{1} could not join the departure list.
+label	{1} could not set out with the others.	{1} could not set out with the others.
 label	{1} got tired of waiting for you at {2}	{1} got tired of waiting for you at {2}
+label	{1} has not got back to you in all this time, and gives the trip up.	{1} has not got back to you in all this time, and gives the trip up.
+label	{1} has not got to {2} in all this time, and gives the trip up.	{1} has not got to {2} in all this time, and gives the trip up.
 label	{1} headed off after the meeting	{1} headed off after the meeting
 label	{1} headed off to {2}	{1} headed off to {2}
 label	{1} is about to head back.	{1} is about to head back.
-label	{1} left {2}	{1} left {2}
+label	{1} is already on the way there.	{1} is already on the way there.
+label	{1} is back	{1} is back
+label	{1} is not on that trip any more, or cannot be sent elsewhere right now.	{1} is not on that trip any more, or cannot be sent elsewhere right now.
+label	{1} keeps going to {2}.	{1} keeps going to {2}.
 label	{1} never made it to the meeting at {2}	{1} never made it to the meeting at {2}
+label	{1} stays: the second stop could not be arranged.	{1} stays: the second stop could not be arranged.
+label	{1} stays: there is no room in the calendar for the second stop.	{1} stays: there is no room in the calendar for the second stop.
+label	{1} waiting to set out. Review departures under Tasks.	{1} waiting to set out. Review departures under Tasks.
+label	{1} wants to travel to {2}, and stay there until you call for them.	{1} wants to travel to {2}, and stay there until you call for them.
+label	{1} wants to travel to {2}, then come back and tell you.	{1} wants to travel to {2}, then come back and tell you.
 label	{1} wants to travel to {2}, then meet you at {3}.	{1} wants to travel to {2}, then meet you at {3}.
 label	{1} wants to travel to {2}.	{1} wants to travel to {2}.
+label	What it is about: {1}	What it is about: {1}
+label	{1} advises {2} to ask in person, just once, and leave the choice entirely to {3}. {4} agrees.	{1} advises {2} to ask in person, just once, and leave the choice entirely to {3}. {4} agrees.
+label	{1} and {2} agree to use a discreet nod before handing over the letter. They keep its contents to themselves.	{1} and {2} agree to use a discreet nod before handing over the letter. They keep its contents to themselves.
+label	{1} and {2} check their understanding of the written offer of {3} septims. They agree on its meaning, without signing or paying.	{1} and {2} check their understanding of the written offer of {3} septims. They agree on its meaning, without signing or paying.
+label	{1} and {2} go back over what is known, separating what was seen from what was guessed. They discover no culprit or new evidence.	{1} and {2} go back over what is known, separating what was seen from what was guessed. They discover no culprit or new evidence.
+label	{1} apologizes to {2} for the harsh words. They agree to hear each other out in private. The original wrong is unresolved.	{1} apologizes to {2} for the harsh words. They agree to hear each other out in private. The original wrong is unresolved.
+label	{1} asks to wait for a safer moment to carry the letter on. {2} agrees. Neither speaks of the contents.	{1} asks to wait for a safer moment to carry the letter on. {2} agrees. Neither speaks of the contents.
+label	{1} asks whether {2} could use {3}, and {4} is willing to consider it.	{1} asks whether {2} could use {3}, and {4} is willing to consider it.
+label	{1} asks {2} for more time to pay the {3} septims. {4} grants a short reprieve without changing the debt.	{1} asks {2} for more time to pay the {3} septims. {4} grants a short reprieve without changing the debt.
+label	{1} asks {2} to make {3} for {4}, and {5} agrees to try.	{1} asks {2} to make {3} for {4}, and {5} agrees to try.
+label	{1} asks {2} to make {3} for {4}, and {5} declines.	{1} asks {2} to make {3} for {4}, and {5} declines.
+label	{1} asks {2} what might make things right without admitting fault. {3} asks for an honest account before anything else.	{1} asks {2} what might make things right without admitting fault. {3} asks for an honest account before anything else.
+label	{1} demands the same restraint in return. {2} offers to consider it without making a promise.	{1} demands the same restraint in return. {2} offers to consider it without making a promise.
+label	{1} disputes the reason for the debt in the note. {2} stands by the claim of {3} septims. No money is paid.	{1} disputes the reason for the debt in the note. {2} stands by the claim of {3} septims. No money is paid.
+label	{1} examines the {2} that {3} has brought and considers whether it will suit. {4} keeps it for now.	{1} examines the {2} that {3} has brought and considers whether it will suit. {4} keeps it for now.
+label	{1} gets {2} from {3}, and it is in the pack of {4} now.	{1} gets {2} from {3}, and it is in the pack of {4} now.
+label	{1} hands {2} to {3}, and {4} takes it.	{1} hands {2} to {3}, and {4} takes it.
+label	{1} made {2} with their own materials.	{1} made {2} with their own materials.
+label	{1} makes it clear to {2} that an evening together would imply no further obligation. They leave the invitation open.	{1} makes it clear to {2} that an evening together would imply no further obligation. They leave the invitation open.
+label	{1} offers a temporary truce. {2} agrees to leave the matter alone until they speak again.	{1} offers a temporary truce. {2} agrees to leave the matter alone until they speak again.
+label	{1} offers {2} to {3}, who declines.	{1} offers {2} to {3}, who declines.
+label	{1} tells {2} that they have come by {3} meanwhile, and that nothing is owed.	{1} tells {2} that they have come by {3} meanwhile, and that nothing is owed.
+label	{1} tells {2} they could not arrange {3}.	{1} tells {2} they could not arrange {3}.
+label	{1} tries to drive up the price. {2} refuses to go beyond the original {3} septims. The offer remains open.	{1} tries to drive up the price. {2} refuses to go beyond the original {3} septims. The offer remains open.
+label	{1} urges {2} to keep the loss quiet and ask {3} in private. They agree not to name any suspect.	{1} urges {2} to keep the loss quiet and ask {3} in private. They agree not to name any suspect.
+label	{1} offers {2} to {3}.	{1} offers {2} to {3}.
+label	Quests have a time limit again. Given more time: {1}.	Quests have a time limit again. Given more time: {1}.
+label	Quest designer: a new lead is on the World map.	Quest designer: a new lead is on the World map.
+label	Quest designer: another request is on its way to you. Your draft is unchanged.	Quest designer: another request is on its way to you. Your draft is unchanged.
+label	Quest designer: another story is being written. Try again in a minute. Your draft is unchanged.	Quest designer: another story is being written. Try again in a minute. Your draft is unchanged.
+label	Quest designer: another story is waiting in this town. Your draft is unchanged.	Quest designer: another story is waiting in this town. Your draft is unchanged.
+label	Quest designer: somebody in the story is not free any more. Try again later. Your draft is unchanged.	Quest designer: somebody in the story is not free any more. Try again later. Your draft is unchanged.
+label	Quest designer: the last story was only a short while ago. Hours until the next: {1}. Your draft is unchanged.	Quest designer: the last story was only a short while ago. Hours until the next: {1}. Your draft is unchanged.
+label	Quest designer: the offer is ready.	Quest designer: the offer is ready.
+label	Quest designer: the story conflicts with recent events. Your draft is unchanged.	Quest designer: the story conflicts with recent events. Your draft is unchanged.
+label	Quest designer: the story model gave no answer. Your draft is unchanged.	Quest designer: the story model gave no answer. Your draft is unchanged.
+label	Quest designer: the story model stopped before the story was finished. Give intel_story_dm more tokens to answer with in SkyrimNet. Your draft is unchanged.	Quest designer: the story model stopped before the story was finished. Give intel_story_dm more tokens to answer with in SkyrimNet. Your draft is unchanged.
+label	Quest designer: the writer found no story that can be played with the people and places here. A brief that asks for less may work. Your draft is unchanged.	Quest designer: the writer found no story that can be played with the people and places here. A brief that asks for less may work. Your draft is unchanged.
+label	Quest designer: this story cannot begin right now. Your draft is unchanged.	Quest designer: this story cannot begin right now. Your draft is unchanged.
+label	Quest designer: too few people are free here for a story. Your draft is unchanged.	Quest designer: too few people are free here for a story. Your draft is unchanged.
+label	Quest designer: you left the town while the story was written. Your draft is unchanged.	Quest designer: you left the town while the story was written. Your draft is unchanged.
+label	Quest designer: your journal has no room for another story. Finish one first. Your draft is unchanged.	Quest designer: your journal has no room for another story. Finish one first. Your draft is unchanged.
+label	Quest designer: your settings keep {1} out of stories. Your draft is unchanged.	Quest designer: your settings keep {1} out of stories. Your draft is unchanged.
+label	Quest designer: {1} does not live in this town. Choose a local resident. Your draft is unchanged.	Quest designer: {1} does not live in this town. Choose a local resident. Your draft is unchanged.
+label	Quest designer: {1} has asked you for something lately. Days until they ask again: {2}. Your draft is unchanged.	Quest designer: {1} has asked you for something lately. Days until they ask again: {2}. Your draft is unchanged.
+label	Quest designer: {1} is a child. Choose a grown-up. Your draft is unchanged.	Quest designer: {1} is a child. Choose a grown-up. Your draft is unchanged.
+label	Quest designer: {1} is in a fight or hostile to you. Your draft is unchanged.	Quest designer: {1} is in a fight or hostile to you. Your draft is unchanged.
+label	Quest designer: {1} is needed by a quest of the game. Your draft is unchanged.	Quest designer: {1} is needed by a quest of the game. Your draft is unchanged.
+label	Quest designer: {1} is on an errand already. Your draft is unchanged.	Quest designer: {1} is on an errand already. Your draft is unchanged.
+label	Quest designer: {1} is taken up with something else. Choose somebody else or try again later. Your draft is unchanged.	Quest designer: {1} is taken up with something else. Choose somebody else or try again later. Your draft is unchanged.
+label	Quest designer: {1} travels with you. Choose somebody who lives here. Your draft is unchanged.	Quest designer: {1} travels with you. Choose somebody who lives here. Your draft is unchanged.
 label	Alt	Alt
 label	Ctrl	Ctrl
 label	IntelEngine: the story model gives no answer, so the world stays quieter for now.	IntelEngine: the story model gives no answer, so the world stays quieter for now.
@@ -325,6 +427,19 @@ label	They did not find what I carry.	They did not find what I carry.
 label	What do you say to it?	What do you say to it?
 label	What do you say to that?	What do you say to that?
 label	{1} paid us, and that is all you need to know.	{1} paid us, and that is all you need to know.
+label	Trade draft ready for review in IntelEngine > Politics.	Trade draft ready for review in IntelEngine > Politics.
+label	I can accept those terms. {1}. We still need your signature.	I can accept those terms. {1}. We still need your signature.
+label	My counteroffer is this. {1}. We still need your signature.	My counteroffer is this. {1}. We still need your signature.
+label	Would you consider these terms? {1}. Please send your best terms back. Nothing is signed.	Would you consider these terms? {1}. Please send your best terms back. Nothing is signed.
+label	{1} to supply {2} with {3} crate of {4} per day at {5} septims each ({6} per day) for {7} days	{1} to supply {2} with {3} crate of {4} per day at {5} septims each ({6} per day) for {7} days
+label	{1} to supply {2} with {3} crates of {4} per day at {5} septims each ({6} per day) for {7} days	{1} to supply {2} with {3} crates of {4} per day at {5} septims each ({6} per day) for {7} days
+label	cloth	cloth
+label	grain	grain
+label	iron ore	iron ore
+label	leather	leather
+label	medicinal herbs	medicinal herbs
+label	salt	salt
+label	timber	timber
 label	{1} has moved on	{1} has moved on
 label	{1} is at the door now	{1} is at the door now
 label	{1} is downstairs now	{1} is downstairs now
@@ -347,3 +462,17 @@ label	{1} wants to go to the back, then meet you at {2}.	{1} wants to go to the 
 label	{1} wants to go to the back.	{1} wants to go to the back.
 label	{1} wants to go upstairs, then meet you at {2}.	{1} wants to go upstairs, then meet you at {2}.
 label	{1} wants to go upstairs.	{1} wants to go upstairs.
+label	Harkon's court	Harkon's court
+label	Harkon's gift was refused, and his court forgets no insult.	Harkon's gift was refused, and his court forgets no insult.
+label	Kematu is dead, and his men want whoever stood by the woman he was after.	Kematu is dead, and his men want whoever stood by the woman he was after.
+label	Madanach was killed in Cidhna Mine, and the Forsworn want blood for it.	Madanach was killed in Cidhna Mine, and the Forsworn want blood for it.
+label	Miraak's cultists	Miraak's cultists
+label	the Alik'r	the Alik'r
+label	the Dawnguard	the Dawnguard
+label	The Emperor was murdered, and his guard hunts the Dark Brotherhood for it.	The Emperor was murdered, and his guard hunts the Dark Brotherhood for it.
+label	the Forsworn	the Forsworn
+label	the Penitus Oculatus	the Penitus Oculatus
+label	the Thalmor	the Thalmor
+label	Their master has marked whoever read the Black Book in his temple.	Their master has marked whoever read the Black Book in his temple.
+label	They are looking for whoever got into their embassy.	They are looking for whoever got into their embassy.
+label	They hunt whoever took Harkon's gift and joined his court.	They hunt whoever took Harkon's gift and joined his court.

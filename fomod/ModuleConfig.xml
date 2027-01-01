@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
-    <moduleName>IntelEngine v4.3.2</moduleName>
-    <moduleImage path="fomod\IE-cover.jpg" />
+    <moduleName>IntelEngine v4.4.0</moduleName>
+    <moduleImage path="fomod\IE-cover.png" />
 
     <requiredInstallFiles>
         <file source="IntelEngine.esp" destination="IntelEngine.esp" />
@@ -25,8 +25,8 @@
                         <plugin name="IntelEngine">
                             <description>AI-powered NPC autonomy for Skyrim, powered by SkyrimNet.
 
-Needs SKSE, SkyrimNet 1.3.1+, PapyrusExtender, PapyrusUtil, SkyUI. Select Magelight UI on the components page if you do not have it. If both options are off, compare them with your mod list and select any missing components. (Full requirements: the README's Requirements section.)</description>
-                            <image path="fomod\IE-cover.jpg" />
+Needs SKSE, SkyrimNet 1.3.1+, PapyrusExtender, PapyrusUtil, SkyUI. On the Dashboard and character previews page, a box starts checked only where your mod manager reports that component as missing. Check only what your modlist is missing. Magelight UI runs the dashboard and choices. Phantasm adds optional 3D previews.</description>
+                            <image path="fomod\IE-cover.png" />
                             <files />
                             <typeDescriptor>
                                 <type name="Required"/>
@@ -58,15 +58,15 @@ Needs SKSE, SkyrimNet 1.3.1+, PapyrusExtender, PapyrusUtil, SkyUI. Select Mageli
         </installStep>
         <installStep name="Dashboard and character previews">
             <optionalFileGroups order="Explicit">
-                <group name="Select missing components. Magelight is needed for the dashboard." type="SelectAny">
+                <group name="Check only missing components. Leave installed ones unchecked." type="SelectAny">
                     <plugins order="Explicit">
-                        <plugin name="Install Magelight UI 1.12.5">
-                            <description>Required for the dashboard and choices. Select this if you do not have Magelight UI or need to upgrade an older copy. Leave it off if you have 1.12.5 or newer.
+                        <plugin name="Magelight UI 1.12.5 - only if missing">
+                            <description>Already have Magelight UI? Leave this unchecked. Update an older standalone copy separately.
 
-The installer can check for files only where your mod manager allows it. If both options are off, check your mod list. When replacing an older IntelEngine that supplied Magelight, select this again unless a separate copy is active.
+Check this box if your modlist has no Magelight UI. The dashboard and choice windows need it. If the old IntelEngine was your only source, check this again when replacing it.
 
-Magelight UI by Severause uses the MIT license and Ultralight. The licenses are in SKSE\Plugins\Magelight\license.</description>
-                            <image path="fomod\IE-cover.jpg" />
+Magelight UI by Severause uses the MIT license and Ultralight. See SKSE\Plugins\Magelight\license.</description>
+                            <image path="fomod\IE-cover.png" />
                             <files>
                                 <folder source="MagelightRuntime" destination="" />
                             </files>
@@ -95,13 +95,13 @@ Magelight UI by Severause uses the MIT license and Ultralight. The licenses are 
                                 </dependencyType>
                             </typeDescriptor>
                         </plugin>
-                        <plugin name="Install Phantasm 1.3.5 for character previews">
-                            <description>Optional. For live 3D character previews, select this if Phantasm is missing or older. Leave it off if you have 1.3.5 or newer. Keep your existing Phantasm.ini when upgrading.
+                        <plugin name="Phantasm 1.4.0 - only if missing">
+                            <description>Already have Phantasm? Leave this unchecked. Update an older standalone copy separately and keep your Phantasm.ini settings.
 
-An unchecked box can also mean the mod manager cannot check DLLs. If an older IntelEngine was your only copy, select this again when replacing it.
+Check this box only if you want 3D character previews and your modlist has no Phantasm. If the old IntelEngine was your only source, check this again when replacing it.
 
 Phantasm by Severause uses the MIT license. The renderer includes its licenses.</description>
-                            <image path="fomod\IE-cover.jpg" />
+                            <image path="fomod\IE-cover.png" />
                             <files>
                                 <folder source="fomod\PhantasmRuntime" destination="" />
                             </files>

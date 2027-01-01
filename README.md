@@ -1,21 +1,33 @@
-# IntelEngine
+# IntelEngine 4.4 — Word Travels
 
-![IntelEngine 4.3](https://raw.githubusercontent.com/galanx/IntelEngine-GamePlugin/v4.3.0/media/cover-4.3.0.png)
+![IntelEngine 4.4 — a whispered story, a sealed letter and a rider on the road](https://raw.githubusercontent.com/galanx/IntelEngine-GamePlugin/v4.4.0/fomod/IE-cover.png)
 
-[Installation and updates](https://github.com/galanx/IntelEngine-GamePlugin/releases) · [Release history](CHANGELOG.md)
+You walk into an inn two holds away. The people at the next table are telling your story. Then a friend turns to you and asks, **“Is it true?”**
 
-Use the installer ZIP for Mod Organizer 2 or Vortex. The automatic source downloads omit bundled components.
+**[Download the full 4.4.0 installer](https://github.com/galanx/IntelEngine-GamePlugin/releases/download/v4.4.0/IntelEngine-v4.4.0.zip)** · [What's new](CHANGELOG.md) · [FAQ](FAQ.md)
+
+Install the full ZIP with Mod Organizer 2 or Vortex. The GitHub source archives omit required installer files.
+
+### Playing 4.4
+
+**News and personal stories.** The local gossip settings still apply. In **Settings → Living world**, set the worldwide and per-town limits for personal stories and choose whether new ones start far away. Lowering a limit lets existing stories finish. **Changes of plan** allows one to four attempts to find another way after setbacks. The default is three. A person can still give up earlier if there is no believable alternative. Look under **World** for the steps you learned about. Open spoilers to see more.
+
+**Guild negotiations.** If you lead an eligible guild, speak directly to the other representative in English. Try “We will supply three crates of iron at nine septims each for seven days.” Give a clear direction, quantity, article, unit price and number of days. Open **Politics** to confirm talks or review an existing offer. Choose **Negotiate terms** and **Use these terms** to load a draft. Compare any counteroffer and check who supplies whom. **Reverse trade** switches the buyer and seller. Only a signature commits the custom terms. You can always use the dashboard controls for an open offer.
+
+If the other leader is away, choose **Send a delegate** under **Negotiate terms** and choose an available companion. Check **Tasks** to follow their journey. They can wait up to twelve game hours through sleep or a scene, subject to the offer's expiry. They can return without a deal. An answer in transit travels with the save. After delivery, a suggested draft lasts up to twelve game hours in that session. A reload clears the draft. Review the open offer again before signing.
+
+**Travelling together.** Choose nearby available followers and a public outdoor destination. The shared journey occupies one task place. Check each traveler's progress or cancel individually. The original option to send companions in stages remains available. A route can use a public intermediate stop when available. The game handles the actual walk.
 
 ### NPC Autonomy, Faction Politics & Player-Driven Task Framework for SkyrimNet
 
 > [!IMPORTANT]
-> **IntelEngine 4.3.2** requires **SkyrimNet 1.3.1 or newer**. Install Magelight UI for the dashboard and choices. Phantasm adds optional character previews. Both are included. [Check which copies to install](#choosing-the-ui-components).
+> **IntelEngine 4.4.0** requires **SkyrimNet 1.3.1 or newer**. Install Magelight UI for the dashboard and choices. Phantasm adds optional character previews. Both are included. [Check which copies to install](#choosing-the-ui-components).
 >
 > **Ready for SkyrimNet 1.5.** IntelEngine uses Actions V2 when available and supports classic actions on earlier SkyrimNet versions.
 >
-> **Updating from 4.2** — Back up your paired .ess and .skse files and any custom settings. Install the full release ZIP into a fresh mod in Mod Organizer. Disable the old IntelEngine folder and enable the new one in the same position. Keep one active copy of IntelEngine.esp. Preserve your own settings.yaml, factions.yaml and factions.d files under SKSE/Plugins/SkyrimNet/config/plugins/IntelEngine/. If SKSE/Plugins/IntelEngine/data lies in the old mod's folder, take it along too: faction politics are kept there. Actions you switched off on the dashboard are on again after an update. Switch them off once more under Shift+7 → Actions, and don't copy the old action files. No converter is needed for 4.2 saves. For rollback, restore the old mod together with the original save pair.
+> **Updating from 4.3 or a 4.4 preview** — Back up your paired .ess and .skse files, SkyrimNet database, playthrough data and settings. Install the full ZIP as a fresh mod in MO2 or Vortex. Disable the old IntelEngine folder and enable the new one in the same position. Keep one active copy of IntelEngine.esp. Preserve your own settings.yaml, factions.yaml and factions.d files under SKSE/Plugins/SkyrimNet/config/plugins/IntelEngine/. If SKSE/Plugins/IntelEngine/data lies in the old mod's folder, take it along too: faction politics are kept there. Actions you switched off on the dashboard are on again after an update. Switch them off once more under Shift+7 → Actions, and don't copy the old action files. For rollback, restore the old mod together with the original save pair.
 >
-> Open **Shift+7 → World** for the map, timeline, connections and quests. See the [4.3 changelog](CHANGELOG.md) and the [FAQ](FAQ.md) for companion orders, family data and the difference between a lead and an active quest.
+> Open **Shift+7 → World** for the map, timeline, connections and quests. See the [4.4 changelog](CHANGELOG.md) and the [FAQ](FAQ.md) for companion orders, family data and the difference between a lead and an active quest.
 >
 > IntelEngine was created by [Galanx](https://github.com/galanx).
 > **Have issues? Report them here:** [IntelEngine GamePlugin issues](https://github.com/galanx/IntelEngine-GamePlugin/issues). Include your Skyrim, SKSE, SkyrimNet and IntelEngine versions and relevant logs with personal information removed.
@@ -34,6 +46,14 @@ IntelEngine has two parts that work together to make Skyrim's NPCs feel alive.
 **Part 2 — Dungeon Master (AI-Driven Stories):** An LLM Dungeon Master observes the world state and decides when NPCs should act on their own — seeking you out, ambushing you, spreading gossip, delivering messages, offering quests, and interacting with each other.
 
 ---
+
+## What to try in 4.4
+
+- **Tasks → Travelling company** lets you send companions ahead. Try a trip where one person has another commitment. Look for a reason beside their name. If you want somebody to keep living locally, ask them to stay until recalled.
+- **Settings → Living world** separates how often something happens from how intense a stretch of the story feels. Open **Director** to see why a moment was chosen or put off.
+- **Settings → News and gossip** lets you exclude people from starting, hearing or repeating stories. To let a friend listen but keep a confidence, add them only to **Repeats no gossip**. Follow individual accounts in **World → Timeline**.
+- **Politics** shows what leaders hope to achieve. During a war, check the supplies and possible orders of a faction you lead. The default faction rules keep most guilds out of wars.
+- **In VR**, cast **IntelEngine Dashboard**. If selecting the power in your wheel simply equips it, press **Shout/Power**. Disable the previous separate power add-on. Use one active copy of the full mod.
 
 ## Your First Evening
 
@@ -217,6 +237,21 @@ When they arrive, the fetched person **lingers naturally** — sitting on furnit
 
 NPC names are matched with **typo tolerance** — Levenshtein distance matching means *"Adiranne"* still finds Adrianne. Failed searches return suggestions.
 
+### Bring Them, Then Meet Me
+
+> *"Find Maren in Falkreath, then meet me with her at the docks."*
+> *"Take these two to the mill, then meet me at the inn."*
+
+One order with two halves. Either somebody is found and waits **with whoever you sent** at the place you name, or up to three people are taken somewhere and let go there (or told to wait), and only the one you sent comes on to meet you. Both places are settled when you give the order, so it doesn't matter where you go in the meantime. Everybody named is asked for themselves. Whoever is busy, isn't there or won't come is named, and the rest go. If nobody comes, whoever you sent keeps the meeting and tells you why. An unclear name, place or hour is asked back before anybody sets out.
+
+### Ask People to Come
+
+> *"Ask Maren, Orvald and the steward of Riften to meet me at the inn tomorrow evening."*
+
+Whoever you send goes from one to the next and asks each whether they'll come; people who stand together are asked together. You're asked once, for the whole round. Nobody is brought and nobody is promised: everybody answers for themselves from who they are and what they remember of you, and only a clear yes goes into the schedule. Whoever says no stays where they are. In your hearing they answer aloud, and of the others your messenger tells you when they're back.
+
+Up to ten people on one round, by name or by office and hold ("the jarl of Riften"). An unclear name, place or hour is asked back before anybody sets out. Whoever a quest holds, who has another appointment or for whom the schedule has no room isn't asked, and you're told. Nobody is asked twice for the same meeting. Everybody who comes makes their own way.
+
 ### Deliver Message
 
 > *"Tell Jarl Balgruuf about the dragon sighting."*
@@ -360,6 +395,7 @@ Every setting has one name: the MCM, the dashboard's Settings tab and SkyrimNet'
 | Ask before starting | Everyone | Disabled / Followers only / Everyone | Set per action. The question is a bar at the bottom of the screen and the game goes on (since 4.2: before, it paused the game, and only followers were asked about by default): say your answer, or press Home to choose with keys, mouse or pad. "Not now" is told only to the one who asked, in a friendly way; "Say nothing", or no answer within 30 seconds, leaves it without a word. Not asked at all: a journey that is only a companion's own idea while they are with you (since 4.3), which stays talk. With SkyrimNet 1.5.0, people who don't follow you also deliver a message, fetch or escort somebody without this question, because SkyrimNet checks by itself that they agreed; `AskAfterActionCheck=always` under `[General]` in `IntelEngine.ini` (beside IntelEngine.log) brings it back. Director actions never ask |
 | What followers can be asked to do | All on | On/Off per action | Off: that action is refused for your active followers, without a prompt |
 | Report back after a delivery | On | On/Off | Messengers narrate delivery completion |
+| Travellers ride their own horse | On | On/Off | Whoever has a horse of their own close by rides to where you send them |
 | Wait for you at a meeting (game hours) | 5 | 1-12 | How long NPCs wait at meeting spots |
 | On time until (game hours late) | 0.5 | 0-2 | Arriving within this time after the agreed hour still counts as on time |
 
@@ -401,21 +437,32 @@ One switch per kind of story. The switch carries a name in plain words; the Dire
 
 ## In-Game Dashboard
 
-The dashboard and choice windows use [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1 or newer**. The installer includes Magelight 1.12.5. Select it if a separate installation does not supply 1.12.5 or newer. The dashboard pauses Skyrim while open. The default choice bar leaves the game running.
+The dashboard and choice windows use [Magelight UI](https://github.com/Severause/MagelightUI) **1.7.1 or newer**. The installer includes Magelight 1.12.5. Select it only if your modlist lacks Magelight UI. The dashboard pauses Skyrim while open. The default choice bar leaves the game running.
+
+#### UI credits
+
+[Magelight UI](https://github.com/Severause/MagelightUI/tree/v1.12.5) and [Phantasm](https://github.com/Severause/Phantasm/tree/v1.4.0) by Severause. The bundled Phantasm was compiled from the author's v1.4.0 tag.
+
+Ultralight (c) 2026 Ultralight, Inc. All rights reserved. Ultralight is a trademark of Ultralight, Inc. Please see the accompanying NOTICES.md for full text. The file ships as `SKSE/Plugins/Magelight/license/Ultralight-NOTICES.md`.
 
 #### Choosing the UI components
 
-Disable the old IntelEngine folder before upgrading. In Vortex, deploy that change before checking components. Install into a fresh folder or choose Replace. This keeps the installer from detecting a component that will disappear when the old folder is removed. SeverActions 4.9.5 and later no longer supply either component.
+On **Dashboard and character previews**, a box starts checked only where your mod manager reports the component as missing, and unchecked wherever it cannot tell. Leave any component your modlist already supplies unchecked. Update standalone copies separately and keep your Phantasm.ini settings.
 
-* Select **Magelight UI 1.12.5** for the dashboard if it is missing or older. For 3D previews, select **Phantasm 1.3.5** if it is missing or older. Leave each equal or newer standalone copy in control. Preserve custom Phantasm.ini settings.
-* The standard installer checks each DLL separately. When the manager can see DLLs, missing components start selected. Detected components start unselected. The standard installer cannot read versions. In managers that hide DLLs both boxes may start empty. Check them against your mod list before continuing.
-* For automatic version comparisons on Windows, see [the optional profile check](fomod/RuntimeCheck.md). It prepares a separate ZIP with the two defaults set for one profile. Both boxes remain editable.
+| If your modlist already provides | Check these boxes |
+| --- | --- |
+| Both components | Neither |
+| Magelight UI only | Phantasm if you want live 3D previews |
+| Phantasm only | Magelight UI for the dashboard and choices |
+| Neither | Magelight UI, plus Phantasm if you want 3D previews |
+
+The installer includes Magelight UI 1.12.5 and Phantasm 1.4.0. When upgrading, disable the old IntelEngine first. In Vortex, deploy that change. If the outgoing copy was the only source of a component you need, select it again. Use a fresh folder or Replace. SeverActions 4.9.5 and later no longer supply these components.
+
+The [optional Windows profile check](fomod/RuntimeCheck.md) can add version advice to a separate installer ZIP. In that copy a missing component starts checked, an installed one unchecked.
 
 **IntelEngine's windows** appear at the bottom of the screen for story offers, decisions, knocks, tasks and calls to arms. Play continues while the bar is visible. You can also speak your answer when someone is listening. If time runs out, an offer is neither accepted nor declined and a task is not approved.
 
 **Desktop.** Hold the arrow shown on the answer or the corresponding D-pad direction until the bar fills. If these controls conflict with gameplay, the window takes focus instead. Home gives the bar keyboard and mouse focus. Use arrows and Enter, 1–3 or a click. Escape returns focus to the game. The dashboard setting **Answer windows by** can also switch to a window that pauses desktop play.
-
-**Open in VR.** After loading the game, favorite *IntelEngine Dashboard* in Magic → Powers. If your wheel equips it, press your Shout/Power button to cast. The dashboard requires Magelight UI. Disable the separate preview if you used it. The same power is in this installer.
 
 **VR.** Hold the button shown on your answer for 0.7 seconds. On the stock Oculus layout the two choices use X and B. A third choice adds Y in the middle. IntelEngine checks your current Skyrim mappings for menu shortcuts each time a bar opens. Controls shared with movement, combat, activation or other gameplay actions are excluded. SteamVR overrides and mods that read the hardware directly may be invisible to this check. When there are too few safe buttons, point at your answer or speak where available. VR keeps running in either answer mode.
 
@@ -425,11 +472,13 @@ While the bar is waiting, short taps of the displayed buttons cancel the hold an
 
 Press **Shift+7** while Skyrim has focus, or use the hotkey you configured. Release any held keys after returning to the game. Escape closes the dashboard. If another mod owns keyboard input, finish with that window first.
 
-A missing or incompatible Magelight installation leaves the dashboard unavailable. Check IntelEngine.log, enable the bundled runtime and restart Skyrim. Older UI host preferences are ignored.
+**The size of the dashboard.** **Full screen** at the top lets the dashboard fill the whole screen, **Exit full screen** brings the smaller panel back. It opens the way you left it. The letters keep their size either way: **Settings → Dashboard → UI Scale** makes them larger or smaller. Escape closes the dashboard from both.
+
+If the dashboard is unavailable, check IntelEngine.log. Update your standalone Magelight UI if needed, or select the bundled copy if yours is missing. Restart Skyrim. Older UI host preferences are ignored.
 
 **World → Map** shows your current and former companions on a chart of Skyrim or Solstheim. The chart reads actor positions when you open or refresh the dashboard. A location marker can stand for a building or town, and positions for unloaded actors can lag behind their journeys. Select a pin or a name, then choose **Track in journal** to follow that person with a Miscellaneous objective. One person can be tracked at a time. Finding them clears the reminder. **Stop tracking** cancels it without changing their routine.
 
-**The relief map and character previews in 4.3.** Select a person to see their latest known activity. Zoom in and drag to explore nearby terrain. When the game has their model loaded, the map can show a live full-body view. This uses the bundled Phantasm 1.3.5 renderer and Magelight GPU texture images. If your mod list supplies a newer Phantasm, keep the newer copy. Opening the map leaves NPCs on their current schedules. The information you see here stays private to you. Use the controls below the portrait to turn the view or zoom. They appear while Phantasm is showing a live image.
+**The relief map and character previews.** Select a person to see their latest known activity. Zoom in and drag to explore nearby terrain. When the game has their model loaded, the map can show a live full-body view. This uses Phantasm and Magelight GPU texture images. Keep your standalone renderer if installed. Opening the map leaves NPCs on their current schedules. The information you see here stays private to you. Use the controls below the portrait to turn the view or zoom. They appear while Phantasm is showing a live image.
 
 **How they know.** Open **World → Timeline**. Expand **How word spread** beneath a rumor to see who told you. **Show everything (spoilers)** adds the routes through other holds, private talk and who was asked the way to your home. Arrows show the direction information traveled. A refusal appears as text. Older saves can have gaps because earlier builds kept fewer details.
 
@@ -509,6 +558,10 @@ Each quest is written in three drafts at the same time. Every draft is held to t
 
 For an upgrade, a manual install or a mixed-provider setup, see [which model should write the stories](FAQ.md#which-model-should-write-the-stories).
 
+### Model notes for 4.4
+
+Gemma 4 31B is the recommended story model. DeepSeek V3.2 was less reliable at proofreading quests and taking story notes. The two Fateless decision services have not both been verified directly for all seven templates. Jev was tested separately on OpenRouter. A late filter for misleading rumors also changed the code behind one test record. That record is awaiting a fresh check across four models.
+
 **For contributors: a changed prompt is a new prompt.** Whatever changes what a model reads from IntelEngine is tried again before a release on Gemma 4 31B, DeepSeek V4.1 Flash, DeepSeek V3.2 and Claude Sonnet 5.6. That goes for a prompt's text, a file it includes, its `_chat` form and its form under `decisions`, the lines a script or the DLL adds, and a prompt that is added or removed.
 
 - Say in the pull request which prompts you touched and why. A small change counts too. Line ends and comments do not.
@@ -564,7 +617,7 @@ The main settings under "Living world" (SkyrimNet's plugin settings page, the MC
 
 **Public pleas.** Ordinary people where you are can cry out for help to everyone around, then come over with the offer.
 
-**Group travel and places.** Travel takes up to three companions who walk together at the leader's pace. Destinations can be places named in SkyrimNet: your own marks, a content pack's places, another mod's travel markers.
+**Group travel and places.** Travel takes up to four companions who walk together at the leader's pace, as long as there is room for that many errands. Destinations can be places named in SkyrimNet: your own marks, a content pack's places, another mod's travel markers.
 
 ---
 

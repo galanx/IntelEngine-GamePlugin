@@ -1,0 +1,44 @@
+{# IntelEngine: a letter written out in full. Whoever decided that somebody writes has said it in two or three sentences, and those are out already
+   (StoryPost.inl); this asks for the whole letter, once, and its words take their place as long as nobody has opened it (LetterPen.h,
+   LetterPenBridge::Ask). Context: writer, reader, writer_sex, reader_sex ("man", "woman", "": unknown), child (a child writes), note (a few lines left with
+   an innkeeper), bio, tie (what a child of the reader's knows of them, in the first person, or ""), memories (of the reader, "" where none was found),
+   lately (their own last days, or ""), about (what else they were told of the matter, or ""), last_met ("3 days ago", or ""), why (what the one who chose
+   them said of it, or ""), brief (the letter in its shortest form), venue and when (the one meeting it arranges, or ""), text_language.
+   The greeting and the name beneath are put there by LetterPen::Page. Read by LetterPen::Read; LetterPen::Check looks up the "from" of every sentence in
+   what stands here, and names and numbers as well. What does not hold goes back once (intel_letter_mend) and is left out if it still does not. #}
+[ system ]
+You write one private letter for one person of this world, in that person's own voice. Answer with ONLY one raw JSON object.
+
+[ user ]
+Who writes: {{ writer }}{% if child %}, still a child{% else %}{% if length(writer_sex) > 0 %}, a {{ writer_sex }}{% endif %}{% endif %}.
+{{ bio }}
+
+Who will read it: {{ reader }}{% if length(reader_sex) > 0 %}, a {{ reader_sex }}{% endif %}.{% if length(last_met) > 0 %} The two were last together {{ last_met }}.{% endif %}
+{% if length(memories) > 0 %}What {{ writer }} remembers of {{ reader }}:
+{{ memories }}{% else %}{{ writer }} has nothing to remember of {{ reader }}: the letter goes to somebody they hardly know. It speaks of no days the two have shared, near or far. All that {{ writer }} knows of {{ reader }} stands on this page.
+{% endif %}{% if length(tie) > 0 %}What {{ writer }} would say of the two: {{ tie }}
+{% endif %}{% if length(lately) > 0 %}
+What {{ writer }} has lived through lately:
+{{ lately }}{% endif %}{% if length(about) > 0 %}
+What {{ writer }} knows of the matter:
+{{ about }}
+{% endif %}
+{% if length(why) > 0 %}Why {{ writer }} writes now: {{ why }}
+{% endif %}The letter in its shortest form: "{{ brief }}"
+{% if length(venue) > 0 %}It arranges one meeting: {{ venue }}{% if length(when) > 0 %}, {{ when }}{% endif %}. The place and the time stand in the letter as they stand here.
+{% endif %}
+Now write it as {{ writer }} would, sitting down with a sheet and some time.
+"hand": how {{ writer }} writes a letter, being who they are, and how long theirs get. A few words.
+"letter": the letter to {{ reader }} as "you", sentence by sentence. It says what the shortest form says, once, and everything else in it belongs to that or to the two of them. {% if note %}It is a note left in passing: thirty to seventy words.{% else %}{% if child %}It is as long as a child's patience: thirty to sixty words, in a child's own words.{% else %}Most people take eighty to a hundred and fifty words for it; whoever wastes no words needs fifty, and whoever likes to tell may need a hundred and sixty.{% endif %}{% endif %}
+What gives it its length is {{ writer }}: what they make of the matter, how it sits with them, what it brings back of {% if length(memories) > 0 %}the things they remember above{% else %}their own days{% endif %}, what they would like to hear about. {% if length(memories) > 0 %}{{ reader }} was there for what the two did together, so the letter touches on it and doesn't report it. {% endif %}It sounds like {{ writer }} and like nobody else, blunt or courtly, dry or warm, as they are, and it ends on something that belongs to this one letter.
+Three things keep it honest:
+- News in it is only what stands above. No other person, place, deed, day or number, no messenger, no gift, no weather on the road, and nothing on how {{ reader }} looks or fares by now.
+- {{ writer }} doesn't know where {{ reader }} is, what they are doing, or whether an earlier letter arrived. The letter may ask.
+- It asks {{ reader }} for nothing and promises {{ reader }} nothing beyond what the shortest form asks or promises. A question they can answer when they like is no such thing. What somebody told {{ writer }} in confidence stays out of it.
+Each sentence comes with two more things.
+"is": "event", where any part of it says that somebody did, saw, said, had or was something, or that something has happened or is so; "thought", where all of it is only what {{ writer }} feels, thinks, hopes, wishes or asks; "call", where it bids {{ reader }} come, go, meet, bring or do something; "promise", where it says what {{ writer }} or anybody is going to do, send or give.
+"from": for an event the words above that say this very thing, copied exactly as they stand. For a call or a promise the words of the shortest form that say it, copied the same way. For a thought that says what the shortest form says, those words; for any other thought "".
+The letter begins with its first sentence and stops with its last: the greeting and the name beneath are added later.
+Answer exactly like {"hand":"...","letter":[{"text":"...","is":"event","from":"..."},{"text":"...","is":"thought","from":""}]}
+{% if length(text_language) > 0 %}Write every "text" in {{ text_language }}. "from" stays in the words that stand above.
+{% endif %}

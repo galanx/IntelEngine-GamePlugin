@@ -1,6 +1,6 @@
 plugin:
   name: IntelEngine
-  version: "4.3.2"
+  version: "4.4.0"
   description: "NPC task & story automation engine"
   icon: "\U0001F9E0"
 
@@ -96,6 +96,35 @@ schema:
       description: "Comma-separated NPC display names. If non-empty, ONLY these NPCs can be dispatched. Empty = all NPCs allowed."
       defaultValue: ""
       category: "Story Engine"
+
+    # ── News and gossip (4.4): three lists, each by itself, and the groups they may name; empty = nobody is left out ──
+    - name: "Starts no gossip"
+      path: "news.start_exclude"
+      type: "string"
+      description: "These people begin no talk of what they lived through or saw, and bring no news to you unasked. Names with commas between them (e.g., 'Nazeem,Heimskr'), or a whole faction as faction:EditorID; with a rank behind it (faction:CompanionsFaction:1) that rank and below; or group:Name for a group you have written down in 'Your own groups' or made in SkyrimNet (its name exactly as it stands there)."
+      defaultValue: ""
+      category: "News and gossip"
+
+    - name: "Hears no gossip"
+      path: "news.receive_exclude"
+      type: "string"
+      description: "No news reaches these people, so none of it shapes what they say or whether they come to you. Written like the list above."
+      defaultValue: ""
+      category: "News and gossip"
+
+    - name: "Repeats no gossip"
+      path: "news.repeat_exclude"
+      type: "string"
+      description: "These people may hear news, but pass none of it on, asked or unasked. Written like the lists above."
+      defaultValue: ""
+      category: "News and gossip"
+
+    - name: "Your own groups"
+      path: "news.groups"
+      type: "string"
+      description: "Groups the three lists above may name, with a semicolon between them: Family = Lydia | Hulda; Guard = faction:WhiterunGuard. In a list: group:Family. A group holds the names and factions written here and nothing else, no other group. By itself a group leaves nobody out."
+      defaultValue: ""
+      category: "News and gossip"
 
     - name: "Language of journal and messages"
       path: "language.text"
@@ -289,6 +318,28 @@ schema:
       defaultValue: "Normal"
       category: "Living world"
 
+    - name: "How dramatic it gets"
+      path: "living_world.intensity"
+      type: "select"
+      description: "How many demanding moments (danger, pressing requests) may follow each other before quieter ones are preferred. It changes neither how often something happens nor who may come."
+      options:
+        - "Gentle"
+        - "Balanced"
+        - "Dramatic"
+      defaultValue: "Balanced"
+      category: "Living world"
+
+    - name: "How long a mood lasts"
+      path: "living_world.phase_length"
+      type: "select"
+      description: "How long the director stays with a quiet or an adventurous stretch before it looks for a change. It changes neither how often something happens nor how long people rest."
+      options:
+        - "Brief"
+        - "Usual"
+        - "Long"
+      defaultValue: "Usual"
+      category: "Living world"
+
     - name: "Skipped time counts toward the pace"
       path: "living_world.skipped_time_counts"
       type: "bool"
@@ -335,6 +386,20 @@ schema:
       path: "living_world.real_deaths"
       type: "bool"
       description: "On: when someone of the town is found dead in a story, that person really dies, so you never meet them alive afterwards. Never anyone essential or protected, a child, a follower or anyone close to you, someone a quest needs, or anyone the town cannot do without (the court, a merchant, an innkeeper, a bard). Off: the dead of a story are strangers with names nobody in Skyrim bears."
+      defaultValue: true
+      category: "Living world"
+
+    - name: "Letters written out in full"
+      path: "living_world.full_letters"
+      type: "bool"
+      description: "On: a letter somebody sends you is written by its sender at length, in a request of its own, from who they are and what they remember of you. Off, or when no answer comes: the short letter of a few sentences, as before. A card at your door and a paper in a story stay short either way."
+      defaultValue: true
+      category: "Living world"
+
+    - name: "People with aims of their own"
+      path: "living_world.own_aims"
+      type: "bool"
+      description: "On: now and then somebody in the town you are in has something private in hand for some days: money lent, a rival, a small wrong, a bargain, a letter that must not be seen, somebody they like. It happens in scenes and papers you can come across, ask about, help with or stand in the way of, and it ends well or badly. The limits below govern how many can run together. Off: none begins, and what is open rests."
       defaultValue: true
       category: "Living world"
 
@@ -484,10 +549,17 @@ schema:
     - name: "Quest expires after (days)"
       path: "stories.quest_timeout_days"
       type: "float"
-      description: "A quest of the dungeon master's own that you were offered and did not finish ends after this many days. A story of the town says in its offer how long it waits."
+      description: "Only for the dungeon master's own quests, which somebody brings you: they end this many days after that person set out. Stories of the town and other quests have days of their own, from the moment you accept: one to seven, and some steps add more. The dashboard shows the date of each."
       defaultValue: 1
       min: 1
       max: 30
+      category: "Stories: quests"
+
+    - name: "Accepted quests have no time limit"
+      path: "stories.quest_no_time_limit"
+      type: "bool"
+      description: "On: a quest you have taken on does not fail because days have passed. Its date is still shown, and whoever asked may still speak of it. The world does not wait: somebody a quest needs can die or be gone, and what it is about can change. Offers you have not answered, meetings, journeys and battles keep their own time. Switched off again, every open quest has at least two days left, or its full time where that was shorter. Off: each quest keeps the days it was given."
+      defaultValue: false
       category: "Stories: quests"
 
     # ── NPCs among themselves ──
@@ -507,6 +579,27 @@ schema:
     - name: "Kind: gossip passed on"
       path: "social.type_gossip"
       type: "bool"
+      defaultValue: true
+      category: "NPCs among themselves"
+
+    - name: "Everyday life becomes town talk"
+      path: "social.everyday_talk"
+      type: "bool"
+      description: "What people do in front of others may go round their town as talk, with whoever was there as its first tellers: a mishap, a kindness, a song. Never what was said in private. Off: only what is told from mouth to mouth often enough, as before. Up to five small questions a game day, and each answer is checked once more."
+      defaultValue: true
+      category: "NPCs among themselves"
+
+    - name: "People talk within your hearing"
+      path: "social.overheard_talk"
+      type: "bool"
+      description: "Two people beside you may tell each other what the town talks about, a few minutes of play apart, and whoever stands near may have caught it. A friend may ask you whether something that goes round about you is so. Off: only the scenes NPCs have with each other already."
+      defaultValue: true
+      category: "NPCs among themselves"
+
+    - name: "An innkeeper tells you the news"
+      path: "social.innkeeper_news"
+      type: "bool"
+      description: "Whoever keeps an inn, or somebody there who hears all the talk, may bring up the news of the day by themselves after you come in, at most once in six game hours. Off: they tell you when you ask."
       defaultValue: true
       category: "NPCs among themselves"
 
@@ -558,6 +651,13 @@ schema:
       path: "tasks.report_back_after_delivery"
       type: "bool"
       description: "An NPC who delivered a message for you comes back to tell you how it went."
+      defaultValue: true
+      category: "Tasks"
+
+    - name: "Travellers ride their own horse"
+      path: "tasks.ride_own_horse"
+      type: "bool"
+      description: "Somebody you send off who has a horse of their own close by rides it, and gets off before a door, a gate or the place itself. Off: everyone walks."
       defaultValue: true
       category: "Tasks"
 
@@ -771,6 +871,49 @@ schema:
       category: "Other"
 
     # <<< settings shared with the game
+
+    # ── Living world, read by the plugin alone (StoryMoment.h) ──
+
+    - name: "Stories across the world"
+      path: "living_world.own_story_world_limit"
+      type: "int"
+      description: "How many independent stories can be active at once. Lowering the limit lets existing stories finish."
+      defaultValue: 12
+      min: 1
+      max: 24
+      category: "Living world"
+
+    - name: "Stories per town"
+      path: "living_world.own_story_town_limit"
+      type: "int"
+      description: "How many of those stories can be active in the same town."
+      defaultValue: 3
+      min: 1
+      max: 6
+      category: "Living world"
+
+    - name: "Changes of plan"
+      path: "living_world.own_story_adaptations"
+      type: "int"
+      description: "How many times people may change course after setbacks in one story. They still need a good reason and a new way forward."
+      defaultValue: 3
+      min: 1
+      max: 4
+      category: "Living world"
+
+    - name: "New stories away from you"
+      path: "living_world.own_story_away"
+      type: "bool"
+      description: "Allow new stories to begin in distant towns. People still need a way to hear what happened."
+      defaultValue: true
+      category: "Living world"
+
+    - name: "Pace follows what was said"
+      path: "living_world.pace_by_talk"
+      type: "bool"
+      description: "On: what was said around you sets the pace too. After something hard something light comes first, nobody walks in on a talk still going on unless it is urgent, and after a long calm something may move. It costs one short question to the decision model before somebody is chosen, and only where there was new talk. Off: fights and past events alone set it."
+      defaultValue: true
+      category: "Living world"
 
     # ── Politics (the same values the MCM and the dashboard change) ──
     - name: "Faction politics"

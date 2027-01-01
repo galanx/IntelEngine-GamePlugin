@@ -1,0 +1,100 @@
+customCategory: intel_travel
+name: BringAndMeet
+description: >
+  Bring other people somewhere yourself AND meet {{ player.name }} afterwards: one order with two halves.
+
+  Use it for exactly these two:
+  - Find somebody and meet {{ player.name }} WITH them at another place:
+    "find Maren in Falkreath, then meet me with her at the docks", "bring Orvald to the mill and wait there with him for me"
+  - Take others to a place, leave them there, and meet {{ player.name }} at ANOTHER place:
+    "take these two to the mill, then meet me at the inn"
+
+  DECISION RULES:
+  - Bring somebody HERE, to where {{ player.name }} is now = FetchPerson
+  - Only take somebody somewhere, and nothing is said about meeting {{ player.name }} = EscortTarget
+  - Only go somewhere yourself, or together with others, and wait there = GoToLocation
+  - {{ player.name }} comes along on the way = LeadTheWay
+  - They ask only whether you could, or have not decided yet = no action, that is talk
+
+questEditorId: IntelEngine
+scriptName: IntelEngine_NPCTasks
+executionFunctionName: BringAndMeet
+
+parameterMapping:
+  - type: speaker
+    name: akAgent
+    description: You (the NPC who sets out)
+  - type: dynamic
+    name: people
+    description: >
+      Whom you bring, by name, separated by commas; three at the most. Never the player, never yourself.
+      Write each name exactly as it stands in the game and the context, in the game's language and in its plain
+      form: no case ending, no article, never translated. "These people" are the ones the talk is about: write their names.
+      If you cannot name anybody, do NOT use this action.
+  - type: dynamic
+    name: lookIn
+    optional: true
+    default: "none"
+    description: >
+      Where they were said to be, only when that was said ("find Maren in Falkreath": that town). A named place exactly
+      as it stands in the game and the context, never translated. Otherwise "none" (in English).
+  - type: dynamic
+    name: destination
+    optional: true
+    default: "none"
+    description: >
+      Where you bring them. A named place exactly as it stands in the game and the context, in the game's language,
+      never translated; "home" (in English) for their own home. "none" (in English) only when no such place was said.
+  - type: dynamic
+    name: meetAt
+    optional: true
+    default: "none"
+    description: >
+      Where you meet the player afterwards, only when it is a DIFFERENT place from the one you bring them to: exactly as
+      it stands in the game and the context, never translated. "none" (in English) when you wait where you bring them.
+  - type: dynamic
+    name: meetTime
+    optional: true
+    default: "none"
+    description: >
+      When the player means to be there, only when that was said: in English, "in 2 hours", "today 18:00",
+      "tomorrow 08:00" or "at dawn". Otherwise "none".
+  - type: dynamic
+    name: theyWait
+    optional: true
+    default: 0
+    description: >
+      Default to 0. Use 1 only if the player explicitly told the passengers to wait at the first stop.
+      The escort meeting the player later never implies a passenger wait.
+      "Take them to A, then meet me at B" means 0. "Have them wait at A, then meet me at B" means 1.
+  - type: static
+    value: "SkyrimNet dialogue action"
+    name: taskOrigin
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true
+
+enabled: true
+defaultPriority: 6
+tags: []

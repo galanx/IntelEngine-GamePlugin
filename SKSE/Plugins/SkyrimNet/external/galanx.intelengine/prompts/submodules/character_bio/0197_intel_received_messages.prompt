@@ -18,13 +18,14 @@ I was given these words by the messenger named there, on behalf of whoever is na
 {% set received_msg = papyrus_util("GetStringValue", actorUUID, "Intel_ReceivedMessage", "") %}
 {% set msgTime = papyrus_util("GetFloatValue", actorUUID, "Intel_MessageTime", 0.0) %}
 {% set hoursPassed = (get_global_value("GameDaysPassed") - msgTime) * 24.0 %}
-{% if received_msg != "" and msgTime > 0.0 and hoursPassed < 240.0 %}
+{% if received_msg != "" and msgTime > 0.0 and hoursPassed >= 0.0 and hoursPassed < 240.0 %}
 {% set msg_from = papyrus_util("GetStringValue", actorUUID, "Intel_MessageSender", "") %}
-{% if msg_from == "" %}{% set msg_from = "A messenger" %}{% endif %}
+{# The same sender field is reused for an outbound quest message. It cannot establish who brought an older message. #}
+{% if msg_from == "" or papyrus_util("GetStringValue", actorUUID, "Intel_MessageContent", "") != "" %}{% set msg_from = "A messenger" %}{% endif %}
 ## Message I Received
 
 {% if render_mode == "full" %}
-{{ msg_from }} came to me {% if hoursPassed < 1.0 %}just now{% elif hoursPassed < 12.0 %}earlier today{% elif hoursPassed < 36.0 %}about a day ago{% elif hoursPassed < 120.0 %}a few days ago{% else %}some days ago{% endif %} and said:
+{{ msg_from }} came to me {% if hoursPassed < 1.0 %}just now{% elif hoursPassed < 12.0 %}within the past half day{% elif hoursPassed < 36.0 %}about a day ago{% elif hoursPassed < 120.0 %}a few days ago{% else %}some days ago{% endif %} and said:
 > "{{ received_msg }}"
 {% else %}
 {{ decnpc(actorUUID).name }} received a message from {{ msg_from }}:

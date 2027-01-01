@@ -142,6 +142,7 @@ Function Begin()
     RegisterForModEvent("IntelEngine_ArcClue", "OnArcClue")
     RegisterForModEvent("IntelEngine_ArcSpirit", "OnArcSpirit")
     RegisterForModEvent("IntelEngine_Seam", "OnArrived")
+    RegisterForModEvent("IntelEngine_AimLook", "OnAimLook")
     RegisterForSingleUpdate(WATCH_SECONDS)
 EndFunction
 
@@ -213,8 +214,9 @@ Function DebugRumor(String text, Float weight)
 EndFunction
 
 Event OnArrived(String eventName, String strArg, Float numArg, Form sender)
-    {The player arrived somewhere (the director's moments). In an inn, whoever keeps it has heard the talk of the day.}
-    If (numArg as Int) == 2 && Enabled()
+    {The player arrived somewhere (the director's moments). In an inn, whoever keeps it has heard the talk of the day.
+    ("An innkeeper tells you the news", off: they have heard it just the same, and tell it when they are asked.)}
+    If (numArg as Int) == 2 && Enabled() && !Core().StoryEngine.TownTalkNoInnNews
         BringUpRumor(false)
     EndIf
 EndEvent
@@ -272,8 +274,8 @@ Function BringUpRumor(Bool now)
                 pause = 10.0
             EndIf
             Utility.Wait(pause)
-            ; (A newer arrival looks from here on, or somebody told them meanwhile.)
-            If stay != RumorStay || StorageUtil.GetFloatValue(self, "Intel_RumorBroughtUp", -10.0) != last
+            ; (A newer arrival looks from here on, somebody told them meanwhile, or the player has just switched it off.)
+            If stay != RumorStay || StorageUtil.GetFloatValue(self, "Intel_RumorBroughtUp", -10.0) != last || Core().StoryEngine.TownTalkNoInnNews
                 Return
             EndIf
             waited += pause
@@ -500,6 +502,17 @@ EndFunction
 Function DebugOtherScene(Bool on)
     {Test hook: another mod's scene with the player begins, or is over.}
     IntelEngine.LivingWorldSceneBusy(on)
+EndFunction
+
+; 4.4: people who come for something the player did in a quest (Pursuits.h, docs/PURSUITS.md). asKept: what the save has of the earlier ones.
+String Function PursuitDue(String asKept, String asTest) Global Native
+String Function PursuitWhy(String asSide, String asPlayer) Global Native
+Bool Function PursuitStands(String asSide) Global Native
+String Function PursuitKept(String asKept, String asSide, Bool abGone) Global Native
+
+Function DebugPursuit(String asId)
+    {Test hook: the party of this cause comes at once, if its conditions hold and nothing keeps it away here (not the roll, not the rest).}
+    Core().StoryEngine.PursuitComes(asId)
 EndFunction
 
 Function DebugPatrolAlways(Bool on)
@@ -746,7 +759,7 @@ Function AskAround(Int id, Actor asker)
                     If asker.Is3DLoaded() && other.Is3DLoaded() && !asker.IsDead() && !other.IsDead() && !asker.IsInCombat() && !other.IsInCombat() \
                         && (asker.GetParentCell() == other.GetParentCell() || (!asker.IsInInterior() && !other.IsInInterior())) && asker.GetDistance(other) <= 320.0
                         asker.SetLookAt(other)
-                        Core().SendTaskNarration(asker, "has been asking around for help and now stops " + other.GetDisplayName() \
+                        Core().SendTaskNarration(asker, "stops " + other.GetDisplayName() \
                             + " in passing to ask, briefly and in their own words, whether they know of anyone who would take this on: \"" \
                             + IntelEngine.ArcText(id, "askaround") + "\" A short question to someone in the street, not the whole tale", other)
                         Core().DebugMsg("Arcs: #" + id + " " + asker.GetDisplayName() + " asks " + other.GetDisplayName() + " in passing, leaving the request open")
@@ -1074,7 +1087,7 @@ Event OnAskerArrived(Form askerForm, Int id)
     Else
         IntelEngine.ArcDecline(id)
         If spoken == 0
-            Core().SendTaskNarration(asker, "was told in a friendly way that " + player.GetDisplayName() + " cannot take this on", player)
+            Core().SendTaskNarration(asker, "heard " + player.GetDisplayName() + " decline the request", player)
         EndIf
     EndIf
     ; The answer is given: once they have said their word to it, they take their leave and walk back where they came
@@ -2844,6 +2857,53 @@ Int Property DEAD_AWAY = 1 AutoReadOnly     ; out of the world, to be laid out d
 Int CaptiveTries = 0
 Int ClueTries = 0
 
+Bool Function StagedForClue(Actor person, Int id, Int k)
+    Return StorageUtil.GetIntValue(person, "Intel_ArcDead", 0) == id && StorageUtil.GetIntValue(person, "Intel_ArcDeadClue", -1) == k \
+        && StorageUtil.GetIntValue(person, "Intel_ArcDeadAt", DEAD_TOTAKE) == DEAD_AWAY
+EndFunction
+
+Bool Function PrepareClue(Int id, Int k, Form requested, Actor lies, Bool madeHere)
+    ; A placement request is not proof of death. Wait for the actor to load, and give the game
+    ; time to finish a death before a second request. Only a new disposable actor gets a retry.
+    If !lies || lies.IsDeleted() || lies.IsDisabled()
+        Return false
+    EndIf
+    Int waited = 0
+    While !lies.Is3DLoaded() && waited < 30
+        Utility.Wait(0.1)
+        waited += 1
+    EndWhile
+    Int attempts = 0
+    While attempts < 2
+        If lies.IsDeleted() || lies.IsDisabled() || IntelEngine.ArcForm(id, "cluebase" + k) != requested
+            Return false
+        EndIf
+        If lies.IsDead()
+            Return true
+        EndIf
+        If !lies.Is3DLoaded()
+            Return false
+        EndIf
+        If madeHere
+            lies.KillSilent()
+        ElseIf attempts == 0 && StagedForClue(lies, id, k) && IntelEngine.ArcField(id, "spared") == 0
+            lies.Kill()
+        Else
+            Return false
+        EndIf
+        waited = 0
+        While !lies.IsDead() && waited < 8
+            Utility.Wait(0.1)
+            waited += 1
+        EndWhile
+        If lies.IsDead()
+            Return !lies.IsDeleted() && !lies.IsDisabled() && IntelEngine.ArcForm(id, "cluebase" + k) == requested
+        EndIf
+        attempts += 1
+    EndWhile
+    Return false
+EndFunction
+
 Function PlaceClues(Int id)
     {What a tale leaves outside a place to be looked at closely (what was left of a victim: one of the game's hunters,
     or a beast of the farms and woods). Laid a few steps from the place's marker on the map, which stands by its way
@@ -2854,6 +2914,7 @@ Function PlaceClues(Int id)
     Int k = 0
     While k < 3
         Form base = IntelEngine.ArcForm(id, "cluebase" + k)
+        Form requested = base
         ObjectReference anchor = IntelEngine.ArcForm(id, "clueanchor" + k) as ObjectReference
         ; One of the story's own people found dead ("Stories may kill real people"): that very person, laid out once
         ; they are out of the world (TakeTheDead); someone who died some other way meanwhile lies where they fell.
@@ -2862,12 +2923,12 @@ Function PlaceClues(Int id)
             If person.IsDead()
                 IntelEngine.ArcCluePlaced(id, k, person)
                 base = None
-            ElseIf IntelEngine.ArcField(id, "spared") == 1
-                ; Nobody real dies any more (switched off since the player heard of it): a stranger lies there, so that the
-                ; story can be seen through, and the person comes back when it is over (WatchTheDead).
+            ElseIf IntelEngine.ArcField(id, "spared") == 1 || (StagedForClue(person, id, k) && !person.IsDisabled())
+                ; Already back in the world alive after a failed placement or an old save. As when
+                ; real deaths were switched off, use a stranger without retrying a death on this person.
                 base = IntelEngine.ArcForm(id, "cluestranger" + k)
                 person = None
-            ElseIf StorageUtil.GetIntValue(person, "Intel_ArcDeadAt", DEAD_TOTAKE) != DEAD_AWAY
+            ElseIf !StagedForClue(person, id, k) || !person.IsDisabled()
                 base = None
             EndIf
         EndIf
@@ -2901,39 +2962,47 @@ Function PlaceClues(Int id)
                         EndIf
                     EndIf
                     Actor lies = None
-                    If person != None
+                    If IntelEngine.ArcForm(id, "cluebase" + k) != requested
+                        ; Another update filled the slot or the story ended while the ground was being found.
+                    ElseIf person != None
                         ; Their own body, brought back into the world at the spot and killed once it is in the game
                         ; (killed a moment sooner, a body was there and could not be seen: played 2026-11-19).
-                        person.MoveTo(at, 0.0, 0.0, 0.0, false)
-                        person.Enable()
-                        lies = person
+                        If StagedForClue(person, id, k) && person.IsDisabled() && IntelEngine.ArcField(id, "spared") == 0
+                            person.MoveTo(at, 0.0, 0.0, 0.0, false)
+                            person.Enable()
+                            lies = person
+                        EndIf
                     Else
                         lies = at.PlaceAtMe(base, 1, false, false) as Actor
                     EndIf
                     If pin != None
                         pin.Delete()
                     EndIf
-                    If lies != None
-                        Int waited = 0
-                        While !lies.Is3DLoaded() && waited < 30
-                            Utility.Wait(0.1)
-                            waited += 1
-                        EndWhile
-                        If person != None
-                            lies.Kill()
-                        Else
-                            lies.KillSilent()
-                        EndIf
-                        lies.BlockActivation(true)
+                    Bool accepted = false
+                    If PrepareClue(id, k, requested, lies, person == None)
+                        ; The DLL checks again and takes the activation block only on acceptance.
+                        IntelEngine.ArcCluePlaced(id, k, lies)
+                        accepted = IntelEngine.ArcForm(id, "clue" + k) == lies
+                    ElseIf IntelEngine.ArcForm(id, "cluebase" + k) == requested
+                        IntelEngine.ArcCluePlaced(id, k, None)
+                    EndIf
+                    If accepted
                         ; The name the story gives the dead one, so that the crosshair and the window say who lies there
                         ; (one of the town keeps their own).
                         String named = IntelEngine.ArcText(id, "cluename" + k)
-                        If named != "" && person == None
+                        If named != "" && person == None && !(requested as Actor)
                             IntelEngine_Speech.CallThem(lies, named)
                         EndIf
                         Core().DebugMsg("Arcs: #" + id + " " + lies.GetDisplayName() + " lies dead outside the place, to be looked at")
+                    ElseIf lies && person == None && !lies.IsDeleted()
+                        ; Only the disposable actor spawned in this invocation. Never touch an old save's
+                        ; actor, a named victim, or the replacement another stack may already have placed.
+                        IntelEngine_Core c = Core()
+                        If c && !c.RemoveUnloaded(lies)
+                            lies.SetAlpha(0.0, false)
+                            c.StepOut(lies)
+                        EndIf
                     EndIf
-                    IntelEngine.ArcCluePlaced(id, k, lies)
                 EndIf
             EndIf
         EndIf
@@ -3283,6 +3352,25 @@ Function TendSpirit(Int id)
     EndIf
 EndFunction
 
+Event OnAimLook(String eventName, String unused, Float number, Form sender)
+    {Somebody who has something of their own in hand (OwnAims.h) keeps an eye on somebody else, near the player: they look, and
+    the player can see at whom. Nobody walks for it, and nothing is said. Whoever is in a scene meanwhile, or was given
+    something else to look at, is left as they are: only this look is taken back.}
+    Actor watcher = sender as Actor
+    Int look = number as Int
+    Actor other = IntelEngine_Speech.AimLooksAt(watcher, look)
+    If !watcher || !other
+        Return
+    EndIf
+    If watcher.Is3DLoaded() && other.Is3DLoaded() && !watcher.IsDead() && !watcher.IsInCombat() && !watcher.IsInDialogueWithPlayer() && !IntelEngine.IsNPCSpeechPending(watcher) && StorageUtil.GetFormValue(watcher, "Intel_SocHoldOther") == None
+        watcher.SetLookAt(other)
+        Utility.Wait(7.0)
+        If watcher.Is3DLoaded() && StorageUtil.GetFormValue(watcher, "Intel_SocHoldOther") == None && IntelEngine_Speech.AimLookOver(watcher, other, look)
+            watcher.ClearLookAt()
+        EndIf
+    EndIf
+EndEvent
+
 Event OnArcSpirit(String eventName, String strArg, Float numArg, Form sender)
     {The player reached out to what walks by night (their hand on it; the DLL hears it, ArcBridge::Activated). With
     what it wants in their pack it is laid to rest: the thing goes with it, it says its last words, and it is gone.
@@ -3381,7 +3469,7 @@ EndFunction
 Function ReleaseClues(Int id)
     {A story is over: what it left to be looked at is an ordinary body again, whether anyone looked or not.}
     Int k = 0
-    While k < 2
+    While k < 3
         ObjectReference lies = IntelEngine.ArcForm(id, "clue" + k) as ObjectReference
         If lies != None
             lies.BlockActivation(false)
@@ -3472,6 +3560,10 @@ Function WatchTheDead()
                     ; Far off and out of view: the game's own way out of the loaded ground, as through any door.
                     who.MoveTo(anchor, 120.0, 60.0, 0.0)
                 EndIf
+            ElseIf at == DEAD_AWAY && !live && !who.IsDisabled()
+                ; A staged person who survived placement is already back. Never move or kill them
+                ; again during finalization, even if they have since left the loaded area.
+                ForgetDead(who, i)
             ElseIf at == DEAD_AWAY && !live && !who.Is3DLoaded()
                 ; Only where the ground is not in the game now: nobody appears, or falls dead, before the player's
                 ; eyes. Otherwise it waits for a later look.

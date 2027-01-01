@@ -15,7 +15,7 @@ Use this only if the subject comes up. Do not repeat the old version as fact or 
 Answer the other person's latest words first. Bring this up only if it is still unsaid and fits the moment. Speak in your own words.
 {% endif %}
 {% else if cue == "note" or cue == "letter" %}
-I left a {{ cue }} on {{ player.name }}'s door when nobody answered. I have no idea who was inside or whether it was read. If we are speaking privately and there is a lull, I can ask once in my own words. Let it go if we have moved on.
+I left a {{ cue }} at {{ player.name }}'s door. Leave who was there and whether it was read to what I actually learned. If it is still unanswered and we are speaking privately, I may ask about it once in a lull. Let it go if we have moved on.
 {% else if cue == "privacy" %}
 If I actually want time alone with {{ player.name }}, I can say so quietly once. The decision is theirs. I know only who called at the door.
 {% else if cue == "postpone" %}

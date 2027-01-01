@@ -134,6 +134,12 @@ EndFunction
 
 Bool Function ScheduleMeeting(Actor akNPC, String destination, String timeCondition, String taskOrigin = "Schedule")
     {Schedule NPC to travel to destination at a specific time.}
+    Return BookMeeting(akNPC, destination, timeCondition, taskOrigin, -1.0, -1.0, -1.0)
+EndFunction
+
+Bool Function BookMeeting(Actor akNPC, String destination, String timeCondition, String taskOrigin, Float trip, Float prior, Float onward)
+    {A two-stop order may only replace the appointment that was there when the order began.
+    A normal meeting keeps the existing confirmation and replacement rules.}
 
     If akNPC == None || akNPC.IsDead()
         Return false
@@ -146,7 +152,8 @@ Bool Function ScheduleMeeting(Actor akNPC, String destination, String timeCondit
     ; A place nobody can find is no place to meet: said now, before the player is asked and before anyone is told
     ; it is agreed. It used to be put in the calendar and announced, and only fell through when the hour came ("I get
     ; the popup but nothing gets scheduled"; "meet Dromeda at . I should already be there").
-    If destination != "none" && IntelEngine.ResolveAnyDestination(akNPC, destination) == None && IntelEngine.ResolveSkyrimNetPlace(akNPC, destination) == None
+    ObjectReference invitedTo = IntelEngine_Invite.PlaceMeant(akNPC, destination, taskOrigin)     ; (4.4: the place as whoever invited them meant it)
+    If destination != "none" && invitedTo == None && IntelEngine.ResolveSkyrimNetPlace(akNPC, destination) == None && IntelEngine.ResolveAnyDestination(akNPC, destination) == None
         Core.DebugMsg("Schedule: no meeting for " + akNPC.GetDisplayName() + ": '" + destination + "' is no place that can be found")
         Core.TellFailure(akNPC, akNPC.GetDisplayName() + " does not know a place called '" + destination + "' to meet at: nothing was arranged.")
         Return false
@@ -157,11 +164,15 @@ Bool Function ScheduleMeeting(Actor akNPC, String destination, String timeCondit
     If destination != "none"
         meetingDescription += " at " + destination
     EndIf
-    Int slot = PrepareScheduleSlot(akNPC, "travel", meetingDescription, timeCondition, "ScheduleMeeting", taskOrigin)
+    Int slot = ReserveAppointment(akNPC, "travel", meetingDescription, timeCondition, "ScheduleMeeting", taskOrigin, trip, prior)
     If slot < 0
         Return false
     EndIf
 
+    Float appointment = StorageUtil.GetFloatValue(akNPC, "Intel_ScheduledStartTime", -1.0)
+    If ScheduledAgents[slot] != akNPC || (trip >= 0.0 && StorageUtil.GetFloatValue(akNPC, "Intel_SecondLegOf", -1.0) != trip)
+        Return false
+    EndIf
     Float targetHour = StorageUtil.GetFloatValue(akNPC, "Intel_ScheduledHour")
     Float meetingGameTime = ScheduledTimes[slot]
 
@@ -189,10 +200,13 @@ Bool Function ScheduleMeeting(Actor akNPC, String destination, String timeCondit
     ; and never later than the meeting itself.
     Float currentGameTime = Utility.GetCurrentGameTime()
     Float hoursUntilMeeting = (meetingGameTime - currentGameTime) * 24.0
-    ObjectReference destRef = IntelEngine.ResolveAnyDestination(akNPC, destination)
+    ; Match the actual trip's name precedence. An anchor suffices for an estimate, without moving a travel marker.
+    ObjectReference destRef = invitedTo
     If destRef == None
-        ; A place named in SkyrimNet: its anchor is close enough for the estimate (the trip itself resolves it again).
         destRef = IntelEngine.ResolveSkyrimNetPlace(akNPC, destination)
+    EndIf
+    If destRef == None
+        destRef = IntelEngine.ResolveAnyDestination(akNPC, destination)
     EndIf
     Float travelHoursEstimate = DEPARTURE_BUFFER_HOURS
     If destRef != None
@@ -209,17 +223,28 @@ Bool Function ScheduleMeeting(Actor akNPC, String destination, String timeCondit
         Core.DebugMsg("Departure buffer capped: " + travelHoursEstimate + "h -> " + maxBuffer + "h (meeting in " + hoursUntilMeeting + "h)")
         travelHoursEstimate = maxBuffer
     EndIf
+    ; A place lookup can yield. Neither a later booking nor a cancelled one inherits this estimate.
+    If !OwnsAppointment(slot, akNPC, appointment)
+        Return false
+    EndIf
+    If onward > 0.0
+        travelHoursEstimate = onward  ; estimated from the first stop, not from where the order was given
+    EndIf
     StorageUtil.SetFloatValue(akNPC, "Intel_ScheduledDepartureHours", travelHoursEstimate)
     Core.DebugMsg("Departure buffer for " + akNPC.GetDisplayName() + ": " + travelHoursEstimate + "h (meeting in " + hoursUntilMeeting + "h)")
 
-    Core.NotifyPlayer(akNPC.GetDisplayName() + " will " + meetingDescription + " " + ShownTime(targetHour))
+    If taskOrigin != "Invitation"       ; (one of several who were invited: the messenger tells of all of them at once)
+        Core.NotifyPlayer(akNPC.GetDisplayName() + " will " + meetingDescription + " " + ShownTime(targetHour))
+    EndIf
     Core.DebugMsg("Scheduled: " + akNPC.GetDisplayName() + " ? " + destination + " at game time " + meetingGameTime + " (hour " + targetHour + ", condition='" + timeCondition + "')")
 
     ; 4.0: the meeting goes in the journal ("Meet <name> at <place>") until the waiting time after it is over
     IntelEngine_Threads threads = Quest.GetQuest("IntelEngine_Threads") as IntelEngine_Threads
-    If threads != None && destRef != None
+    If threads != None && destRef != None && taskOrigin != "Invitation"     ; (one line for all who were invited: IntelEngine_Invite)
         Float waitHours = StorageUtil.GetFloatValue(Game.GetPlayer(), "Intel_MeetingTimeoutHours", 5.0)
-        threads.OpenMeeting(akNPC, destRef, (meetingGameTime - currentGameTime) + waitHours / 24.0)
+        If OwnsAppointment(slot, akNPC, appointment)
+            threads.OpenMeeting(akNPC, destRef, (meetingGameTime - currentGameTime) + waitHours / 24.0)
+        EndIf
     EndIf
 
     RegisterForNextDispatch()
@@ -339,6 +364,24 @@ EndFunction
 ; =============================================================================
 
 Int Function PrepareScheduleSlot(Actor akNPC, String taskType, String taskDescription, String timeCondition, String scheduleActionName = "", String taskOrigin = "Schedule")
+    Return ReserveAppointment(akNPC, taskType, taskDescription, timeCondition, scheduleActionName, taskOrigin, -1.0, -1.0)
+EndFunction
+
+Bool Function OwnsAppointment(Int slot, Actor who, Float appointment)
+    ; A missing stamp still matches an old save, only while the row still belongs to them.
+    Return ScheduledAgents[slot] == who && StorageUtil.GetFloatValue(who, "Intel_ScheduledStartTime", -1.0) == appointment
+EndFunction
+
+Bool Function BookingUnchanged(Actor who, Float trip, Float prior)
+    {A completed appointment frees its place. Only another live booking or a change of trip blocks the order.}
+    If trip >= 0.0 && (StorageUtil.GetFloatValue(who, "Intel_TaskAllocatedAt", -1.0) != trip || StorageUtil.GetIntValue(who, "Intel_State", -1) < 1)
+        Return false
+    EndIf
+    Float booked = StorageUtil.GetFloatValue(who, "Intel_ScheduledStartTime", -1.0)
+    Return booked < 0.0 || booked == prior
+EndFunction
+
+Int Function ReserveAppointment(Actor akNPC, String taskType, String taskDescription, String timeCondition, String scheduleActionName, String taskOrigin, Float trip, Float prior)
     {Shared scheduling setup. Handles time parsing, per-action confirmation, slot override,
     and common data storage. Returns slot index or -1 on failure.
     After success, callers store task-specific data into ScheduledTargetNames,
@@ -359,6 +402,9 @@ Int Function PrepareScheduleSlot(Actor akNPC, String taskType, String taskDescri
     Float currentHour = GetCurrentGameHour()
     Float targetGameTime = IntelEngine.CalculateTargetGameTime(targetHour, currentHour)
 
+    If trip < 0.0
+        prior = StorageUtil.GetFloatValue(akNPC, "Intel_ScheduledStartTime", -1.0)
+    EndIf
     ; Per-action confirmation prompt — BEFORE clearing any existing schedules
     String npcName = akNPC.GetDisplayName()
     String promptText = npcName + " wants to " + taskDescription + " " + ShownTime(targetHour) + "."
@@ -367,15 +413,26 @@ Int Function PrepareScheduleSlot(Actor akNPC, String taskType, String taskDescri
         Core.ToldNotNow(akNPC, taskDescription)
         Return -1
     ElseIf confirmResult == 2
-        Core.InjectFact(akNPC, "proposed to " + taskDescription + " but the plan fell through")
+        ; Silence or a closed window gives no evidence that anyone proposed or rejected a plan.
         ; Say so: the prompt can also end without a choice (it timed out, or closed), and a meeting that
         ; silently never happens looks like a bug to the player.
         Core.NotifyPlayer("Not scheduled: " + npcName + " will not " + taskDescription + ".")
         Return -1
     EndIf
 
+    ; 4.4: which appointment this is, for a click on its row (Core.IsRowOf). By the clock alone, two made in one moment were the same
+    ; one: a fetch called off on the page took the fetch that had just replaced it. Asked for here, before anything is looked up:
+    ; asking another script lets others in. (One from an older save has the clock's own time, which is not given a second time.)
+    Float made = Core.TaskStamp()
+    If Core.SameStamp(made, StorageUtil.GetFloatValue(akNPC, "Intel_ScheduledStartTime", -1.0))
+        made = Core.TaskStamp()
+    EndIf
+
     ; A new booking may have taken the slot while the player was answering.
     If taskOrigin == "Partner meeting" && PartnerOccupied(akNPC)
+        Return -1
+    EndIf
+    If !BookingUnchanged(akNPC, trip, prior)
         Return -1
     EndIf
     YieldUnsigned(akNPC)
@@ -383,7 +440,13 @@ Int Function PrepareScheduleSlot(Actor akNPC, String taskType, String taskDescri
     Int existingSchedule = FindScheduleSlotByAgent(akNPC)
     If existingSchedule >= 0
         Core.DebugMsg("PrepareScheduleSlot: " + akNPC.GetDisplayName() + " already scheduled ? overriding")
-        ClearScheduleSlot(existingSchedule)
+        If !BookingUnchanged(akNPC, trip, prior)
+            Return -1
+        EndIf
+        If ScheduledAgents[existingSchedule] == akNPC
+            ClearScheduleSlot(existingSchedule)
+        EndIf
+        prior = -1.0
     EndIf
 
     ; Find a schedule slot
@@ -395,6 +458,9 @@ Int Function PrepareScheduleSlot(Actor akNPC, String taskType, String taskDescri
     EndIf
 
     ; Store common schedule data
+    If !BookingUnchanged(akNPC, trip, prior) || ScheduledAgents[slot] != None
+        Return -1
+    EndIf
     ScheduledAgents[slot] = akNPC
     ScheduledDestinations[slot] = ""
     ScheduledTimes[slot] = targetGameTime
@@ -411,7 +477,12 @@ Int Function PrepareScheduleSlot(Actor akNPC, String taskType, String taskDescri
     StorageUtil.SetFloatValue(akNPC, "Intel_ScheduledTime", targetGameTime)
     StorageUtil.SetStringValue(akNPC, "Intel_ScheduledType", taskType)
     StorageUtil.SetStringValue(akNPC, "Intel_ScheduledOrigin", taskOrigin)
-    StorageUtil.SetFloatValue(akNPC, "Intel_ScheduledStartTime", Utility.GetCurrentGameTime())
+    StorageUtil.SetFloatValue(akNPC, "Intel_ScheduledStartTime", made)
+    If trip >= 0.0
+        ; Stamp it before yielding back to the trip so an immediate cancellation can release it.
+        StorageUtil.SetIntValue(akNPC, "Intel_SecondLeg", 1)
+        StorageUtil.SetFloatValue(akNPC, "Intel_SecondLegOf", trip)
+    EndIf
     StorageUtil.SetStringValue(akNPC, "Intel_ScheduledReason", taskDescription)
     StorageUtil.SetFloatValue(akNPC, "Intel_ScheduledHour", targetHour)
 
@@ -537,6 +608,19 @@ Int Function FindFreeScheduleSlot()
     Return -1
 EndFunction
 
+Int Function FreeRows()
+    {4.4. How many more appointments fit in (IntelEngine_Invite asks no more people than that).}
+    Int count = 0
+    Int i = 0
+    While i < MAX_SCHEDULED
+        If ScheduledAgents[i] == None
+            count += 1
+        EndIf
+        i += 1
+    EndWhile
+    Return count
+EndFunction
+
 Int Function FindScheduleSlotByAgent(Actor npc)
     {Find the schedule slot assigned to a specific NPC. Returns -1 if not found.}
     Int i = 0
@@ -587,6 +671,10 @@ Function ClearScheduleSlot(Int slot)
         StorageUtil.UnsetIntValue(npc, "Intel_ScheduledTicket")
         StorageUtil.UnsetFloatValue(npc, "Intel_ScheduledDepartureHours")
         StorageUtil.UnsetFloatValue(npc, "Intel_ScheduledHour")
+        If StorageUtil.GetStringValue(npc, "Intel_ScheduledOrigin") == "Second leg"
+            StorageUtil.UnsetFloatValue(npc, "Intel_SecondLegOf")
+            StorageUtil.UnsetIntValue(npc, "Intel_SecondLeg")
+        EndIf
         StorageUtil.UnsetStringValue(npc, "Intel_ScheduledOrigin")
         StorageUtil.UnsetFloatValue(npc, "Intel_ScheduledStartTime")
         StorageUtil.UnsetStringValue(npc, "Intel_ScheduledReason")
@@ -719,6 +807,12 @@ EndFunction
 Function RunScheduledTask(Int slot)
     ; Read ALL data from arrays BEFORE clearing the slot
     Actor npc = ScheduledAgents[slot]
+    If npc == None
+        ClearScheduleSlot(slot)
+        Return
+    EndIf
+    ; Keep both parts of the row identity. The same person can book the same hour again.
+    Float appointment = StorageUtil.GetFloatValue(npc, "Intel_ScheduledStartTime", -1.0)
     String destination = ScheduledDestinations[slot]
     String taskType = ScheduledTaskTypes[slot]
     Float meetingGameTime = ScheduledTimes[slot]
@@ -731,9 +825,11 @@ Function RunScheduledTask(Int slot)
     Core.DebugMsg("Executing scheduled task for " + npc.GetDisplayName() + ": " + taskType + " ? " + destination)
 
     ; Check if NPC is still valid
-    If npc == None || npc.IsDead()
+    If npc.IsDead()
         Core.DebugMsg("Scheduled NPC is invalid or dead")
-        ClearScheduleSlot(slot)
+        If OwnsAppointment(slot, npc, appointment)
+            ClearScheduleSlot(slot)
+        EndIf
         Return
     EndIf
 
@@ -741,16 +837,88 @@ Function RunScheduledTask(Int slot)
     ; arranged waits and is tried again, SCHEDULE_HELD_TRIES times a quarter of a game hour apart. 4.0 called a meeting
     ; off at the first look and dropped a fetch or a message without a word (a scene of the background, the bard's
     ; songs or a chat at the inn, holds nobody: Core.HeldByTheGame).
-    If Core.HeldByTheGame(npc)
+    Bool held = Core.HeldByTheGame(npc)
+    If !OwnsAppointment(slot, npc, appointment)
+        Return
+    EndIf
+    ; A departure buffer may run out while the first leg of this very order is still on the road.
+    ; Only a pending continuation waits. An independent appointment still takes precedence.
+    Bool firstOnWay = false
+    ; 4.3.2 records this origin but neither Intel_SecondLeg nor Intel_SecondLegOf.
+    ; Deferral needs no ownership stamp. A cancellation still does (Core.CallsOffSecondStop).
+    Bool linkedStop = taskType == "travel" && taskOrigin == "Second leg"
+    Float observedOrder = -1.0
+    If linkedStop
+        Float trip = StorageUtil.GetFloatValue(npc, "Intel_SecondLegOf", -1.0)
+        Int first = Core.FindSlotByAgent(npc)
+        observedOrder = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+        ; ReleaseAgent drops Intel_State before the task stamp and alias. Do not interrupt the handoff.
+        Int actorState = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+        ; ClaimCurrentEnd hides the slot before GivesWay narrates. A zero
+        ; state still belongs to the first task until ReleaseAgent cleans up.
+        Bool closing = actorState == 0 || (first < 0 && actorState < 0 && observedOrder >= 0.0)
+        ; After ReleaseAgent removes both keys it still owns the alias
+        ; until the calendar and packages are clean. A claimed slot is
+        ; invisible to FindSlotByAgent. Check only on this rare handoff.
+        If first < 0 && actorState < 0 && !closing
+            Int j = 0
+            While j < Core.MAX_SLOTS && !closing
+                ReferenceAlias prior = Core.GetAgentAlias(j)
+                closing = prior && prior.GetActorReference() == npc
+                j += 1
+            EndWhile
+        EndIf
+        Bool releasing = closing || (first >= 0 && actorState < 0)
+        If first >= 0
+            firstOnWay = Core.SlotTaskTypes[first] == "travel" && Core.SlotStates[first] == 1
+        Else
+            ; Older saves can retain the actor's own state without its alias. Do not infer a first leg from a name alone.
+            firstOnWay = StorageUtil.GetStringValue(npc, "Intel_TaskType") == "travel" && StorageUtil.GetIntValue(npc, "Intel_State") == 1
+        EndIf
+        ; After a completed leg has released its slot, a newer order has priority over its old continuation.
+        Bool stale = (trip >= 0.0 && trip != observedOrder) || (first >= 0 && Core.SlotTaskTypes[first] != "travel")
+        If trip < 0.0 && appointment > 0.0 && observedOrder > appointment
+            stale = true
+        EndIf
+        Float now = Utility.GetCurrentGameTime()
+        Float last = meetingGameTime + StorageUtil.GetFloatValue(Game.GetPlayer(), "Intel_MeetingTimeoutHours", 5.0) / 24.0
+        Bool invalid = npc.IsDisabled() || npc.IsDead()
+        ; A task can finish during the queries above. Retry against a single state.
+        If !OwnsAppointment(slot, npc, appointment) || StorageUtil.GetFloatValue(npc, "Intel_SecondLegOf", -1.0) != trip || StorageUtil.GetIntValue(npc, "Intel_State", -1) != actorState
+            Return
+        EndIf
+        ; (Too late is only who has not even been to the first by then. The first reached, they go on after the hour as well and wait there
+        ; from when they come, as for any meeting: the player can have slept or travelled past it. Travel.OnArrival)
+        ; If the first stop succeeded, the last thing to clear is its alias.
+        ; The player can sleep past the hour during that successful handoff.
+        Bool expires = firstOnWay || (closing && (actorState == 0 || observedOrder >= 0.0 || trip >= 0.0))
+        If invalid || (expires && now >= last) || (stale && !releasing)
+            ClearScheduleSlot(slot)
+            If !invalid      ; (nothing agreed on with the player is dropped without a word)
+                Core.NotifyPlayer(npc.GetDisplayName() + " is still caught up in something and could not keep what was arranged (" + destination + "). It is off.")
+            EndIf
+            Return
+        EndIf
+        If releasing || (firstOnWay && !held)
+            ; Use the existing calendar backoff. No extra timer, polling loop or held-quest attempt.
+            StorageUtil.SetFloatValue(npc, "Intel_ScheduleHeldUntil", now + SCHEDULE_SLOT_WAIT_HOURS / 24.0)
+            Return
+        EndIf
+    EndIf
+    If held
         ; A meeting where they stand asks nothing of them that a quest could mind. A jarl is easily the target of some objective
         ; of the player's: the meeting in their own palace was given up two hours after it was to be set out for, before its
         ; hour, with both of them in the room (Discord, 2026-12-13). Until the hour it can still come about, too: the quest
         ; may let them go, or the player bring them there.
-        If taskType == "travel" && KeptWhereTheyAre(slot, npc, destination, meetingGameTime)
+        If !firstOnWay && taskType == "travel" && KeptWhereTheyAre(slot, npc, destination, meetingGameTime)
             Return
         EndIf
         Int heldTries = StorageUtil.GetIntValue(npc, "Intel_ScheduleHeldTries") + 1
-        If heldTries <= SCHEDULE_HELD_TRIES || (taskType == "travel" && CanStillBeKept(npc, destination, meetingGameTime))
+        Bool retry = heldTries <= SCHEDULE_HELD_TRIES || (taskType == "travel" && CanStillBeKept(npc, destination, meetingGameTime))
+        If !OwnsAppointment(slot, npc, appointment)
+            Return
+        EndIf
+        If retry
             StorageUtil.SetIntValue(npc, "Intel_ScheduleHeldTries", heldTries)
             StorageUtil.SetFloatValue(npc, "Intel_ScheduleHeldUntil", Utility.GetCurrentGameTime() + SCHEDULE_HELD_WAIT_HOURS / 24.0)
             Core.DebugMsg("Schedule: " + npc.GetDisplayName() + " is held by a quest of the game right now - " + taskType + " tried again in a quarter of an hour (" + heldTries + " of " + SCHEDULE_HELD_TRIES + ")")
@@ -762,7 +930,9 @@ Function RunScheduledTask(Int slot)
             heldWhat = targetName
         EndIf
         Core.NotifyPlayer(npc.GetDisplayName() + " is still caught up in something and could not keep what was arranged (" + heldWhat + "). It is off.")
-        ClearScheduleSlot(slot)
+        If OwnsAppointment(slot, npc, appointment)
+            ClearScheduleSlot(slot)
+        EndIf
         Return
     EndIf
     StorageUtil.UnsetIntValue(npc, "Intel_ScheduleHeldTries")
@@ -774,52 +944,83 @@ Function RunScheduledTask(Int slot)
     ; called off at its hour.) B3: meanwhile one who already waits at their own meeting goes on waiting without their
     ; slot (Travel.WantSlotForMeeting), so a group meeting with more people than slots brings them all.
     If taskType == "travel" && Core.FindFreeAgentSlot() < 0 && Core.FindSlotByAgent(npc) < 0
+        If !OwnsAppointment(slot, npc, appointment)
+            Return
+        EndIf
         Float keptUntil = meetingGameTime + StorageUtil.GetFloatValue(Game.GetPlayer(), "Intel_MeetingTimeoutHours", 5.0) / 24.0
         Float nextTry = Utility.GetCurrentGameTime() + SCHEDULE_SLOT_WAIT_HOURS / 24.0
         If nextTry < keptUntil
             If Travel
                 Travel.WantSlotForMeeting()
             EndIf
+            If !OwnsAppointment(slot, npc, appointment)
+                Return
+            EndIf
+            StorageUtil.SetFloatValue(npc, "Intel_ScheduleHeldUntil", nextTry)
             If StorageUtil.GetIntValue(npc, "Intel_ScheduleSlotWaitTold") != 1
                 StorageUtil.SetIntValue(npc, "Intel_ScheduleSlotWaitTold", 1)
                 Core.DebugMsg("Schedule: every task slot is busy - " + npc.GetDisplayName() + "'s meeting at " + destination + " waits for one")
             EndIf
-            StorageUtil.SetFloatValue(npc, "Intel_ScheduleHeldUntil", nextTry)
             Return
         EndIf
+    EndIf
+    If !OwnsAppointment(slot, npc, appointment)
+        Return
     EndIf
     StorageUtil.UnsetIntValue(npc, "Intel_ScheduleSlotWaitTold")
 
     ; If NPC is already on a task, clear it first so the scheduled task takes priority
     If taskOrigin == "Partner meeting" && (Core.FindSlotByActor(npc) >= 0 || Core.WaitsWithoutSlot(npc))
+        If !OwnsAppointment(slot, npc, appointment)
+            Return
+        EndIf
         IntelEngine_API.PartnerMeeting(npc, "busy")
-        ClearScheduleSlot(slot)
+        If OwnsAppointment(slot, npc, appointment)
+            ClearScheduleSlot(slot)
+        EndIf
         Return
     EndIf
     If npc.IsInFaction(Core.IntelEngine_TaskFaction)
         Core.DebugMsg("Scheduled NPC " + npc.GetDisplayName() + " is on a task ? clearing it for scheduled task")
         Int existingSlot = Core.FindSlotByAgent(npc)
         If existingSlot >= 0
+            If !OwnsAppointment(slot, npc, appointment)
+                Return
+            EndIf
+            ; The alias lookup or appointment check can yield to a different task in this same slot.
+            If linkedStop && (!Core.SlotHolds(existingSlot, npc) || Core.SlotTaskTypes[existingSlot] != "travel" || Core.SlotStates[existingSlot] == 1 || StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0) != observedOrder)
+                Return
+            EndIf
             Core.ClearSlot(existingSlot, true)
         ElseIf Travel && Travel.HoldsActor(npc)
             ; B3: waiting at an earlier meeting without a slot: ended the same way.
+            If !OwnsAppointment(slot, npc, appointment)
+                Return
+            EndIf
             Travel.EndWaitWithoutSlot(npc)
         EndIf
     EndIf
 
-    ; Mark dispatched AFTER clearing any existing task ? Core.ClearSlot unsets
-    ; Intel_ScheduledState as a side effect, so we must set it after, not before.
+    ; A party check may be releasing the walk. The task faction comes
+    ; off before ReleaseAgent looks for pending promises. Only the saved
+    ; roster tells us when that cleanup has really finished.
+    If Travel && Travel.WalkingTogether(npc)
+        Float partyRetry = Utility.GetCurrentGameTime() + SCHEDULE_SLOT_WAIT_HOURS / 24.0
+        If OwnsAppointment(slot, npc, appointment)
+            StorageUtil.SetFloatValue(npc, "Intel_ScheduleHeldUntil", partyRetry)
+        EndIf
+        Return
+    EndIf
+
+    ; The old task's teardown can run another order, even one with the same name.
+    If !OwnsAppointment(slot, npc, appointment)
+        Return
+    EndIf
     StorageUtil.SetIntValue(npc, "Intel_ScheduledState", 1)
 
     ; Execute based on task type
     If taskType == "travel"
-        ; Flag as scheduled meeting so Travel hooks can react differently
-        StorageUtil.SetIntValue(npc, "Intel_IsScheduledMeeting", 1)
-
-        ; Store meeting metadata for Travel's lateness detection and prompts
-        StorageUtil.SetFloatValue(npc, "Intel_MeetingTime", meetingGameTime)
-        StorageUtil.SetStringValue(npc, "Intel_MeetingDest", destination)
-        StorageUtil.SetStringValue(npc, "Intel_MeetingPlayerName", Game.GetPlayer().GetDisplayName())
+        String playerName = Game.GetPlayer().GetDisplayName()
 
         ; Clear any previous meeting outcome before starting the new meeting
         Core.ClearMeetingOutcome(npc)
@@ -836,10 +1037,34 @@ Function RunScheduledTask(Int slot)
         ; The engine handles off-screen pathfinding via AI packages natively.
         Core.DebugMsg("Schedule execute: " + npc.GetDisplayName() + " ? " + destination + " (3D=" + npc.Is3DLoaded() + ", speed=" + speed + ", " + hoursToMeeting + "h to meeting)")
         ; waitForPlayer=1, isScheduled=true bypasses MCM confirmation (player already agreed)
+        If !OwnsAppointment(slot, npc, appointment)
+            Return
+        EndIf
+        ; Flag as scheduled meeting so Travel hooks can react differently
+        StorageUtil.SetIntValue(npc, "Intel_IsScheduledMeeting", 1)
+
+        ; Store meeting metadata for Travel's lateness detection and prompts
+        StorageUtil.SetFloatValue(npc, "Intel_MeetingTime", meetingGameTime)
+        StorageUtil.SetStringValue(npc, "Intel_MeetingDest", destination)
+        StorageUtil.SetStringValue(npc, "Intel_MeetingPlayerName", playerName)
+        ObjectReference invitedTo = IntelEngine_Invite.PlaceMeant(npc, destination, taskOrigin)
+        If invitedTo != None
+            IntelEngine_Meet.Hold(npc, invitedTo, destination, StorageUtil.GetIntValue(npc, "Intel_InvitedHome"), -1.0)
+        EndIf
         Bool success = Travel.GoToLocation(npc, destination, speed, 1, true, taskOrigin)
+        If invitedTo != None
+            IntelEngine_Meet.LetGoOfHeld(npc)
+        EndIf
+        If !success && StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0) < 0.0
+            ; Nobody set out, whatever has become of the row: a later trip is no meeting.
+            StorageUtil.UnsetIntValue(npc, "Intel_IsScheduledMeeting")
+        EndIf
+        If !OwnsAppointment(slot, npc, appointment)
+            Return
+        EndIf
         If success
             Int way = Core.FindSlotByAgent(npc)
-            If npc.Is3DLoaded() && way >= 0 && Core.SlotStates[way] == 1   ; (met where the two are standing already: nobody departs)
+            If taskOrigin != "Invitation" && npc.Is3DLoaded() && way >= 0 && Core.SlotStates[way] == 1   ; (met where the two are standing already: nobody departs)
                 ; Narrate TO the player so the NPC addresses them directly ("see you there")
                 ; instead of monologuing about the player in third person
                 Core.SendTaskNarration(npc, npc.GetDisplayName() + " departed for " + destination + ".", Game.GetPlayer())
@@ -850,6 +1075,9 @@ Function RunScheduledTask(Int slot)
             If npc.Is3DLoaded()
                 Core.SendTaskNarration(npc, npc.GetDisplayName() + " tried to leave for " + destination + " but was unable to.", Game.GetPlayer())
             EndIf
+            If !OwnsAppointment(slot, npc, appointment)
+                Return
+            EndIf
             StorageUtil.UnsetIntValue(npc, "Intel_IsScheduledMeeting")
             StorageUtil.UnsetFloatValue(npc, "Intel_MeetingTime")
             StorageUtil.UnsetStringValue(npc, "Intel_MeetingDest")
@@ -858,6 +1086,9 @@ Function RunScheduledTask(Int slot)
 
     ElseIf taskType == "fetch_npc"
         Core.DebugMsg("Schedule execute: " + npc.GetDisplayName() + " ? fetch " + targetName)
+        If !OwnsAppointment(slot, npc, appointment)
+            Return
+        EndIf
         ClearScheduleSlot(slot)  ; Non-meeting tasks don't need persistent schedule tracking
         StorageUtil.SetIntValue(npc, "Intel_ScheduledExecution", 1)   ; agreed when scheduled: no second prompt
         NPCTasks.FetchNPC(npc, targetName, "none", taskOrigin)
@@ -870,6 +1101,9 @@ Function RunScheduledTask(Int slot)
         Actor sender = StorageUtil.GetFormValue(npc, "Intel_ScheduledFrom") as Actor
         String senderName = StorageUtil.GetStringValue(npc, "Intel_ScheduledFromName")
         Int errand = StorageUtil.GetIntValue(npc, "Intel_ScheduledTicket")   ; numbered when it was arranged: the words are of that day
+        If !OwnsAppointment(slot, npc, appointment)
+            Return
+        EndIf
         ClearScheduleSlot(slot)  ; Non-meeting tasks don't need persistent schedule tracking
         StorageUtil.SetIntValue(npc, "Intel_ScheduledExecution", 1)   ; agreed when scheduled: no second prompt
         StorageUtil.SetIntValue(npc, "Intel_ScheduledTicket", errand)
@@ -885,11 +1119,14 @@ Bool Function StandsAtThePlace(Actor npc, String destination)
     If IntelEngine.IsSemanticTerm(destination)
         Return false
     EndIf
-    ObjectReference place = IntelEngine.ResolveSkyrimNetPlace(npc, destination)
-    If place != None
-        Return IntelEngine_Speech.InRoomOf(npc, place)      ; (outdoors this is only something to measure from, not the place)
+    ObjectReference place = IntelEngine_Invite.PlaceMeant(npc, destination, StorageUtil.GetStringValue(npc, "Intel_ScheduledOrigin"))
+    If place == None
+        place = IntelEngine.ResolveSkyrimNetPlace(npc, destination)
+        If place != None
+            Return IntelEngine_Speech.InRoomOf(npc, place)      ; (outdoors this is only something to measure from, not the place)
+        EndIf
+        place = IntelEngine.ResolveAnyDestination(npc, destination)
     EndIf
-    place = IntelEngine.ResolveAnyDestination(npc, destination)
     If place == None
         Return false
     EndIf
@@ -910,6 +1147,7 @@ Bool Function KeptWhereTheyAre(Int slot, Actor npc, String destination, Float me
     {The player is with a host the game holds, at the place of their meeting and not before its time: the two have met, with
     the same words as in Travel.OnPlayerArrived and with nothing put on the host. In the middle of the game's own dialogue the
     next try has it. True when the row is settled.}
+    Float appointment = StorageUtil.GetFloatValue(npc, "Intel_ScheduledStartTime", -1.0)
     Actor player = Game.GetPlayer()
     Bool beside = npc.Is3DLoaded() && player.Is3DLoaded() && npc.GetDistance(player) < 1000.0
     Bool waitedBeside = StorageUtil.GetIntValue(npc, "Intel_ScheduleHeldBeside") == 1     ; (the hour can pass between two tries, in the wait menu)
@@ -925,7 +1163,7 @@ Bool Function KeptWhereTheyAre(Int slot, Actor npc, String destination, Float me
     EndIf
     String npcName = npc.GetDisplayName()
     String playerName = player.GetDisplayName()
-    If ScheduledAgents[slot] != npc || ScheduledTimes[slot] != meetingGameTime
+    If !OwnsAppointment(slot, npc, appointment) || ScheduledTimes[slot] != meetingGameTime
         Return true     ; (called off while this was looked at)
     EndIf
     Core.DebugMsg("Schedule: " + npcName + " is held by a quest of the game, but at " + destination + " already, and so is " + playerName + ": met")
@@ -941,7 +1179,7 @@ Bool Function KeptWhereTheyAre(Int slot, Actor npc, String destination, Float me
     EndIf
     Core.StoreMeetingOutcome(npc, outcome, destination)
     Core.NotifyPlayer(npcName + " met you at " + destination)
-    If ScheduledAgents[slot] == npc && ScheduledTimes[slot] == meetingGameTime
+    If OwnsAppointment(slot, npc, appointment) && ScheduledTimes[slot] == meetingGameTime
         ClearScheduleSlot(slot)
     EndIf
     Return true
@@ -1343,9 +1581,9 @@ Function RunUnsigned(String inviteAction, Int ticket, Actor writer)
         EndIf
         Core.PushDashboardState()
         Actor player = Game.GetPlayer()
-        Core.SendPersistentMemory(writer, player, name + " met " + player.GetDisplayName() + " at the agreed place and acknowledged writing the invitation.")
+        Core.SendPersistentMemory(writer, player, name + " met " + player.GetDisplayName() + " at the agreed place after inviting them by letter.")
         If !IntelEngine_API.UnsignedOffer(writer, ticket)
-            Core.SendTaskNarration(writer, "You arranged this meeting by letter. Acknowledge it in your own words. You wanted to get to know this person better. Keep it understated. Do not invent shared history or presume mutual interest.", player)
+            Core.SendTaskNarration(writer, "You arranged this meeting by letter. Acknowledge it in your own words. Let your memories and the letter guide what you say. Do not presume mutual interest.", player)
         EndIf
     ElseIf status == 4
         Core.NotifyPlayer("The meeting from the letter has passed.")

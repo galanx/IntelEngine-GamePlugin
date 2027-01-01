@@ -1,0 +1,26 @@
+{# IntelEngine town talk, everyday life: up to three things that people of one town have lived through in front of others. Would the town talk of one of them, and in
+   which words? Asked three times a game day at the most, never twice about the same thing (Everyday.h, TalkBridge::Ask).
+   Context: town, happenings (n; who: whose memory it is; place; there: who was there, by name; others: whether more people stood by; text: the memory, in the first
+   person), player_name, text_language, again (what was wrong with the last answer, "" the first time). "seen" is looked up in that memory, letter by letter; a name that stands neither there nor in its heading is refused
+   (Everyday::Read). 0 is a good answer: nothing goes round then. #}
+[ system ]
+You know what people of a small town find worth a word at the well or over a drink: something odd, funny, embarrassing, generous or new that happened before other people's eyes. You also know what is nobody's business. Answer with ONLY one raw JSON object.
+
+[ user ]
+What people of {{ town }} remember. In each memory "I" is the one who remembers.
+{% for h in happenings %}
+{{ h.n }}. {{ h.who }} remembers this, at {{ h.place }}{% if length(h.there) > 0 %}, together with {% for t in h.there %}{{ t }}{% if not loop.is_last %}, {% endif %}{% endfor %}{% endif %}{% if h.others %}, with other people near{% endif %}:
+"{{ h.text }}"
+{% endfor %}
+Think of a neighbour who was not there. The next day somebody tells them about it.
+"pick": the number of the one memory in which something happened that this neighbour would enjoy hearing: somebody did, dropped, won, lost, gave, sang, mended or refused something, or something unusual came to pass. 0 when there is none: a greeting, a meal, a purchase, work like on any day, a talk about something, a thought, a feeling, a plan, or something somebody only told of. 0 is a common answer, and a good one.
+"seen": the words of that memory that say what anybody there could see or hear, three to fifteen of them, copied exactly as they stand.
+"open": "everybody" when anybody who stood there could see or hear it and nobody would mind being told so. "few" when it was said quietly or to one person alone, was meant to stay between them, or touches somebody's love life, illness, debts or shame.
+"matter": "small" when it is good for a smile or a shake of the head and nobody has to do anything about it. "serious" when somebody was hurt or wronged, a law was broken, or somebody has to act on it.
+"word": what one of them tells that neighbour, in one plain sentence of ten to twenty-five words. It says who, by name, did what, and where; a place goes by the name it has above, put into the sentence as people who live there would say it. Only what that memory says has happened, with nobody's thoughts, feelings or reasons. Where the memory leaves open whether somebody is a man or a woman, so does the sentence. No "I" or "we", no "I heard" or "they say", and no day: it will be told for some days.
+With "pick" 0 all the others are "".
+Answer exactly like {"pick":0,"seen":"...","open":"...","matter":"...","word":"..."}
+{% if length(text_language) > 0 %}Write "word" in {{ text_language }}. Copy "seen" in the language it stands in.
+{% endif %}
+{% if length(again) > 0 %}The last answer to this told it otherwise than it was: {{ again }}. Say who did what as that memory has it, with "I" for the one who remembers it, or take 0.
+{% endif %}

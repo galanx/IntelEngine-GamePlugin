@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 #if defined(_WIN32) && !defined(INTELENGINE_NO_LOADER)
 #include <windows.h>
 #endif
@@ -85,8 +86,67 @@ namespace IntelEngine_API {
 
         // actor: an array, what was handed in for this person and where it
         // stands.
-        Request = 5
+        Request = 5,
+
+        // Since 4.4 (an older IntelEngine answers 0). actor: anybody or
+        // anything that stands somewhere, or a location. other: how many at
+        // most, 0 for eight, never more than 16. What goes round there, the
+        // most telling first:
+        //
+        //     [ { "id": 41, "text": "...", "kind": "life", "town": true,
+        //         "small": true, "days": 1.2, "about": [4660] } ]
+        //
+        // kind: deed (the player's), trouble, life (what people did), news.
+        // town: of that town alone, else of the hold. small: nothing hangs on
+        // it. What people keep out of sight of the guards is not among them.
+        Talk = 6,
+
+        // Optional 4.4 queries within the v1 table. Zero from an older DLL.
+        // Reports: actor, maximum (1..16, default 8). Public reports available
+        // to that speaker, not a claim that they have spoken of them.
+        // Report: report number, actor. Published: PublicationKey, actor.
+        // Both return one such report or nothing. No bypass for the author.
+        // Companies: actor, 0. Public circles and local place, where known.
+        Reports = 16, Report = 17, Published = 18, Companies = 19,
+
+        // Public metadata only. First: zero-based offset. Second: maximum
+        // (1..16, default 8). Empty array at end. No members or tip contents.
+        NewsRoutes = 20, NewsBooks = 21, NewsGroups = 22,
+        // PublicationKey(source,id), PublicationCheck(source,id). Current
+        // number and previous number of a public notice or no response.
+        // Does not reveal text, actors, witnesses, or who knows anything.
+        PublicationState = 23
     };
+
+    // Public lookup index for Submit's case-insensitive (source,id) pair.
+    // NOT a credential. The full pair, not this hash, authorizes mutations.
+    constexpr Id PublicationKey(std::string_view publisher,std::string_view name) {
+        auto mix=[](Id a,Id b) {
+            Id h=a*0x9E3779B1u ^ (b+0x7F4A7C15u+(a<<6)+(a>>2));
+            h^=h>>15;
+            h*=0x2C1B3C6Du;
+            return h^(h>>12);
+        };
+        auto part=[&](std::string_view s,Id n) {
+            if (s.empty() || s.size()>48) return Id{};
+            Id h=2166136261u;
+            for (unsigned char c:s) {
+                if (c>='A' && c<='Z') c+=32;
+                if (!(c>='a' && c<='z') && !(c>='0' && c<='9') && c!='_' && c!='.' && c!='-') return Id{};
+                h=(h^c)*16777619u;
+            }
+            const auto key=mix(h,n);
+            return key?key:1u;
+        };
+        const auto a=part(publisher,1), b=part(name,2);
+        return a && b ? mix(a,b)|0x80000000u : 0;
+    }
+
+    // Secondary index to check the exact pair on new records. As with
+    // PublicationKey, this is for cooperating clients, never authentication.
+    constexpr Id PublicationCheck(std::string_view publisher,std::string_view name) {
+        return PublicationKey(name,publisher);
+    }
 
     // What Submit answers.
     enum Result : Id {
@@ -128,6 +188,18 @@ namespace IntelEngine_API {
         //   cancel   takes back a story, moment or fact
         //   meeting  a meeting agreed with the player: "destination", "time"
         //   fact     news for a list of people ("audience", "scope", "fact")
+        //
+        // Since 4.4 (an older one answers Invalid), with a place and no actor:
+        //
+        //   rumor       something goes round a town: "place" (the form id of a
+        //               location, or of anything that stands there), "text",
+        //               and if you like "about", "circle", "stakes", "days"
+        //               (docs/MOD_AUTHOR_API.md, "Adding a rumor"). The same
+        //               source and id again replace what was said before
+        //   rumor_correct  as rumor, requires "expected" (current number)
+        //   rumor_over  takes it back, optional "expected" protects newer reports
+        //   IntelEngine_RumorChanged: JSON with phase, current, previous
+        //   (numbers only, no text). Query again for a particular listener.
         //
         // Returns a Result.
         Id (*Submit)(const char* bytes, Id length) noexcept;

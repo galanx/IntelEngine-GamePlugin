@@ -1,0 +1,76 @@
+{
+  // Who comes after you for what you did in the game's own quests. How this file is written: docs/PURSUITS.md.
+  // Another mod adds a file of its own beside this one; nothing here has to be changed for it.
+  "pursuits": [
+    {
+      "id": "thalmor_embassy",
+      "name": "the Thalmor",
+      "faction": "ThalmorFaction",
+      "why": "They are looking for whoever got into their embassy.",
+      "soldiers": ["Skyrim.esm|0x02B129", "Skyrim.esm|0x02B128", "Skyrim.esm|0x02B12A"],   // LCharThalmorMelee1H, LCharThalmorMagic, LCharThalmorMissile
+      "when": [{ "quest": "MQ201", "is": "completed" }, { "player_level": 8 }],
+      "parties": 4,
+      "rest_days": 8
+    },
+    {
+      "id": "alikr_kematu",
+      "name": "the Alik'r",
+      "why": "Kematu is dead, and his men want whoever stood by the woman he was after.",
+      "soldiers": ["Skyrim.esm|0x06766F", "Skyrim.esm|0x067670", "Skyrim.esm|0x067671"],   // LCharAlikrMelee1H, LCharAlikrMelee2H, LCharAlikrMissile
+      "when": [{ "quest": "MS08", "stage_done": 200 }],
+      "never": [{ "quest": "MS08", "stage_done": 201 }],
+      "parties": 2,
+      "rest_days": 7
+    },
+    {
+      "id": "oculatus_emperor",
+      "name": "the Penitus Oculatus",
+      "why": "The Emperor was murdered, and his guard hunts the Dark Brotherhood for it.",
+      "soldiers": ["Skyrim.esm|0x07D99F"],   // LCharPenitusOculatus
+      "when": [{ "quest": "DB11", "is": "completed" }],
+      "parties": 4,
+      "rest_days": 9
+    },
+    {
+      "id": "forsworn_madanach",
+      "name": "the Forsworn",
+      "why": "Madanach was killed in Cidhna Mine, and the Forsworn want blood for it.",
+      "soldiers": ["Skyrim.esm|0x01E792", "Skyrim.esm|0x01E794", "Skyrim.esm|0x01E795"],   // LCharForswornMelee1H, LCharForswornMissile, LCharForswornShaman
+      "when": [{ "quest": "MS02", "stage_done": 250 }, { "hold": "Skyrim.esm|0x016769" }],   // the Reach
+      "never": [{ "quest": "MS02", "stage_done": 100 }],
+      "parties": 3,
+      "rest_days": 6
+    },
+    {
+      "id": "cultists_miraak",
+      "name": "Miraak's cultists",
+      "why": "Their master has marked whoever read the Black Book in his temple.",
+      "soldiers": ["Dragonborn.esm|0x030CDC", "Dragonborn.esm|0x03564D"],   // DLC2LCharCultist, DLC2LCharCultistSummoner
+      "when": [{ "quest": "DLC2MQ02", "is": "completed" }],
+      "never": [{ "quest": "DLC2MQ06", "is": "completed" }],
+      "parties": 3,
+      "rest_days": 7
+    },
+    {
+      "id": "volkihar_refused",
+      "name": "Harkon's court",
+      "why": "Harkon's gift was refused, and his court forgets no insult.",
+      "soldiers": ["Skyrim.esm|0x033973"],   // LCharVampire
+      "when": [{ "quest": "DLC1VQ02", "stage_done": 190 }, { "hours": [20, 5] }],
+      "never": [{ "quest": "DLC1VQ08", "is": "completed" }, { "quest": "DLC1VQ02", "stage_done": 180 }],
+      "count": [2, 3],
+      "parties": 3,
+      "rest_days": 7
+    },
+    {
+      "id": "dawnguard_court",
+      "name": "the Dawnguard",
+      "why": "They hunt whoever took Harkon's gift and joined his court.",
+      "soldiers": ["Dawnguard.esm|0x014281"],   // LCharDawnguardMelee1H
+      "when": [{ "quest": "DLC1VQ02", "stage_done": 180 }],
+      "never": [{ "quest": "DLC1VQ08", "is": "completed" }, { "quest": "DLC1VQ02", "stage_done": 190 }],
+      "parties": 3,
+      "rest_days": 7
+    }
+  ]
+}

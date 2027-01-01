@@ -1,10 +1,12 @@
 # Choose the bundled UI components
 
-The normal installer works without a script. Select Magelight UI for the dashboard and choices if you do not have it. Choose Phantasm if you want 3D previews. Keep any equal or newer standalone copy. The checkboxes may both be empty in a manager that cannot inspect installed DLLs.
+A box starts checked only where your mod manager reports the component as missing, and unchecked wherever it cannot tell. Leave each component your modlist already supplies unchecked, even if you plan to update it. Update standalone mods separately. If Magelight UI is missing, select it for the dashboard and choices. If Phantasm is missing, select it only if you want 3D previews. When replacing IntelEngine, select any needed component that only the outgoing installation provided.
+
+To see which version you have, right-click `Magelight.dll` or `Phantasm.dll` in `SKSE/Plugins` and open **Properties → Details**.
 
 ## Optional Windows version check
 
-For a version check, extract only `fomod/Prepare-IntelEngine.ps1` beside the downloaded ZIP. Disable the previous IntelEngine first so the check sees which components will remain after replacement. Keep your other mods enabled. In Vortex, deploy after disabling the old IntelEngine so the check sees the remaining files. Use a trusted, unmodified IntelEngine download.
+A script can compare all versions for you. It isn't part of the download, because virus scanners are wary of archives with a script in them. Get [Prepare-IntelEngine.ps1](https://github.com/galanx/IntelEngine-GamePlugin/blob/main/tools/Prepare-IntelEngine.ps1) from the project page and put it beside the downloaded ZIP. Disable the previous IntelEngine first so the check sees which components will remain after replacement. Keep your other mods enabled. In Vortex, deploy after disabling the old IntelEngine so the check sees the remaining files. Use a trusted, unmodified IntelEngine download.
 
 Run the following in PowerShell from that folder, replacing the example paths and ZIP name.
 
@@ -22,6 +24,6 @@ For custom locations also specify `-Mods 'D:\Mods'` and `-Overwrite 'D:\Overwrit
 .\Prepare-IntelEngine.ps1 -Archive .\IntelEngine.zip -Data 'D:\Skyrim\Data'
 ```
 
-Install the new `.profile.zip` in the profile you checked. Both choices stay editable. The check selects each missing or older runtime and leaves an equal, newer or unreadable one off. If an installed version cannot be read, verify it before you continue. Keep your Phantasm.ini settings and resolve any mod conflicts so the intended DLL and matching files win together.
+Install the new `.profile.zip` in the profile you checked. The labels show which components were found and whether a standalone update is available. In the checked copy a missing component starts checked and an installed one unchecked. Verify unreadable versions manually. Preserve custom Phantasm.ini settings.
 
-The script reads version metadata without loading DLLs. It changes the component defaults and labels in a separate installer copy. It never edits the original, deployed mods, settings or saves. Use `-CheckOnly` to print recommendations without writing a ZIP, or `-OutputZip` with an unused filename. Prepare a new copy after changing profiles or updating either standalone component. If scripts are unavailable, use the regular installer and choose manually.
+The script reads version metadata without loading DLLs. It adds version advice to the component labels in a separate installer copy. It never edits the original, deployed mods, settings or saves. Use `-CheckOnly` to print recommendations without writing a ZIP, or `-OutputZip` with an unused filename. Prepare a new copy after changing profiles or updating either standalone component. If scripts are unavailable, use the regular installer and choose manually.

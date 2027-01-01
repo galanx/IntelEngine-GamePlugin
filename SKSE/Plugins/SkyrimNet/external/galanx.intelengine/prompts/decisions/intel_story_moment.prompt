@@ -1,0 +1,50 @@
+{# IntelEngine: what kind of time was it that has just passed around one person. One request before a round of the director that
+   asks anybody at all, and only when enough was said since the last one (StoryMoment.h). The answer weighs when the next
+   moment comes and of what kind. It goes into nobody's own prompt.
+   Context set by IntelEngine: player_name, lines (key l1.., oldest first, text, head: its first words). The keys below, the
+   question names and l1.. are the contract with StoryMoment.h (Read); keep them. An answer that names no line is refused.
+   Without a decision provider the chat form answers (intel_story_moment_chat.prompt). #}
+[ state record ]
+The last things said and done around {{ player_name }}, oldest first:
+{% for l in lines %}{{ l.key }}. {{ l.text }}
+{% endfor %}
+[ end state ]
+
+[ question charge choice ]
+Go only by what the lines say and tell, in whatever language they are. Do not guess at a mood that no line shows, and do not take a loud word, a joke, a boast or a threat made in play for more than it is. A tale about others, long past, is not something that happens here. Where lines pull different ways, the last ones count most.
+How charged was this time, taken as a whole and by where it ended?
+[ criteria ]
+calm: Everyday talk, news, plans, greetings, work, travel. Nobody is moved, nothing is at stake.
+stirred: Somebody is moved, amused, annoyed or worried, and the talk goes on in peace.
+tense: Something serious is at stake between them or for one of them: hard words, fear, grief, a confession, a threat that is meant.
+height: It breaks open right here: a death or a parting, a declaration, tears, a break between two people, somebody about to be hurt.
+[ end criteria ]
+[ end question ]
+
+[ question kind choice ]
+What is happening between these people now? Judge the whole exchange. A story, boast or distant memory counts only through its effect here. Once a scare proves groundless, consider what remains. A closing chore does not erase a serious exchange.
+[ criteria ]
+plain: Ordinary conversation, practical advice, small favours, reminiscence without present distress, mixed topics or no clear match.
+danger: An outside threat calls for immediate action to stay safe.
+conflict: A quarrel, an accusation, a break of trust between people who are here.
+sorrow: Grieving now, a death, parting for good, or waiting helplessly to learn if a loved one will live.
+tenderness: A declaration of love, reconciliation, or intimate comfort in real distress.
+merriment: Laughter, a feast, songs, games, teasing in good humour.
+business: A transaction, work, pay or a task is the main subject. An everyday plan or chore is plain.
+[ end criteria ]
+[ end question ]
+
+[ question open choice ]
+At the end, would interrupting cut across something serious that is still happening? Choose yes only for continuing danger, distress, conflict or a consequential personal exchange awaiting a response. An unfinished task, routine question or banter is no.
+[ criteria ]
+yes: Still in immediate danger or distress, still arguing, or awaiting an answer to something personally important.
+no: They have settled it, parted, moved on, or are just joking, making plans or getting on with a task.
+[ end criteria ]
+[ end question ]
+
+[ question line choice ]
+Which line most directly shows the emotional intensity of this exchange? Prefer a decisive statement or visible action to a side detail or a routine request.
+[ criteria ]
+{% for l in lines %}{{ l.key }}: {{ l.head }}
+{% endfor %}[ end criteria ]
+[ end question ]

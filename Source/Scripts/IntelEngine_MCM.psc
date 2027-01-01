@@ -85,6 +85,7 @@ Int OID_SkipFollowerScheduleMeeting
 Int OID_AutoBioEnabled
 Int OID_AutoBioThreshold
 Int OID_DeliveryReportBack
+Int OID_RideOwnHorse
 Int OID_MeetingTimeoutHours
 Int OID_MeetingGracePeriod
 Int OID_LingerReleaseDistance
@@ -113,11 +114,14 @@ Int OID_LWGreetings
 Int OID_LWHomedStay
 Int OID_LWRetainersStay
 Int OID_LWRealDeaths
+Int OID_LWFullLetters
+Int OID_LWOwnAims
 Int OID_HomeAllowAll
 Int OID_HomeBlockCivilians
 Int OID_HomeFollowersOnly
 Int OID_HomeBlockAll
 Int OID_QuestExpiryDays
+Int OID_QuestNoTimeLimit
 Int OID_NPCTickEnabled
 Int OID_NPCTickInterval
 Int OID_NPCSocialCooldown
@@ -133,6 +137,9 @@ Int OID_TypeMessage
 Int OID_TypeQuest
 Int OID_TypeNPCInteraction
 Int OID_TypeNPCGossip
+Int OID_TownTalkEveryday
+Int OID_TownTalkOverheard
+Int OID_InnkeeperNews
 
 ; Quest sub-type toggles
 Int OID_QuestAllowDeath
@@ -693,6 +700,7 @@ Function ShowSettingsPage()
 
     Bool reportBack = StorageUtil.GetIntValue(Game.GetPlayer(), "Intel_DeliveryReportBack") as Bool
     OID_DeliveryReportBack = AddToggleOption("$IntelEngine_ReportBack", reportBack)
+    OID_RideOwnHorse = AddToggleOption("$IntelEngine_RideOwnHorse", StorageUtil.GetIntValue(Game.GetPlayer(), "Intel_NoRiding") == 0)
 
     Float meetTimeout = StorageUtil.GetFloatValue(Game.GetPlayer(), "Intel_MeetingTimeoutHours", 5.0)
     OID_MeetingTimeoutHours = AddSliderOption("$IntelEngine_MeetingWait", meetTimeout, "{1}")
@@ -741,6 +749,8 @@ Function ShowSettingsPage()
         OID_LWHomedStay = AddToggleOption("$IntelEngine_HomedStay", Core.StoryEngine.LivingWorldHomedStay)
         OID_LWRetainersStay = AddToggleOption("$IntelEngine_RetainersStay", Core.StoryEngine.LivingWorldRetainersStay)
         OID_LWRealDeaths = AddToggleOption("$IntelEngine_RealDeaths", !Core.StoryEngine.LivingWorldNoRealDeaths)
+        OID_LWFullLetters = AddToggleOption("$IntelEngine_FullLetters", !Core.StoryEngine.LivingWorldNoFullLetters)
+        OID_LWOwnAims = AddToggleOption("$IntelEngine_OwnAims", !Core.StoryEngine.LivingWorldNoOwnAims)
         OID_LWWaitDays = AddSliderOption("$IntelEngine_WaitDays", Core.StoryEngine.LivingWorldWaitDays, "{0}")
         OID_LWLifeDays = AddSliderOption("$IntelEngine_LifeDays", Core.StoryEngine.LivingWorldLifeDays, "{0}")
     EndIf
@@ -842,6 +852,17 @@ Function ShowSettingsPage()
     EndIf
     OID_TypeNPCInteraction = AddToggleOption("$IntelEngine_KindVisit", tInteraction)
     OID_TypeNPCGossip = AddToggleOption("$IntelEngine_KindGossip", tGossip)
+    Bool everydayTalk = true
+    Bool passingTalk = true
+    Bool innNews = true
+    If Core != None && Core.StoryEngine != None
+        everydayTalk = !Core.StoryEngine.TownTalkNoEveryday
+        passingTalk = !Core.StoryEngine.TownTalkNoPassing
+        innNews = !Core.StoryEngine.TownTalkNoInnNews
+    EndIf
+    OID_TownTalkEveryday = AddToggleOption("$IntelEngine_EverydayTalk", everydayTalk)
+    OID_TownTalkOverheard = AddToggleOption("$IntelEngine_OverheardTalk", passingTalk)
+    OID_InnkeeperNews = AddToggleOption("$IntelEngine_InnkeeperNews", innNews)
 
     OID_NPCTickInterval = AddSliderOption("$IntelEngine_CheckInterval", npcTickInterval, "{1}")
 
@@ -874,6 +895,11 @@ Function ShowSettingsPage()
         questExpiry = Core.StoryEngine.QUEST_EXPIRY_DAYS
     EndIf
     OID_QuestExpiryDays = AddSliderOption("$IntelEngine_QuestExpiry", questExpiry, "{0}")
+    Bool noTimeLimit = false
+    If Core != None && Core.StoryEngine != None
+        noTimeLimit = Core.StoryEngine.QuestNoTimeLimit
+    EndIf
+    OID_QuestNoTimeLimit = AddToggleOption("$IntelEngine_NoTimeLimit", noTimeLimit)
 
     AddEmptyOption()
     AddHeaderOption("$IntelEngine_QuestKinds")
@@ -1296,6 +1322,20 @@ Event OnOptionSelect(Int optionId)
         EndIf
         Core.StoryEngine.SetLivingWorldSetting("livingWorldTitleStories", titled)
         SetToggleOptionValue(OID_LWTitleStories, Core.StoryEngine.LivingWorldTitleStories)
+    ElseIf optionId == OID_LWFullLetters && Core != None && Core.StoryEngine != None
+        Float atLength = 1.0
+        If !Core.StoryEngine.LivingWorldNoFullLetters
+            atLength = 0.0
+        EndIf
+        Core.StoryEngine.SetLivingWorldSetting("livingWorldFullLetters", atLength)
+        SetToggleOptionValue(OID_LWFullLetters, !Core.StoryEngine.LivingWorldNoFullLetters)
+    ElseIf optionId == OID_LWOwnAims && Core != None && Core.StoryEngine != None
+        Float aiming = 1.0
+        If !Core.StoryEngine.LivingWorldNoOwnAims
+            aiming = 0.0
+        EndIf
+        Core.StoryEngine.SetLivingWorldSetting("livingWorldOwnAims", aiming)
+        SetToggleOptionValue(OID_LWOwnAims, !Core.StoryEngine.LivingWorldNoOwnAims)
     ElseIf optionId == OID_LWGreetings && Core != None && Core.StoryEngine != None
         Float greet = 1.0
         If !Core.StoryEngine.LivingWorldNoGreetings
@@ -1384,6 +1424,11 @@ Event OnOptionSelect(Int optionId)
             StorageUtil.SetIntValue(Game.GetPlayer(), "Intel_DeliveryReportBack", 1)
             SetToggleOptionValue(OID_DeliveryReportBack, true)
         EndIf
+
+    ElseIf optionId == OID_RideOwnHorse
+        Int walks = 1 - StorageUtil.GetIntValue(Game.GetPlayer(), "Intel_NoRiding")
+        StorageUtil.SetIntValue(Game.GetPlayer(), "Intel_NoRiding", walks)
+        SetToggleOptionValue(OID_RideOwnHorse, walks == 0)
 
     ElseIf optionId == OID_StoryEngineEnabled
         Bool newVal = !Core.IsStoryEngineEnabled()
@@ -1487,6 +1532,21 @@ Event OnOptionSelect(Int optionId)
         ElseIf optionId == OID_TypeNPCGossip
             Core.StoryEngine.TypeNPCGossipEnabled = !Core.StoryEngine.TypeNPCGossipEnabled
             SetToggleOptionValue(OID_TypeNPCGossip, Core.StoryEngine.TypeNPCGossipEnabled)
+        ElseIf optionId == OID_TownTalkEveryday
+            Core.StoryEngine.SetLivingWorldSetting("townTalkEveryday", (Core.StoryEngine.TownTalkNoEveryday as Int) as Float)
+            SetToggleOptionValue(OID_TownTalkEveryday, !Core.StoryEngine.TownTalkNoEveryday)
+        ElseIf optionId == OID_TownTalkOverheard
+            Core.StoryEngine.SetLivingWorldSetting("townTalkOverheard", (Core.StoryEngine.TownTalkNoPassing as Int) as Float)
+            SetToggleOptionValue(OID_TownTalkOverheard, !Core.StoryEngine.TownTalkNoPassing)
+        ElseIf optionId == OID_InnkeeperNews
+            Core.StoryEngine.SetLivingWorldSetting("innkeeperNews", (Core.StoryEngine.TownTalkNoInnNews as Int) as Float)
+            SetToggleOptionValue(OID_InnkeeperNews, !Core.StoryEngine.TownTalkNoInnNews)
+        ElseIf optionId == OID_QuestNoTimeLimit
+            ; (what it does not hold back is said before it is switched on, not after)
+            If Core.StoryEngine.QuestNoTimeLimit || ShowMessage("$IntelEngine_NoTimeLimit_Ask", true, "$Yes", "$No")
+                Core.StoryEngine.SetLivingWorldSetting("questNoTimeLimit", ((!Core.StoryEngine.QuestNoTimeLimit) as Int) as Float)
+                SetToggleOptionValue(OID_QuestNoTimeLimit, Core.StoryEngine.QuestNoTimeLimit)
+            EndIf
         ElseIf optionId == OID_AllowStuckTeleport
             Core.StoryEngine.AllowStuckTeleport = !Core.StoryEngine.AllowStuckTeleport
             SetToggleOptionValue(OID_AllowStuckTeleport, Core.StoryEngine.AllowStuckTeleport)
@@ -1726,6 +1786,10 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_RetainersStay_Info")
     ElseIf optionId == OID_LWRealDeaths
         SetInfoText("$IntelEngine_RealDeaths_Info")
+    ElseIf optionId == OID_LWFullLetters
+        SetInfoText("$IntelEngine_FullLetters_Info")
+    ElseIf optionId == OID_LWOwnAims
+        SetInfoText("$IntelEngine_OwnAims_Info")
     ElseIf optionId == OID_LWWaitDays
         SetInfoText("$IntelEngine_WaitDays_Info")
     ElseIf optionId == OID_LWLifeDays
@@ -1754,6 +1818,8 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_FollowerAllowed_Info")
     ElseIf optionId == OID_DeliveryReportBack
         SetInfoText("$IntelEngine_ReportBack_Info")
+    ElseIf optionId == OID_RideOwnHorse
+        SetInfoText("$IntelEngine_RideOwnHorse_Info")
     ElseIf optionId == OID_MeetingTimeoutHours
         SetInfoText("$IntelEngine_MeetingWait_Info")
     ElseIf optionId == OID_MeetingGracePeriod
@@ -1790,6 +1856,8 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_HomeBlockAll_Info")
     ElseIf optionId == OID_QuestExpiryDays
         SetInfoText("$IntelEngine_QuestExpiry_Info")
+    ElseIf optionId == OID_QuestNoTimeLimit
+        SetInfoText("$IntelEngine_NoTimeLimit_Info")
     ElseIf optionId == OID_TypeSeekPlayer
         SetInfoText("$IntelEngine_TypeSeek_Info")
     ElseIf optionId == OID_TypeInformant
@@ -1810,6 +1878,12 @@ Event OnOptionHighlight(Int optionId)
         SetInfoText("$IntelEngine_KindVisit_Info")
     ElseIf optionId == OID_TypeNPCGossip
         SetInfoText("$IntelEngine_KindGossip_Info")
+    ElseIf optionId == OID_TownTalkEveryday
+        SetInfoText("$IntelEngine_EverydayTalk_Info")
+    ElseIf optionId == OID_TownTalkOverheard
+        SetInfoText("$IntelEngine_OverheardTalk_Info")
+    ElseIf optionId == OID_InnkeeperNews
+        SetInfoText("$IntelEngine_InnkeeperNews_Info")
     ElseIf optionId == OID_StoryForceRestart
         SetInfoText("$IntelEngine_ForceRestart_Info")
     ElseIf optionId == OID_NPCTickEnabled

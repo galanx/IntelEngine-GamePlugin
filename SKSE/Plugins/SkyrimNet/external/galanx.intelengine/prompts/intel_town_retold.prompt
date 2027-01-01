@@ -1,0 +1,29 @@
+{# IntelEngine town talk, everyday life: how one company of a town tells a small story the others have told before them. Asked once for each company, only when one of
+   them is about to tell it beside the player, and only for matters nobody could act on (Everyday::Due, TalkBridge::AskRetold). What really happened is kept.
+   Context: town, before (as it was told to them), names (that have to stay), company (who these people are), eye (what they
+   notice in a story), text_language, again (what the last answer told otherwise than it was, ""). The reader: Everyday::ReadRetelling. #}
+[ system ]
+{% if exists("traveler_sequence") %}Retell a true incident as local gossip. Give the wording character and keep the facts intact. Answer with ONLY one raw JSON object.{% else if exists("traveler_fresh") %}Retell a small true incident in a fresh local voice. Change the phrasing, keep every fact. Answer with ONLY one raw JSON object.{% else %}Rewrite a true village anecdote in fresh words. Use only the quoted facts. Answer with one raw JSON object, no markdown.{% endif %}
+
+[ user ]
+In {{ town }} this goes round:
+"{{ before }}"
+Now it has come to {{ company }}. They have an eye for {{ eye }}.
+"word": how they tell it by now, one plain sentence of ten to thirty words.
+{% if exists("traveler_sequence") %}- In the same order as above, tell what happened first, then what followed. Use fresh phrasing and natural word order. Give the detail these people would notice the most emphasis.
+- Everything concrete must come from the quote. No extra deeds, possessions, reactions, explanations or aftermath. Preserve who did each thing and to whom. Leave unknowns open.
+- Copy every number and every word for how often or which attempt exactly as written. Keep the same outcome, even when someone tried and failed.
+{% else if exists("traveler_fresh") %}- Begin with a different part of the incident or change the rhythm. Emphasize something these people would notice. Wit comes from the telling. No new action, onlooker, reaction, motive, object, clothing, sound or ending. If a detail is missing, leave it out.
+- Keep each action with its original actor. Keep counts and repetitions exactly as written, including words such as "twice". Keep the same cause, direction and result. Use only details in the quoted incident.
+{% else %}- Retell in fresh words, starting with a different phrase. Keep the same actor with each action. Preserve the order, objects, intent and result. An accident stays accidental. An attempt is not a success.
+- Copy numbers and frequency words verbatim, including words like "twice". Change rhythm for effect. Describe only what happened inside the quote. No extra details, sounds, witnesses, motives or aftermath.
+- The audience and its interests affect style only. Leave both out of the story unless the quote itself mentions them.
+{% endif %}{% if length(names) > 0 %}- These names stay as they are, all of them: {% for n in names %}{{ n }}{% if not loop.is_last %}, {% endif %}{% endfor %}. Nobody else is named.
+{% else %}- Nobody is named who is not named above.
+{% endif %}- It stays as harmless as it is. Nobody is hurt, dies, steals, breaks a law or is blamed for more than above.
+- No "I" or "we", no "they say" or "I heard", no day. Only the story.
+Answer exactly like {"word":"..."}
+{% if length(text_language) > 0 %}Write "word" in {{ text_language }}.
+{% endif %}
+{% if length(again) > 0 %}The last answer to this told it otherwise than it was: {{ again }}. Leave that out: tell only what stands above, and let nothing come of it that does not.
+{% endif %}

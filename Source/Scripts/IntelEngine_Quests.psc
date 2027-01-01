@@ -189,7 +189,7 @@ Bool Function PlaceVenture(Int id)
     ; Where they were, to go back to unseen when no spot ahead is out of sight.
     ObjectReference back = ally.PlaceAtMe(Game.GetFormFromFile(0x0000003B, "Skyrim.esm"), 1, false, false)
     ally.SetAlpha(0.0, false)
-    c.RemoveAllPackages(ally, false)
+    c.RemoveIntelPackages(ally, false)
     ObjectReference spot = None
     Int i = 0
     While i < spots.Length && spot == None
@@ -235,7 +235,7 @@ Bool Function PlaceVenture(Int id)
             ; fetched from far away was left without orders and walked home to the Rift while the ally named her
             ; (Illia, 2026-11-18).
             companion.SetAlpha(0.0, false)
-            c.RemoveAllPackages(companion, false)
+            c.RemoveIntelPackages(companion, false)
             PutUnseen(companion, ally as ObjectReference, 110.0, 60.0)
             OnTheRoad(companion, id)
             Rest(companion, spot, c)
@@ -2181,7 +2181,7 @@ Bool Function StartOutingFollow(Actor npc, IntelEngine_Core c)
     If c.FindSlotByAgent(npc) >= 0 || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0
         Return false
     EndIf
-    If c.IsFollowingPlayer(npc) || SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1
+    If c.IsFollowingPlayer(npc)
         Return true   ; never take ownership of an existing companion
     EndIf
     Keyword customFollowerKW = None
@@ -2269,7 +2269,7 @@ Function CheckOutingFollows(Bool cancel)
         ElseIf cancel || npc.IsDead() || npc.IsDisabled() || StorageUtil.GetIntValue(npc, "Intel_Outing", 0) == 0 \
             || StorageUtil.FormListFind(self, "Intel_Outings", npc) < 0 || StorageUtil.GetFormValue(npc, "Intel_OutingPackage") == None \
             || !StorageUtil.HasFloatValue(npc, "Intel_OutingSince") \
-            || Core().FindSlotByAgent(npc) >= 0 || Core().IsFollowingPlayer(npc) || SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1 || OtherFollowOwner(npc, Core())
+            || Core().FindSlotByAgent(npc) >= 0 || Core().IsFollowingPlayer(npc) || OtherFollowOwner(npc, Core())
             TaskTakesOver(npc)
         EndIf
         i -= 1

@@ -1,4 +1,4 @@
-IntelEngine 4.3 model setup
+IntelEngine 4.4 model setup
 This file enables setup of intel_story_dm on Fateless or OpenRouter when unassigned, or when all it holds is the copy that SkyrimNet's own Fateless or OpenRouter preset puts into every mod's task.
 Remove it before launching to skip setup. Removing it after setup leaves your saved task intact.
 Change the resulting model and provider in SkyrimNet AI Models.

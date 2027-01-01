@@ -65,6 +65,14 @@ place	kitchen	на кухню|кухня|кухню|на кухне
 place	bath	в баню|баня|в купальню|купальня|горячий источник
 place	river	к реке|река|на реку|реку
 place	lake	к озеру|озеро|на озеро
+# Words that go with a town's name and are no place of their own (town, gate, part), what a shop is called instead of its name
+# (shop), and what makes a name a section of another place (section).
+name	town	город|города|городе|городок|деревня|деревне|село|посёлок|столица|владение|центр|центре
+name	gate	ворота|ворот|воротам|воротах
+name	part	рынок|рынка|рынке|рынку|площадь|площади|улица|улицы|улице|квартал|квартале|район|районе|порт|порту|пристань|пристани|причал|причале|доки|доках|мост|мосту|колодец|колодца|стена|стены|стенам|лавки|прилавок|фонтан|фонтана|сад|сады|двор|мельница|мельницы|лесопилка|лесопилке|конюшня|конюшни|конюшне|окраина|окраине|возле|около|старый|старая
+name	inn	таверна|таверны|таверне|таверну|трактир|трактира|трактире|корчма|корчмы|корчме|корчму
+name	shop	таверна|трактир|лавка|магазин|кузница|торговец
+name	section	тюрьма|темница|подземелье|казарма|казармы|подвал|погреб|чердак|покои|башня|склеп|канализация|шахта
 
 title	ruler	ярл
 title	steward	управитель|управительница
@@ -75,6 +83,23 @@ title	*	тан|капитан|командир
 none	none	нет|никто|ничего|ничто|никуда|никого|никак|отсутствует|не указано
 
 free	*	к|ко|в|во|на|у|из|до|от|с|со|за|по|об|о|для|около|возле|мимо|через
+
+# How somebody is told to take a story on, by its title: what each key is stands in QuestOrder.h.
+order	take	займись|займитесь|возьмись за|возьмитесь за|возьми на себя|возьмите на себя|разберись с|разберись со|разберитесь с|разберитесь со|сделай|сделайте|реши|уладь
+order	finish	закончи|закончите|заверши|завершите|доделай|доделайте|доведи до конца|доведите до конца|выполни|выполните
+order	open	доведи|доведите|довести|довёл|довела|проведи
+order	close	до конца|до самого конца|до завершения|от начала до конца|шаг за шагом
+order	ask	можешь|можешь ли ты|ты можешь|не мог бы ты|не могла бы ты|ты не мог бы|ты не могла бы|мог бы ты|могла бы ты|сможешь|можете|не могли бы вы|чтобы ты|чтобы вы
+order	doing	заняться|взяться за|взять на себя|разобраться с|разобраться со|сделать|решить|уладить|занялся|занялась|взял на себя|взяла на себя|разобрался с|разобралась с|сделал|сделала
+order	finishing	закончить|завершить|доделать|выполнить|закончил|закончила|завершил|завершила|выполнил|выполнила
+order	all	всё|все|всем|весь|вся|всю|целиком|полностью
+order	step	следующий шаг|этот шаг|один шаг|только этот шаг|только следующий шаг|следующую часть|следующим шагом
+order	it	это|этим|это дело|этим делом|дело|делом|эту историю|этой историей|это задание|этим заданием|задание|заданием
+order	not	не|нет|никогда|ни|если|когда|как только|после|пока|может быть|возможно|наверное|почему|зачем|кто|что|как|сказал|сказала|говорил|говорила|говорит|говоришь|просил|просила|спросил|спросила|слышал|слышала|позже|завтра|потом|уже|вместо|лучше|перестань|отмени|кроме|отказываюсь|представь|предположим
+order	tell	скажи|скажите|спроси|попроси|пусть|передай|предупреди|сообщи|дай знать
+order	off	забудь|неважно|не важно|не надо|ладно не надо|оставь|оставь это|подожди|погоди|постой|стой|стоп|нет|ещё нет|не сейчас|позже|потом|завтра|шучу|я шучу|отмена|отставить|если|я передумал|я передумала|передумал|передумала
+order	so	пожалуйста|прошу|прошу тебя|сейчас|сейчас же|немедленно|сразу|быстро|быстрее|сегодня|тогда|так|ну|хорошо|ладно|давай|иди|ступай|вперёд|за работу|за дело|за меня|для меня|вместо меня|от моего имени|сам|сама|без меня|и|тоже|также|просто|эй|да|друг|друг мой|подруга|я хочу|хочу|мне нужно|уж
+order	plain	в|во|на|к|ко|с|со|у|о|об|от|из|до|за|по|для|про|я|ты|он|она|мы|вы|они|мне|меня|тебе|тебя|мой|моя|моё|мои|твой|твоя|её|их|был|была|было|есть|а|но|тут|там|этот|эта|эти|то|или
 
 # ---- labels: what the player reads (label <TAB> the English sentence <TAB> the same in this language)
 # {1} {2} stand for a name or a number: they may change places, none may be added. Two holes never touch.
@@ -94,6 +119,21 @@ label	Men of the {1} and of the {2} have run into each other near {3}.	{1} и {2
 label	Men of {1} and of {2} have run into each other near {3}.	{1} и {2}: отряды столкнулись. Место: {3}.
 label	Men of the {1} are coming for you.	{1}: за вами выслали людей.
 label	Men of {1} are coming for you.	{1}: за вами выслали людей.
+label	You are being hunted by {1}.	За вами охотятся: {1}.
+label	the Thalmor	талморцы
+label	the Alik'r	алик'рцы
+label	the Penitus Oculatus	Пенитус Окулатус
+label	the Forsworn	Изгои
+label	Miraak's cultists	культисты Мирака
+label	Harkon's court	двор Харкона
+label	the Dawnguard	Стража Рассвета
+label	They are looking for whoever got into their embassy.	Они ищут того, кто проник в их посольство.
+label	Kematu is dead, and his men want whoever stood by the woman he was after.	Кемату мёртв, и его люди ищут того, кто вступился за женщину, которую он преследовал.
+label	The Emperor was murdered, and his guard hunts the Dark Brotherhood for it.	Император убит, и его гвардия охотится за Тёмным Братством.
+label	Madanach was killed in Cidhna Mine, and the Forsworn want blood for it.	Маданаха убили в шахте Сидна, и Изгои хотят за это крови.
+label	Their master has marked whoever read the Black Book in his temple.	Их господин отметил того, кто прочёл Чёрную книгу в его храме.
+label	Harkon's gift was refused, and his court forgets no insult.	Дар Харкона отвергли, а его двор не забывает оскорблений.
+label	They hunt whoever took Harkon's gift and joined his court.	Они охотятся на того, кто принял дар Харкона и вошёл в его двор.
 label	More soldiers of the {1} come up.	{1}: подходит подкрепление.
 label	More soldiers of {1} come up.	{1}: подходит подкрепление.
 label	Stand with the {1}	Встать за: {1}
@@ -222,6 +262,8 @@ label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks y
 label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Вражда: прилюдное оскорбление семьи. Обидчик: {1}, обиженная сторона: {2}. {3} просит вас так или иначе уладить дело. Вторая сторона: {4}. Награда: {5} золотых.
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Вражда: {1} винит соперника в нечестной игре в кости. Обвиняемая сторона: {2}. {3} просит вас так или иначе уладить дело. Вторая сторона: {4}. Награда: {5} золотых.
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1} просит вас выяснить, кто убийца, и назвать его с доказательствами. Жертва: {2}. Награда: {3} золотых.
+label	Quests have a time limit again. Given more time: {1}.	У заданий снова есть срок. Получили больше времени: {1}.
+label	{1} There is no payment.	{1} Оплаты не будет.
 label	{1} Reward: {2} septims.	{1} Награда: {2} золотых.
 label	{1} Reward: {2} septims and a lesson in their craft.	{1} Награда: {2} золотых и урок ремесла.
 label	{1} Reward: {2} septims and something of their trade.	{1} Награда: {2} золотых и кое-что из товара.
@@ -336,6 +378,9 @@ label	{1}: {2} refused - was busy	{1}: отказ ({2}) - нет времени
 label	{1} wants to go fetch {2}.	{1} хочет сходить за спутником: {2}.
 label	{1} wants to help search for {2}.	{1} хочет помочь в поисках. Кого ищут: {2}.
 label	{1} wants to escort {2} to {3}.	{1} хочет проводить спутника: {2}. Куда: {3}.
+label	{1} wants to find {2} and bring them to {3}, to meet you there.	{1} хочет найти спутника: {2}, и вместе ждать вас. Куда: {3}.
+label	{1} wants to take {2} to {3}, then meet you at {4}.	{1} хочет проводить спутника: {2}. Куда: {3}. Затем встреча с вами: {4}.
+label	{1} could not go on to {2}.	{1} не может идти дальше. Куда: {2}.
 label	{1} wants to travel to {2}.	{1} хочет отправиться в путь. Цель: {2}.
 label	{1} wants to deliver a message to {2}.	{1} хочет доставить послание. Адресат: {2}.
 label	{1} wants to deliver a message to {2} tomorrow {3}.	{1} хочет завтра в {3} доставить послание. Адресат: {2}.
@@ -526,8 +571,32 @@ label	Could not change pace. Check the current travel task.	Не удалось 
 label	Follow manually	Следовать самостоятельно
 label	Keep following	Следовать дальше
 label	Meeting from the letter cancelled.	Встреча из письма отменена.
-label	Quest designer: check the draft or wait for the writer to finish.	Конструктор заданий: проверьте черновик или дождитесь, пока история будет дописана.
 label	Quest designer: checking the story with the local cast.	Конструктор заданий: история сверяется с местными персонажами.
+label	Quest designer: this story cannot begin right now. Your draft is unchanged.	Конструктор заданий: эта история сейчас не может начаться. Черновик не изменился.
+label	Quest designer: another story is being written. Try again in a minute. Your draft is unchanged.	Конструктор заданий: сейчас пишется другая история. Попробуйте через минуту. Черновик не изменился.
+label	Quest designer: {1} is taken up with something else. Choose somebody else or try again later. Your draft is unchanged.	Конструктор заданий: у персонажа {1} сейчас другие дела. Выберите кого-нибудь другого или попробуйте позже. Черновик не изменился.
+label	Quest designer: {1} is in a fight or hostile to you. Your draft is unchanged.	Конструктор заданий: персонаж {1} сражается или враждебен к вам. Черновик не изменился.
+label	Quest designer: {1} is on an errand already. Your draft is unchanged.	Конструктор заданий: персонаж {1} уже выполняет поручение. Черновик не изменился.
+label	Quest designer: {1} is needed by a quest of the game. Your draft is unchanged.	Конструктор заданий: персонаж {1} нужен для задания игры. Черновик не изменился.
+label	Quest designer: your settings keep {1} out of stories. Your draft is unchanged.	Конструктор заданий: по вашим настройкам персонаж {1} не участвует в историях. Черновик не изменился.
+label	Quest designer: {1} travels with you. Choose somebody who lives here. Your draft is unchanged.	Конструктор заданий: персонаж {1} путешествует с вами. Выберите того, кто живёт здесь. Черновик не изменился.
+label	Quest designer: {1} is a child. Choose a grown-up. Your draft is unchanged.	Конструктор заданий: {1} — ребёнок. Выберите взрослого. Черновик не изменился.
+label	Quest designer: {1} does not live in this town. Choose a local resident. Your draft is unchanged.	Конструктор заданий: персонаж {1} живёт не здесь. Выберите местного жителя. Черновик не изменился.
+label	Quest designer: {1} has asked you for something lately. Days until they ask again: {2}. Your draft is unchanged.	Конструктор заданий: персонаж {1} недавно уже обращался к вам с просьбой. Дней до новой просьбы: {2}. Черновик не изменился.
+label	Quest designer: your journal has no room for another story. Finish one first. Your draft is unchanged.	Конструктор заданий: в вашем журнале нет места для ещё одной истории. Сначала завершите одну из них. Черновик не изменился.
+label	Quest designer: another request is on its way to you. Your draft is unchanged.	Конструктор заданий: к вам уже направляется другая просьба. Черновик не изменился.
+label	Quest designer: another story is waiting in this town. Your draft is unchanged.	Конструктор заданий: здесь уже ждёт другая история. Черновик не изменился.
+label	Quest designer: the last story was only a short while ago. Hours until the next: {1}. Your draft is unchanged.	Конструктор заданий: последняя история была совсем недавно. Часов до следующей: {1}. Черновик не изменился.
+label	Quest designer: too few people are free here for a story. Your draft is unchanged.	Конструктор заданий: здесь слишком мало свободных людей для истории. Черновик не изменился.
+label	Quest designer: the story model gave no answer. Your draft is unchanged.	Конструктор заданий: модель для историй не ответила. Черновик не изменился.
+label	Quest designer: the story model stopped before the story was finished. Give intel_story_dm more tokens to answer with in SkyrimNet. Your draft is unchanged.	Конструктор заданий: модель для историй остановилась, не дописав историю. Дайте intel_story_dm больше токенов на ответ в SkyrimNet. Черновик не изменился.
+label	Quest designer: the writer found no story that can be played with the people and places here. A brief that asks for less may work. Your draft is unchanged.	Конструктор заданий: с местными людьми и местами не нашлось истории, которую можно сыграть. Черновик попроще может сработать. Черновик не изменился.
+label	Quest designer: the story conflicts with recent events. Your draft is unchanged.	Конструктор заданий: история противоречит недавним событиям. Черновик не изменился.
+label	Quest designer: somebody in the story is not free any more. Try again later. Your draft is unchanged.	Конструктор заданий: кто-то из участников истории уже занят. Попробуйте позже. Черновик не изменился.
+label	Quest designer: you left the town while the story was written. Your draft is unchanged.	Конструктор заданий: вы ушли из этого места, пока история писалась. Черновик не изменился.
+label	Quest designer: a new lead is on the World map.	Конструктор заданий: на карте мира появилась новая зацепка.
+label	Quest designer: the offer is ready.	Конструктор заданий: предложение готово.
+label	Quest designer: this draft cannot be read. Check the numbers, shorten long fields and remove brackets.	Конструктор заданий: этот черновик не читается. Проверьте числа, сократите длинные поля и уберите скобки.
 label	Say nothing	Промолчать
 label	Stop following automatically and take control?	Перестать следовать автоматически и взять управление на себя?
 label	Take control	Взять управление
@@ -564,3 +633,96 @@ label	These two cannot meet here. Choose people closer together.	Эти двое
 label	These two cannot speak to each other right now.	Эти двое сейчас не могут поговорить друг с другом.
 label	This conversation cannot start while a participant is occupied.	Разговор не может начаться, пока один из участников занят.
 label	This person has another task now.	У этого человека теперь другое задание.
+label	{1} is held up and gives up the errand ({2})	{1} не может двигаться дальше и отказывается от поручения ({2})
+label	{1} cannot come just now	{1} сейчас не может прийти
+label	{1} need not stay there any longer	{1} может больше там не оставаться
+label	{1} is back	{1} снова здесь
+label	{1} wants to travel to {2}, and stay there until you call for them.	{1} хочет добраться до места назначения ({2}) и остаться там, пока вы не позовёте.
+label	{1} wants to travel to {2}, then come back and tell you.	{1} хочет добраться до места назначения ({2}), а потом вернуться и рассказать вам, как всё прошло.
+label	{1} has an errand of their own and does not come along with {2}	{1} уходит по своему делу, без провожатого ({2})
+label	Coming along: {1}.	Спутники: {1}.
+label	No more than three can come along on one trip.	В одно путешествие можно взять не больше трёх спутников.
+label	No more companions fit this trip under the current task limit.	При нынешнем ограничении заданий в этом путешествии больше нет места для спутников.
+label	Only the first sixteen names were checked for this trip.	Для этого путешествия проверены только первые шестнадцать имён.
+label	{1} cannot join this trip.	{1} не может отправиться в это путешествие.
+label	No way to '{1}' was found.	Путь к месту '{1}' не найден.
+label	Which place is meant by '{1}'? {2}	Какое место имеется в виду под '{1}'? {2}
+label	{1} does not come along.	{1} не отправляется вместе с остальными.
+label	{1} has not got back to you in all this time, and gives the trip up.	{1} всё ещё не может добраться обратно к вам и прекращает путь.
+label	{1} has not got to {2} in all this time, and gives the trip up.	{1} всё ещё не может добраться до места назначения ({2}) и прекращает путь.
+label	{1} is already on the way there.	{1} уже в пути туда.
+label	{1} is busy with something else and does not come along.	{1} занимается другим делом и не отправляется вместе с остальными.
+label	{1} is not here to come along.	{1} сейчас не здесь и не может отправиться вместе с остальными.
+label	{1} is not on that trip any more, or cannot be sent elsewhere right now.	{1} уже не в этом пути, или сейчас нельзя изменить место назначения.
+label	{1} keeps going to {2}.	{1} продолжает путь. Цель: {2}.
+label	{1} stays: the second stop could not be arranged.	{1} остаётся: договориться о второй остановке не удалось.
+label	{1} stays: there is no room in the calendar for the second stop.	{1} остаётся: в расписании нет места для второй остановки.
+label	Still coming to {1}: {2}.	Всё же придут ({1}): {2}.
+label	{1} went to invite people to {2}	{1} идёт приглашать людей. Место: {2}
+label	Check the offer, the messenger and the meeting time. Nobody has been invited.	Проверьте предложение, выбор посланника и время встречи. Никого не пригласили.
+label	No invitation was sent. Check the messenger's availability and the settings for follower deliveries.	Приглашение не отправлено. Проверьте, свободен ли посланник, и настройки доставки через спутников.
+label	A day has passed. Those who could not set out are free of the order.	Прошёл день. Приказ отменён для тех, кто не смог отправиться в путь.
+label	{1} could not join the departure list.	Не удалось добавить в список отправляющихся в путь: {1}.
+label	{1} could not set out with the others.	{1} не удалось отправиться вместе с остальными.
+label	{1} waiting to set out. Review departures under Tasks.	Ожидают отправления: {1}. Проверьте список в разделе «Задания».
+label	No new trade delegation. Check the offer and the messenger.	Новая торговая делегация не отправлена. Проверьте предложение и посланника.
+label	{1} could not return to report. No trade was signed.	{1} не смог(ла) вернуться с докладом. Торговое соглашение не подписано.
+label	{1} brought this reply from {2}: {3}	{1} доставляет ответ от {2}: {3}
+label	{1} returned without terms from {2}. No agreement was made.	{1} возвращается без условий от {2}. Соглашение не заключено.
+label	{1} asks {2} for more time to pay the {3} septims. {4} grants a short reprieve without changing the debt.	{1} просит отсрочки по долгу ({3} золотых). {4} даёт короткую отсрочку, но долг остаётся прежним.
+label	{1} disputes the reason for the debt in the note. {2} stands by the claim of {3} septims. No money is paid.	{1} оспаривает причину долга, указанную в записке. {2} настаивает на своём требовании ({3} золотых). Никто ничего не платит.
+label	{1} offers a temporary truce. {2} agrees to leave the matter alone until they speak again.	{1} предлагает временное перемирие. {2} соглашается не трогать это дело до следующего разговора.
+label	{1} demands the same restraint in return. {2} offers to consider it without making a promise.	{1} требует взамен такой же сдержанности. {2} соглашается подумать, но ничего не обещает.
+label	{1} apologizes to {2} for the harsh words. They agree to hear each other out in private. The original wrong is unresolved.	{1} просит прощения за резкие слова. {1} и {2} соглашаются выслушать друг друга наедине. Сама обида остаётся неразрешённой.
+label	{1} asks {2} what might make things right without admitting fault. {3} asks for an honest account before anything else.	{1} спрашивает, как можно всё уладить, но вины не признаёт. {3} прежде всего хочет услышать честный рассказ.
+label	{1} tries to drive up the price. {2} refuses to go beyond the original {3} septims. The offer remains open.	{1} пытается поднять цену. {2} не соглашается выйти за прежнюю сумму ({3} золотых). Предложение остаётся в силе.
+label	{1} and {2} check their understanding of the written offer of {3} septims. They agree on its meaning, without signing or paying.	{1} и {2} сверяют, одинаково ли понимают письменное предложение ({3} золотых). Они сходятся в его смысле, ничего не подписывая и не платя.
+label	{1} and {2} agree to use a discreet nod before handing over the letter. They keep its contents to themselves.	{1} и {2} договариваются о незаметном кивке перед передачей письма. Его содержание они держат при себе.
+label	{1} asks to wait for a safer moment to carry the letter on. {2} agrees. Neither speaks of the contents.	{1} просит дождаться более безопасного момента, чтобы нести письмо дальше. {2} соглашается. О содержании никто не говорит.
+label	{1} makes it clear to {2} that an evening together would imply no further obligation. They leave the invitation open.	{1} ясно даёт понять: вечер вдвоём больше ни к чему не обязывает. {1} и {2} оставляют приглашение открытым.
+label	{1} advises {2} to ask in person, just once, and leave the choice entirely to {3}. {4} agrees.	{1} советует спросить лично, всего один раз, и полностью оставить выбор другой стороне ({3}). {4} соглашается.
+label	{1} examines the {2} that {3} has brought and considers whether it will suit. {4} keeps it for now.	{1} рассматривает принесённую вещь ({2}) и прикидывает, подойдёт ли она. Пока её оставляет у себя {4}.
+label	{1} and {2} go back over what is known, separating what was seen from what was guessed. They discover no culprit or new evidence.	{1} и {2} ещё раз перебирают всё известное, отделяя увиденное от догадок. Ни виновника, ни новых улик они не находят.
+label	{1} urges {2} to keep the loss quiet and ask {3} in private. They agree not to name any suspect.	{1} убеждает молчать о пропаже и расспросить кое-кого наедине ({3}). {1} и {2} договариваются никого не называть подозреваемым.
+label	{1} made {2} with their own materials.	{1} делает вещь из собственных материалов: {2}.
+label	What it is about: {1}	О чём речь: {1}
+label	{1} asks whether {2} could use {3}, and {4} is willing to consider it.	{1} спрашивает, пригодится ли это ({3}), и {4} соглашается подумать.
+label	{1} asks {2} to make {3} for {4}, and {5} agrees to try.	{1} просит сделать вещь ({3}) кое для кого ({4}), и {5} соглашается попробовать.
+label	{1} asks {2} to make {3} for {4}, and {5} declines.	{1} просит сделать вещь ({3}) кое для кого ({4}), но {5} отказывается.
+label	{1} gets {2} from {3}, and it is in the pack of {4} now.	{1} получает условленную вещь ({2}). От кого: {3}. Теперь её носит с собой {4}.
+label	{1} tells {2} that they have come by {3} meanwhile, and that nothing is owed.	{1} и {2} говорят о деле: нужное уже нашлось ({3}), и никто ничего не должен.
+label	{1} hands {2} to {3}, and {4} takes it.	{1} вручает подарок ({2}), и {4} его принимает.
+label	{1} tells {2} they could not arrange {3}.	{1} и {2} говорят о деле: устроить это не удалось ({3}).
+label	{1} offers {2} to {3}, who declines.	{1} предлагает подарок ({2}), но {3} отказывается.
+label	{1} offers {2} to {3}.	{1} предлагает подарок ({2}). Для кого: {3}.
+label	{1} to supply {2} with {3} crates of {4} per day at {5} septims each ({6} per day) for {7} days	{1} поставляет, {2} принимает: {4}, ящиков в день — {3}, по {5} септимов за ящик ({6} в день), срок в днях — {7}
+label	{1} to supply {2} with {3} crate of {4} per day at {5} septims each ({6} per day) for {7} days	{1} поставляет, {2} принимает: {4}, ящиков в день — {3}, по {5} септимов за ящик ({6} в день), срок в днях — {7}
+label	Would you consider these terms? {1}. Please send your best terms back. Nothing is signed.	Готовы ли вы рассмотреть такие условия? {1}. Пришлите, пожалуйста, свои лучшие условия. Ничего не подписано.
+label	I can accept those terms. {1}. We still need your signature.	Я могу принять эти условия. {1}. Нужна ещё ваша подпись.
+label	My counteroffer is this. {1}. We still need your signature.	Вот моё встречное предложение. {1}. Нужна ещё ваша подпись.
+label	Trade draft ready for review in IntelEngine > Politics.	Черновик торгового соглашения ждёт проверки: IntelEngine > Politics.
+label	{1} brought this reply from {2}: {3} Review the unsigned terms in Politics.	{1} доставляет ответ от {2}: {3} Проверьте неподписанные условия на странице «Politics».
+label	{1} brought this reply from {2}: {3} Those terms are no longer confirmed.	{1} доставляет ответ от {2}: {3} Эти условия больше не подтверждены.
+label	grain	зерно
+label	timber	древесина
+label	iron ore	железная руда
+label	salt	соль
+label	cloth	ткань
+label	medicinal herbs	лечебные травы
+label	leather	кожа
+label	An open objective in {1} points to this person. Sending them away could delay the quest.	Открытая цель задания {1} указывает на этого человека. Если отослать его, задание может задержаться.
+label	Open objectives in {1} point to this person. Sending them away could delay your progress.	Несколько активных целей в {1} указывают на этого человека. Если его отослать, это может вас задержать.
+label	Cannot confirm which quest needs this person.	Не удалось установить, какому заданию нужен этот человек.
+label	Quest objective	Цель задания
+label	Send anyway	Всё равно отправить
+label	The quest or task changed. Check the Director before sending this person again.	Задание или поручение изменилось. Загляните на вкладку «Director», прежде чем снова отправлять этого человека.
+label	{1} cannot be sent now. {2}	{1}: сейчас отправить нельзя. {2}
+label	{1} cannot leave their carriage or ferry.	{1}: нельзя оставить повозку или паром.
+label	{1} cannot be sent now. This person is unavailable.	{1}: сейчас отправить нельзя. Этот человек недоступен.
+label	{1} cannot be sent now. They are held where they are, or cannot move.	{1}: сейчас отправить нельзя. Этого человека удерживают, или он не может двигаться.
+label	{1} cannot be sent now. A wedding needs them right now.	{1}: сейчас отправить нельзя. Сейчас его присутствия требует свадьба.
+label	{1} cannot be sent now. They are in a quest scene.	{1}: сейчас отправить нельзя. Идёт сцена задания.
+label	{1} cannot be sent now. A quest is directing their movements.	{1}: сейчас отправить нельзя. Его действиями сейчас управляет задание.
+label	{1} cannot be sent now. An IntelEngine task or story needs them.	{1}: сейчас отправить нельзя. Он нужен поручению или истории IntelEngine.
+label	{1} cannot be sent now. Several open objectives need them.	{1}: сейчас отправить нельзя. Он нужен для нескольких открытых целей.
+label	{1} cannot be sent now. No single quest objective could be confirmed.	{1}: сейчас отправить нельзя. Не удалось установить одну определённую цель задания.

@@ -450,7 +450,8 @@ Function SaveTaskToHistory(Actor akAgent, String taskType, String target, String
     EndIf
 
     IntelEngine_Speech.TaskEnded(akAgent, taskType, target, result, StorageUtil.GetStringValue(akAgent, "Intel_TaskOrigin"), \
-        StorageUtil.GetStringValue(akAgent, "Intel_TaskReason"), StorageUtil.GetFloatValue(akAgent, "Intel_TaskAllocatedAt", -1.0))
+        StorageUtil.GetStringValue(akAgent, "Intel_TaskReason"), StorageUtil.GetFloatValue(akAgent, "Intel_TaskAllocatedAt", -1.0), \
+        StorageUtil.GetFloatValue(akAgent, "Intel_Reckoned", -2.0) == StorageUtil.GetFloatValue(akAgent, "Intel_TaskAllocatedAt", -1.0))
 
     ; Skip cancelled tasks — they shouldn't appear in history
     If result == "cancelled"
@@ -570,13 +571,19 @@ ReferenceAlias Function GetTargetAlias(Int slot)
     Return None
 EndFunction
 
+Bool Property ColumnInProgress = false Auto
+
 Int Function TaskLimit()
     {How many may be on a task at the same time: the player's setting, within the slots there are.}
     Int maxAllowed = GetMaxConcurrentTasks()
     If maxAllowed > MAX_SLOTS
-        Return MAX_SLOTS
+        maxAllowed = MAX_SLOTS
     ElseIf maxAllowed < 1
-        Return 1
+        maxAllowed = 1
+    EndIf
+    ; A single shared route is one player order. It has no agent alias.
+    If ColumnInProgress
+        maxAllowed -= 1
     EndIf
     Return maxAllowed
 EndFunction
@@ -699,6 +706,14 @@ Function ForgetTaskStartStamps()
         EndIf
         slot += 1
     EndWhile
+    Actor[] staying = IntelEngine_Speech.StayPeople()
+    Int i = staying.Length
+    While i > 0
+        i -= 1
+        If staying[i] != None
+            StorageUtil.UnsetFloatValue(staying[i], "Intel_StayRT")
+        EndIf
+    EndWhile
 EndFunction
 
 Bool Function SlotHolds(Int slot, Actor npc)
@@ -745,6 +760,7 @@ Function ValidateSlots()
         EndIf
         i += 1
     EndWhile
+    CheckPausedFollows()
 EndFunction
 
 Int Function FindSlotByAgent(Actor akAgent)
@@ -788,7 +804,68 @@ Int Function FindSlotByActor(Actor akActor)
     Return -1
 EndFunction
 
-Function AllocateSlot(Int slot, Actor akAgent, String taskType, String targetName, Int speed, String taskOrigin = "SkyrimNet dialogue action", String taskReason = "")
+Float _lastTaskAt = 0.0    ; (TaskStamp)
+Float _lastClockAt = 0.0   ; (TaskStamp: the latest the game's clock has said there)
+
+Float Function TaskStamp()
+    {When a task begins, and by that which task it is (Intel_TaskAllocatedAt): no two get the same. With the game's time standing
+    still, or late in a long playthrough, where a moment is a quarter of a second long, two tasks given right after each other
+    had the same one, and what came late for the first passed as belonging to the second. 4.4: nor two that lie nearer to each other
+    than this step, so that a card, which brings its stamp back as printed, names one task and no other (SameStamp). Each comes after
+    the last one, however many are given in one moment. Only where the clock itself was set back does it start again from there (what
+    a save holds is the last one of that save, so loading an earlier one needs nothing here).}
+    Float now = Utility.GetCurrentGameTime()
+    Float at = now
+    Bool setBack = false
+    If _lastClockAt
+        setBack = _lastClockAt - now > 0.04     ; (about an hour: a clock that is held still by setting it is not set back)
+    EndIf
+    If !setBack
+        ; The later the day, the coarser its number: by day 8192 the small step is lost in rounding, by day 16384 the next one is.
+        Float next = _lastTaskAt + 0.0003
+        Float step = 0.0006
+        While next <= _lastTaskAt && step < 100.0
+            next = _lastTaskAt + step
+            step *= 2.0
+        EndWhile
+        If at < next
+            at = next
+        EndIf
+    EndIf
+    If !_lastClockAt || setBack || now > _lastClockAt
+        _lastClockAt = now
+    EndIf
+    _lastTaskAt = at
+    Return at
+EndFunction
+
+Function StampIfNone(Actor agent)
+    {4.4. A task from before there were stamps gets one as its save is loaded: another pace or destination asks which task it is.}
+    If StorageUtil.GetFloatValue(agent, "Intel_TaskAllocatedAt", -1.0) < 0.0
+        StorageUtil.SetFloatValue(agent, "Intel_TaskAllocatedAt", TaskStamp())
+    EndIf
+EndFunction
+
+Bool Function HoldsTask(Int slot, Actor npc, Float began)
+    {Is this NPC still on the very task that began then (what AllocateSlot returned), in this slot? For code that comes back from
+    a wait and is about to put something on them. (Who sits in the slot is asked first: that look gives others a turn, the two
+    reads after it do not. So the answer still holds for what is done right after it.)}
+    If npc == None || began < 0.0
+        Return false
+    EndIf
+    Bool theirs = SlotHolds(slot, npc)
+    Return theirs && StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0) == began && StorageUtil.GetIntValue(npc, "Intel_State", -1) >= 1
+EndFunction
+
+Bool Function StillOn(Actor npc, Float began, Int taskState)
+    {4.4. For whoever sets somebody down somewhere after looking for the spot (SetAtDoor, SetDownNear and the others): are they on
+    what they were on as that began (Intel_TaskAllocatedAt and Intel_State then), or on nothing, then as now? The looking gives
+    others a turn, and with another errand by then, or none, the spot is nobody's goal any more. Two reads, which give nobody one.}
+    Return StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0) == began && StorageUtil.GetIntValue(npc, "Intel_State", -1) == taskState
+EndFunction
+
+Float Function AllocateSlot(Int slot, Actor akAgent, String taskType, String targetName, Int speed, String taskOrigin = "SkyrimNet dialogue action", String taskReason = "")
+    {Returns the task's stamp (HoldsTask).}
     If Schedule
         Schedule.YieldUnsigned(akAgent)
     EndIf
@@ -801,6 +878,7 @@ Function AllocateSlot(Int slot, Actor akAgent, String taskType, String targetNam
     ; Someone listening to the bard would stay seated until the song is over, and the bard himself would
     ; go on playing.
     StorageUtil.UnsetIntValue(akAgent, "Intel_BardReleases")
+    StorageUtil.UnsetIntValue(akAgent, "Intel_LeftForTask")   ; (LeavesForTask: not set out yet)
     ReleaseFromBardHold(akAgent, true)
     ; When the task began, in real seconds (CancelCurrentTask: the NPC's own first reaction does not end it).
     StorageUtil.SetFloatValue(akAgent, "Intel_TaskStartedRT", Utility.GetCurrentRealTime())
@@ -824,17 +902,19 @@ Function AllocateSlot(Int slot, Actor akAgent, String taskType, String targetNam
     StorageUtil.SetIntValue(akAgent, "Intel_Speed", speed)
 
     StorageUtil.SetStringValue(akAgent, "Intel_TaskOrigin", taskOrigin)
-    StorageUtil.SetFloatValue(akAgent, "Intel_TaskAllocatedAt", Utility.GetCurrentGameTime())
+    Float began = TaskStamp()
+    StorageUtil.SetFloatValue(akAgent, "Intel_TaskAllocatedAt", began)
     StorageUtil.SetStringValue(akAgent, "Intel_TaskReason", taskReason)
 
     ; Push to C++ SlotTracker for SkyrimNet decorators/eligibility + co-save persistence
-    IntelEngine.UpdateSlotState(slot, akAgent, 1, taskType, targetName, taskOrigin, StorageUtil.GetFloatValue(akAgent, "Intel_TaskAllocatedAt", -1.0), taskReason)
+    IntelEngine.UpdateSlotState(slot, akAgent, 1, taskType, targetName, taskOrigin, began, taskReason)
     IntelEngine.SetSlotSpeed(slot, speed)
 
     ListTaskRow(akAgent, taskType, targetName)
 
     DebugMsg("Allocated slot " + slot + " to " + akAgent.GetDisplayName() + " for " + taskType)
     PushDashboardState()
+    Return began
 EndFunction
 
 Function ListTaskRow(Actor agent, String taskType, String targetName)
@@ -911,16 +991,32 @@ Function ReleaseAgent(Actor agent, Int slot)
     If agent == None
         Return
     EndIf
+    ; (Asked first, while the task still says what it was.)
+    Bool staysPaused = FollowStaysPaused(agent)
+    Bool secondStopToo = CallsOffSecondStop(agent)
+    Float firstOf = -1.0
+    If secondStopToo
+        firstOf = StorageUtil.GetFloatValue(agent, "Intel_SecondLegOf", -1.0)
+        If StorageUtil.GetIntValue(agent, "Intel_FollowCarried") != 1
+            staysPaused = false
+        EndIf
+    EndIf
     ; First of all, before anything they carry comes off: a look at this task may be under way in another thread, and by
     ; this it knows that the task is over (NPCTasks.LeadIsOver, BeingReleased).
     StorageUtil.UnsetIntValue(agent, "Intel_State")
-    Bool wasFollower = StorageUtil.GetIntValue(agent, "Intel_WasFollower") as Bool
     Int ticket = StorageUtil.GetIntValue(agent, "Intel_ErrandTicket")
     If ticket > 0
         IntelEngine_API.ErrandStop(agent, ticket)
         StorageUtil.UnsetIntValue(agent, "Intel_ErrandTicket")
     EndIf
-    EndAwayOnErrand(agent)   ; (H39: no longer "told to wait" for the game)
+    If !staysPaused
+        ResumeFollow(agent)   ; (H39: no longer "told to wait" for the game)
+    ElseIf StorageUtil.GetIntValue(agent, "Intel_FollowCarried") != 1 && !FollowIsPaused(agent)
+        ; 4.4: on to a second stop, and nothing of theirs is paused: they follow nobody, and no sweep looks after them (PauseFollow).
+        ; The marks of the way stayed on them for good when another appointment took the second stop's place.
+        StorageUtil.UnsetIntValue(agent, "Intel_LeftForTask")
+        StorageUtil.UnsetIntValue(agent, "Intel_SecondLeg")
+    EndIf
     If slot >= 0
         ; Save to task history before clearing
         String histType = SlotTaskTypes[slot]
@@ -929,6 +1025,12 @@ Function ReleaseAgent(Actor agent, Int slot)
         String histResult = StorageUtil.GetStringValue(agent, "Intel_Result")
         If histType == "travel" && SlotStates[slot] == 2
             histResult = TripResult(histResult)
+            If StorageUtil.GetIntValue(agent, "Intel_CameBack") == 1 && histResult != "cancelled"
+                histResult = "reported"      ; (Travel.OnBack)
+                If StorageUtil.GetIntValue(agent, "Intel_Afterwards") == 3
+                    histResult = "came back"
+                EndIf
+            EndIf
         EndIf
         DebugMsg("Clearing slot " + slot + ": " + agent.GetDisplayName() + " [result='" + histResult + "']")
         String histMessage = StorageUtil.GetStringValue(agent, "Intel_Message")
@@ -970,6 +1072,10 @@ Function ReleaseAgent(Actor agent, Int slot)
     StorageUtil.UnsetFormValue(agent, "Intel_TargetNPC")
     StorageUtil.UnsetStringValue(agent, "Intel_Message")
     StorageUtil.UnsetIntValue(agent, "Intel_MessageTicket")
+    StorageUtil.UnsetIntValue(agent, "Intel_TradeOffer")
+    StorageUtil.UnsetIntValue(agent, "Intel_TradeTerms")
+    StorageUtil.UnsetIntValue(agent, "Intel_TradeWait")
+    StorageUtil.UnsetFloatValue(agent, "Intel_TradeUntil")
     StorageUtil.UnsetFormValue(agent, "Intel_MessageFrom")
     StorageUtil.UnsetStringValue(agent, "Intel_MessageFromName")
     StorageUtil.UnsetFloatValue(agent, "Intel_ScheduledTime")
@@ -979,6 +1085,16 @@ Function ReleaseAgent(Actor agent, Int slot)
     StorageUtil.UnsetFormValue(agent, "Intel_TravelFromCell")
     StorageUtil.UnsetFormValue(agent, "Intel_ReturnMarker")
     StorageUtil.UnsetFormValue(agent, "Intel_CurrentWaypoint")
+    StorageUtil.UnsetIntValue(agent, "Intel_RoadStops")
+    StorageUtil.UnsetFormValue(agent, "Intel_RecoveryAlternate")
+    StorageUtil.UnsetIntValue(agent, "Intel_LocalSteps")
+    StorageUtil.UnsetFormValue(agent, "Intel_LocalPoint")
+    If StorageUtil.GetFormValue(agent, "Intel_RefusedExit")
+        StorageUtil.FormListClear(agent, "Intel_BlockedExits")
+        StorageUtil.UnsetFloatValue(agent, "Intel_RefusedExitAt")
+        StorageUtil.UnsetFormValue(agent, "Intel_RefusedExit")
+    EndIf
+    StorageUtil.UnsetFloatValue(agent, "Intel_LinkLater")
     StorageUtil.UnsetFloatValue(agent, "Intel_TaskStartTime")
     StorageUtil.UnsetFloatValue(agent, "Intel_CapCheckX")
     StorageUtil.UnsetFloatValue(agent, "Intel_CapCheckY")
@@ -987,11 +1103,24 @@ Function ReleaseAgent(Actor agent, Int slot)
     StorageUtil.UnsetFloatValue(agent, "Intel_OffScreenSince")
     StorageUtil.UnsetFloatValue(agent, "Intel_TaskAllocatedAt")
     StorageUtil.UnsetFloatValue(agent, "Intel_TravelArrivalTime")
+    StorageUtil.UnsetFormValue(agent, "Intel_PartyLeader")
+    StorageUtil.UnsetFloatValue(agent, "Intel_PartyOf")
+    StorageUtil.UnsetFloatValue(agent, "Intel_PartyTask")
     StorageUtil.UnsetIntValue(agent, "Intel_PlayerWasThere")
     StorageUtil.UnsetFloatValue(agent, "Intel_WaitHours")
+    StorageUtil.UnsetFloatValue(agent, "Intel_WaitUntil")     ; (Travel.SetPlan)
+    StorageUtil.UnsetIntValue(agent, "Intel_WaitNamed")
+    StorageUtil.UnsetIntValue(agent, "Intel_WaitsOn")
+    StorageUtil.UnsetIntValue(agent, "Intel_Afterwards")
+    StorageUtil.UnsetIntValue(agent, "Intel_CameBack")
+    StorageUtil.UnsetIntValue(agent, "Intel_ShutOut")
+    StorageUtil.UnsetFloatValue(agent, "Intel_ReportHours")
+    StorageUtil.UnsetFloatValue(agent, "Intel_HeardOnTrip")
     StorageUtil.UnsetIntValue(agent, "Intel_WaitForPlayer")
     StorageUtil.UnsetFloatValue(agent, "Intel_Deadline")
-    StorageUtil.UnsetIntValue(agent, "Intel_WasFollower")
+    StorageUtil.UnsetFloatValue(agent, "Intel_HeldSince")
+    StorageUtil.UnsetFloatValue(agent, "Intel_AmbientPause")
+    StorageUtil.UnsetIntValue(agent, "Intel_HeldTries")
 
     ; Clear fetch/deliver/escort task data
     StorageUtil.UnsetIntValue(agent, "Intel_InteractCyclesRemaining")
@@ -1022,6 +1151,7 @@ Function ReleaseAgent(Actor agent, Int slot)
         IntelEngine.DisarmProximityArrival(slot)
     EndIf
     StorageUtil.UnsetFloatValue(agent, "Intel_OffscreenArrival")
+    StorageUtil.UnsetFloatValue(agent, "Intel_Reckoned")
 
     ; Clear current meeting flag (always — this task is done)
     StorageUtil.UnsetIntValue(agent, "Intel_IsScheduledMeeting")
@@ -1038,6 +1168,13 @@ Function ReleaseAgent(Actor agent, Int slot)
     Bool hasFutureSchedule = false
     If Schedule
         hasFutureSchedule = Schedule.HasFutureScheduleForAgent(agent)
+        If hasFutureSchedule && secondStopToo && StorageUtil.GetStringValue(agent, "Intel_ScheduledOrigin") == "Second leg" && StorageUtil.GetFloatValue(agent, "Intel_SecondLegOf", -1.0) == firstOf
+            ; 4.4: the second stop of the very trip that is called off. (Asked again here: an appointment made apart from it can have
+            ; taken the row's place, and stays.)
+            DebugMsg(agent.GetDisplayName() + ": the second stop goes with the trip that was called off")
+            hasFutureSchedule = false
+            StorageUtil.UnsetIntValue(agent, "Intel_SecondLeg")
+        EndIf
         If !hasFutureSchedule
             Schedule.ClearScheduleSlotByAgent(agent)
         EndIf
@@ -1046,6 +1183,7 @@ Function ReleaseAgent(Actor agent, Int slot)
         StorageUtil.UnsetIntValue(agent, "Intel_ScheduledState")
         StorageUtil.UnsetFloatValue(agent, "Intel_ScheduledDepartureHours")
     EndIf
+    StorageUtil.UnsetFloatValue(agent, "Intel_SecondLegOf")
 
     ; Clear meeting tracking data (NOT outcome data — that persists for prompts)
     ; Intel_MeetingPlayerName is kept — outcome prompt (0199) needs it after slot cleanup
@@ -1100,12 +1238,355 @@ Function ReleaseAgent(Actor agent, Int slot)
         StorageUtil.UnsetFloatValue(agent, "Intel_OrigAggression")
     EndIf
 
-    If wasFollower
-        agent.SetPlayerTeammate(true)
-    EndIf
-
     ; Re-evaluate AI
-    agent.EvaluatePackage()
+    ChooseAnew(agent)
+EndFunction
+
+Bool Function FollowIsPaused(Actor npc)
+    {4.3+. Do they walk with the player, by whatever mod they follow by, and only do not at the moment because of what they are on
+    (PauseFollow)?}
+    Return StorageUtil.GetIntValue(npc, "Intel_ErrandWait") == 1 || StorageUtil.GetIntValue(npc, "Intel_WasFollower") == 1 \
+        || StorageUtil.GetIntValue(npc, "Intel_FollowHeld") == 1 || StorageUtil.GetIntValue(npc, "Intel_OwnFollowHeld") == 1
+EndFunction
+
+Bool Function FollowStaysPaused(Actor npc)
+    {4.3+. Their task ends: does what they are on go on all the same? The next task has them already (OverrideExistingTask), or this
+    was the first leg of a way with a second one: then they do not come back to the player in between.}
+    If StorageUtil.GetIntValue(npc, "Intel_FollowCarried") == 1
+        Return true
+    EndIf
+    Return SecondLegAhead(npc) && StorageUtil.GetStringValue(npc, "Intel_TaskType") == "travel" \
+        && StorageUtil.GetIntValue(npc, "Intel_IsScheduledMeeting") != 1 && StorageUtil.GetStringValue(npc, "Intel_Result") != "cancelled"
+EndFunction
+
+Bool Function SecondLegAhead(Actor npc)
+    {Told to go on somewhere else after the place they are at or on the way to (Travel.GoToLocation), and that is still to come?
+    4.4: that very appointment. One made apart from it can have taken its row (one row each), and whoever walks with the player does so
+    again until then. (A row that does not say where it comes from counts as before.)}
+    Return StorageUtil.GetIntValue(npc, "Intel_SecondLeg") == 1 && Schedule && Schedule.HasFutureScheduleForAgent(npc) \
+        && StorageUtil.GetStringValue(npc, "Intel_ScheduledOrigin", "Second leg") == "Second leg"
+EndFunction
+
+Bool Function CallsOffSecondStop(Actor npc)
+    {Only the continuation of the trip that actually ends here. A leg that reached its first stop keeps its appointment.}
+    If StorageUtil.GetIntValue(npc, "Intel_SecondLeg") != 1 || StorageUtil.GetFloatValue(npc, "Intel_SecondLegOf", -2.0) != StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+        Return false
+    EndIf
+    String result = StorageUtil.GetStringValue(npc, "Intel_Result")
+    Return result == "cancelled" || result == "gave_up" || (StorageUtil.GetStringValue(npc, "Intel_TaskType") == "travel" && StorageUtil.GetIntValue(npc, "Intel_State") == 1)
+EndFunction
+
+Int Property SEVER_KNOWS_ERRANDS = 67698736 AutoReadOnly   ; SeverActions 4.9.3 (0x04090030)
+
+Bool Function LeftTheParty(Actor npc)
+    {Was somebody who was the player's follower when the task began dismissed while it lasted? By the game's own follower faction,
+    for whoever was in it: every dismissal takes them out of it.}
+    If StorageUtil.GetIntValue(npc, "Intel_WasInParty") != 1
+        Return false
+    EndIf
+    If !_softFormsResolved
+        ResolveSoftForms()
+    EndIf
+    If !_currentFollowerFaction || npc.GetFactionRank(_currentFollowerFaction) >= 0
+        Return false
+    EndIf
+    ; (SeverActions before 4.9.3 took everybody sent on an errand for dismissed, for want of the teammate flag, and has them back
+    ; as soon as it is there again: that is not the player's word.)
+    Int sever = SKSE.GetPluginVersion("SeverActionsNative")
+    Return sever <= 0 || sever >= SEVER_KNOWS_ERRANDS
+EndFunction
+
+Bool Function TakesOff(Actor npc, Package what)
+    {4.4. Takes this package off them. True: they had it on. Counted before and after: the call itself answers yes for whoever has any package
+    of anybody's put on them, and people who had never followed the player ran after them once their errand was over.}
+    Int had = ActorUtil.CountPackageOverride(npc)
+    If had <= 0
+        Return false
+    EndIf
+    ActorUtil.RemovePackageOverride(npc, what)
+    Return ActorUtil.CountPackageOverride(npc) < had
+EndFunction
+
+Function PauseFollow(Actor npc)
+    {4.3+. Whoever walks with the player stops for the length of an errand, and what they follow by stays as it is: SkyrimNet's
+    follow, SeverActions' or the game's own. Every one of them asks the game's value WaitingForPlayer and keeps still while it is
+    1 (MarkAwayOnErrand), and our own packages rank above all of them. (Until 4.3 SkyrimNet's follow was taken off and
+    SeverActions' casual one ended, and nothing brought them back when the errand was over.)
+    Only a SkyrimNet from before its package contract ranks its own packages apart from everybody else's: there its follow is
+    taken off, and put on again as SkyrimNet itself does it (ResumeFollow).}
+    MarkAwayOnErrand(npc)      ; (first: it asks whether they follow)
+    If IntelEngine.GetSkyrimNetPackageApiVersion() < 1 && SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1
+        SkyrimNetApi.UnregisterPackage(npc, "FollowPlayer")
+        StorageUtil.SetIntValue(npc, "Intel_FollowHeld", 1)
+        DebugMsg(npc.GetDisplayName() + ": SkyrimNet's follow is taken off for the errand")
+    EndIf
+    ; Our own follow (somebody a story has the player take along, IntelEngine_Threads.Follow) ranks with a walk of ours, and of two
+    ; of one rank SkyrimNet keeps the one that was there first: they never set out. It is ours to take off and put on again.
+    Package ownFollow = Game.GetFormFromFile(0x00001836, "IntelEngine.esp") as Package
+    If ownFollow != None && TakesOff(npc, ownFollow)
+        StorageUtil.SetIntValue(npc, "Intel_OwnFollowHeld", 1)
+    EndIf
+    If FollowIsPaused(npc)
+        StorageUtil.FormListAdd(self, "Intel_FollowsPaused", npc, false)   ; (CheckPausedFollows)
+    EndIf
+EndFunction
+
+Function ResumeFollow(Actor npc)
+    {4.3+. The errand is over: whoever PauseFollow paused walks with the player again, by the very follow they had, once. Not
+    somebody dismissed meanwhile, nor somebody who has been told to wait; and nobody the player asked to stay somewhere until
+    called for, whatever else they did in between (IntelEngine_Stay ends that first).}
+    If npc == None || IntelEngine_Speech.StayOpen(npc)
+        Return
+    EndIf
+    Bool leftTheParty = LeftTheParty(npc)
+    Bool wasFollower = StorageUtil.GetIntValue(npc, "Intel_WasFollower") == 1
+    Bool takenOff = StorageUtil.GetIntValue(npc, "Intel_FollowHeld") == 1
+    EndAwayOnErrand(npc)
+    StorageUtil.UnsetIntValue(npc, "Intel_WasFollower")
+    StorageUtil.UnsetIntValue(npc, "Intel_FollowHeld")
+    Bool ownHeld = StorageUtil.GetIntValue(npc, "Intel_OwnFollowHeld") == 1
+    StorageUtil.UnsetIntValue(npc, "Intel_OwnFollowHeld")
+    StorageUtil.UnsetIntValue(npc, "Intel_LeftForTask")
+    StorageUtil.UnsetIntValue(npc, "Intel_SecondLeg")
+    StorageUtil.UnsetIntValue(npc, "Intel_FollowSeenIdle")
+    StorageUtil.FormListRemove(self, "Intel_FollowsPaused", npc, true)
+    If npc.IsDead() || leftTheParty
+        StorageUtil.UnsetIntValue(npc, "Intel_WasInParty")
+        Return
+    EndIf
+    If ownHeld
+        ; (The story has not let them go meanwhile: that takes the mark off, IntelEngine_Threads.Follow.)
+        Package ownFollow = Game.GetFormFromFile(0x00001836, "IntelEngine.esp") as Package
+        If ownFollow != None
+            ActorUtil.AddPackageOverride(npc, ownFollow, 100, 1)
+        EndIf
+    EndIf
+    ; 4.4: every line above gives others a turn, and the player may send them away in it: asked again at the last, and once they have
+    ; the flag. What the player does by hand is the last word.
+    If wasFollower && !LeftTheParty(npc)
+        npc.SetPlayerTeammate(true)
+        If LeftTheParty(npc)
+            npc.SetPlayerTeammate(false)
+        EndIf
+    EndIf
+    StorageUtil.UnsetIntValue(npc, "Intel_WasInParty")
+    If takenOff && !IsFollowingPlayer(npc)
+        ; As SkyrimNet registers it itself (skynet_Library.StartFollow_Execute). Told to wait, they wait with it on, as before.
+        SkyrimNetApi.RegisterPackage(npc, "FollowPlayer", 10, 0, true)
+    EndIf
+EndFunction
+
+Bool Function SeverLeads(Actor npc)
+    {Do they walk with the player by SeverActions' own follow? It has them follow again by itself too, out of a rest for one, so
+    there its own word counts (OnFollowerCalledByPlayer), not the game's value.}
+    If !_softFormsResolved
+        ResolveSoftForms()
+    EndIf
+    Return _severFollowingFaction && npc.GetFactionRank(_severFollowingFaction) >= 0
+EndFunction
+
+Bool Function StillFollows(Actor npc)
+    {4.3+. Somebody whose follow is paused: is it still there? SkyrimNet's row and SeverActions' faction stay on them while it is,
+    and what was taken off for the pause has a mark of its own.}
+    Return StorageUtil.GetIntValue(npc, "Intel_WasFollower") == 1 || StorageUtil.GetIntValue(npc, "Intel_FollowHeld") == 1 \
+        || StorageUtil.GetIntValue(npc, "Intel_OwnFollowHeld") == 1 || IsFollowingPlayer(npc)
+EndFunction
+
+Function EndCasualFollow(Actor npc)
+    {They stop walking with the player for good, where the errand itself is that they stay behind: SkyrimNet's follow and
+    SeverActions' casual one. (Never a companion of the player's: how they are dismissed is for the mod they follow by.)}
+    If SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1
+        SkyrimNetApi.UnregisterPackage(npc, "FollowPlayer")
+        DebugMsg(npc.GetDisplayName() + ": SkyrimNet's FollowPlayer package removed for the task")
+    EndIf
+    IntelEngine.StopCasualFollow(npc)
+    StorageUtil.UnsetIntValue(npc, "Intel_FollowHeld")
+EndFunction
+
+Function CheckPausedFollows()
+    {With the hourly sweep: whoever was paused for something that is not there any more (a game ended in the middle of a step, a
+    second leg that was called off) walks with the player again. Found so on two sweeps in a row, as with the packages.}
+    Int i = StorageUtil.FormListCount(self, "Intel_FollowsPaused") - 1
+    While i >= 0
+        Actor npc = StorageUtil.FormListGet(self, "Intel_FollowsPaused", i) as Actor
+        If npc == None
+            StorageUtil.FormListRemoveAt(self, "Intel_FollowsPaused", i)
+        ElseIf FindSlotByActor(npc) >= 0 || TakenOverElsewhere(npc) || SecondLegAhead(npc) || IntelEngine_Speech.StayOpen(npc)
+            StorageUtil.UnsetIntValue(npc, "Intel_FollowSeenIdle")
+        ElseIf StorageUtil.GetIntValue(npc, "Intel_FollowSeenIdle") == 0
+            StorageUtil.SetIntValue(npc, "Intel_FollowSeenIdle", 1)
+        Else
+            DebugMsg("Sweep: " + npc.GetDisplayName() + " was still kept from following with no errand behind it")
+            ResumeFollow(npc)
+            npc.EvaluatePackage()
+        EndIf
+        i -= 1
+    EndWhile
+EndFunction
+
+Bool Function OrderedElsewhere(Int slot, Actor npc)
+    {4.3+. Has the player told somebody who is on an errand to come along, or to wait, by whatever mod they follow by? Then that holds
+    and the errand is over (true). A follow that its mod only puts on again does not end it: it is paused again, and they go on.
+    What tells the two apart is the player's word near them since the errand began. (SeverActions says it outright:
+    OnFollowerCalledByPlayer.) A meeting the two have arranged is not dropped by a word on the way (CancelCurrentTask).}
+    If StorageUtil.GetIntValue(npc, "Intel_LeftForTask") != 1
+        Return false      ; (not set out yet: they still walk with the player)
+    EndIf
+    Bool paused = StorageUtil.GetIntValue(npc, "Intel_ErrandWait") == 1
+    If npc.GetActorValue("WaitingForPlayer") != 0.0
+        If !paused || !ToldToWaitElsewhere(npc)
+            If StorageUtil.GetIntValue(npc, "Intel_FollowHeld") == 1 && SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1
+                PauseFollow(npc)     ; (put on again by itself, on a SkyrimNet where it goes before our own)
+                npc.EvaluatePackage()
+            EndIf
+            Return false
+        EndIf
+        DebugMsg(npc.GetDisplayName() + " was told to wait: the errand is over")
+        IntelEngine_Stay.Replaced(npc)
+        StorageUtil.UnsetIntValue(npc, "Intel_ErrandWait")      ; (the wait is that order's now)
+        CancelCurrentTask(npc, true)
+        Return true
+    EndIf
+    If !paused && !IsFollowingPlayer(npc)
+        Return false
+    EndIf
+    If SeverLeads(npc) || !PlayerSpokeSinceTaskBegan(npc) || StorageUtil.GetIntValue(npc, "Intel_IsScheduledMeeting") == 1
+        StorageUtil.UnsetIntValue(npc, "Intel_ErrandWait")
+        PauseFollow(npc)
+        Return false
+    EndIf
+    DebugMsg(npc.GetDisplayName() + " was told to come along: the errand is over")
+    IntelEngine_Stay.Replaced(npc)
+    CancelCurrentTask(npc, true)
+    Return true
+EndFunction
+
+Event OnFollowerCalledByPlayer(String eventName, String strArg, Float numArg, Form sender)
+    {SeverActions: the player has told somebody to follow, to wait or that they may go (its wheel, its keys, or a word in talk).
+    On an errand of ours, that is the newer order. (4.3: they went on with the errand, as our packages rank above its own.)}
+    ; ("Wait" as Utility.Wait has it: the compiler keeps one spelling of a word for the whole script.)
+    Actor npc = sender as Actor
+    If npc == None
+        Return
+    EndIf
+    Bool noTask = FindSlotByAgent(npc) < 0 && !WaitsWithoutSlot(npc)
+    If noTask && !IntelEngine_Speech.StayOpen(npc)
+        Return
+    ElseIf !noTask && StorageUtil.GetIntValue(npc, "Intel_LeftForTask") != 1
+        Return
+    EndIf
+    If strArg == "recruit"
+        ; (Sent as well when it takes notice of a companion another mod leads: no order.)
+        If FollowIsPaused(npc)
+            Return
+        EndIf
+    ElseIf strArg == "dismiss"
+        If SKSE.GetPluginVersion("SeverActionsNative") < SEVER_KNOWS_ERRANDS
+            Return      ; (LeftTheParty)
+        EndIf
+    ElseIf strArg != "follow" && strArg != "Wait"
+        Return
+    EndIf
+    ; Their own reaction to being sent off is no order of the player's (CancelCurrentTask): it comes in the first moments, with a
+    ; line of theirs and without one of the player's.
+    Float startedRT = StorageUtil.GetFloatValue(npc, "Intel_TaskStartedRT", 0.0)
+    If noTask
+        startedRT = StorageUtil.GetFloatValue(npc, "Intel_StayRT", 0.0)
+    EndIf
+    Float sinceRT = Utility.GetCurrentRealTime() - startedRT
+    If startedRT > 0.0 && sinceRT >= 0.0 && sinceRT < TASK_CANCEL_GRACE_SECONDS && !PlayerSpokeSince(npc, startedRT)
+        Float spoke = IntelEngine.GetSecondsSinceNPCSpoke(npc)
+        If spoke >= 0.0 && spoke < sinceRT
+            DebugMsg(npc.GetDisplayName() + ": '" + strArg + "' of SeverActions is their own reaction to setting off, the errand goes on")
+            Return
+        EndIf
+    EndIf
+    DebugMsg(npc.GetDisplayName() + ": the player's '" + strArg + "' (SeverActions) ends the errand")
+    If strArg == "Wait"
+        StorageUtil.UnsetIntValue(npc, "Intel_ErrandWait")
+    ElseIf strArg == "dismiss"
+        StorageUtil.UnsetIntValue(npc, "Intel_WasFollower")
+        StorageUtil.UnsetIntValue(npc, "Intel_FollowHeld")
+    EndIf
+    If noTask
+        IntelEngine_Stay.Over(self, npc, strArg == "dismiss")
+    Else
+        IntelEngine_Stay.Replaced(npc)
+        CancelCurrentTask(npc, true)
+    EndIf
+EndEvent
+
+Bool Function ToldToWaitElsewhere(Actor npc)
+    {Is a wait order of SeverActions on them (its waiting faction, meant to be read by others)? Not the rest it gives a follower
+    in a house of the player's: that has the same faction, and is nobody's order.}
+    If !_softFormsResolved
+        ResolveSoftForms()
+    EndIf
+    Return _severWaitingFaction && npc.GetFactionRank(_severWaitingFaction) >= 0 \
+        && StorageUtil.GetIntValue(npc, "SeverActions_InSafeInteriorSandbox") != 1
+EndFunction
+
+Bool Function LeavesForTask(Int slot, Actor npc, Float began)
+    {4.3+. Whoever walks with the player stops doing so for this task, if it still is theirs. False: it was called off or replaced
+    meanwhile, also in the few frames this takes; then nothing of it stays on them.}
+    If !HoldsTask(slot, npc, began)
+        Return false
+    EndIf
+    DismissFollowerForTask(npc)
+    If HoldsTask(slot, npc, began)
+        If SlotTaskTypes[slot] == "travel"
+            StorageUtil.SetIntValue(npc, "Intel_RoadStops", -1)
+        EndIf
+        StorageUtil.SetIntValue(npc, "Intel_LeftForTask", 1)
+        Return true
+    EndIf
+    UndoLateStart(npc)
+    Return false
+EndFunction
+
+Bool Function SetsOut(Int slot, Actor npc, Float began, ObjectReference goal, Int speed)
+    {4.3+. The walk of a task is put on, if the task still is theirs, and looked at once more when it is: called off in the moment
+    between, it used to stay on them with no task behind it, and they walked on for minutes until the hourly sweep. (Cancelled
+    on the dashboard, and the guide who was to follow the player went on toward the old goal.)}
+    If !HoldsTask(slot, npc, began)
+        UndoLateStart(npc)
+        Return false
+    EndIf
+    ; Never pick an intermediate stop during the linked-ref handoff or before departure.
+    Bool roadOrder = SlotTaskTypes[slot] == "travel"
+    If roadOrder
+        StorageUtil.SetIntValue(npc, "Intel_RoadStops", -1)
+        StorageUtil.UnsetFormValue(npc, "Intel_CurrentWaypoint")
+    EndIf
+    PO3_SKSEFunctions.SetLinkedRef(npc, goal, IntelEngine_TravelTarget)
+    ActorUtil.AddPackageOverride(npc, GetTravelPackage(speed), PRIORITY_TRAVEL, 1)
+    Utility.Wait(0.1)   ; (the linked ref has to be there when the package is looked at)
+    If !HoldsTask(slot, npc, began)
+        DebugMsg(npc.GetDisplayName() + ": called off or replaced in the moment of setting out")
+        TakeOffLate(npc)
+        UndoLateStart(npc)
+        Return false
+    EndIf
+    If roadOrder
+        If SlotStates[slot] == 1 && !npc.Is3DLoaded()
+            ; Keep the off-screen order and defer evaluation until loaded.
+            StorageUtil.SetIntValue(npc, "Intel_RoadStops", -2)
+            Return true
+        EndIf
+        StorageUtil.UnsetIntValue(npc, "Intel_RoadStops")
+    EndIf
+    npc.EvaluatePackage()
+    Return true
+EndFunction
+
+Function UndoLateStart(Actor npc)
+    {The task was over before they had set out, or the one that was to follow it could not begin: what had been paused for it goes
+    on. With another task by now nothing is done: the pause counts for that one, and its end is what ends it.}
+    If StorageUtil.GetIntValue(npc, "Intel_State", -1) >= 0
+        Return
+    EndIf
+    ResumeFollow(npc)
+    npc.EvaluatePackage()
 EndFunction
 
 Function StayWhereTheyAre(Actor who, Int looks = 12)
@@ -1116,6 +1597,7 @@ Function StayWhereTheyAre(Actor who, Int looks = 12)
     on at once, it keeps the old one.}
     PO3_SKSEFunctions.SetLinkedRef(who, who as ObjectReference, IntelEngine_TravelTarget)
     ActorUtil.AddPackageOverride(who, SandboxNearPlayerPackage, PRIORITY_SANDBOX, 1)
+    LeaveRide(who)
     ActorUtil.RemovePackageOverride(who, TravelPackage_Walk)
     ActorUtil.RemovePackageOverride(who, TravelPackage_Jog)
     ActorUtil.RemovePackageOverride(who, TravelPackage_Run)
@@ -1125,17 +1607,52 @@ Function StayWhereTheyAre(Actor who, Int looks = 12)
     If !who.Is3DLoaded()
         Return      ; (somebody out of sight who is evaluated goes to their own day, whatever package they carry)
     EndIf
-    who.EvaluatePackage()
+    ChooseAnew(who)
     While looks > 0 && who.GetCurrentPackage() != SandboxNearPlayerPackage
         Utility.Wait(0.25)
         looks -= 1
     EndWhile
 EndFunction
 
+Bool Function HasOtherErrand(Int exceptSlot, Actor who)
+    {4.3. Has an errand got them on their way: their own, or one that takes them along? Whoever is only to be given a message or is
+    looked for is left to what they do.}
+    Int i = 0
+    While i < MAX_SLOTS
+        If i != exceptSlot && SlotStates[i] != 0
+            If SlotHolds(i, who)
+                Return true
+            ElseIf SlotStates[i] == 3 && (SlotTaskTypes[i] == "escort_target" || SlotTaskTypes[i] == "fetch_npc")
+                ReferenceAlias led = GetTargetAlias(i)
+                If led != None && led.GetActorReference() == who
+                    Return true
+                EndIf
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
+    Return false
+EndFunction
+
 Function ClearSlot(Int slot, Bool restoreNPC = true, Bool intelPackagesOnly = false)
     If slot < 0 || slot >= MAX_SLOTS
         Return
     EndIf
+
+    ; 4.4: one clean-up of a slot at a time. Called off, and sent somewhere else in the same breath: the new order cleared the slot
+    ; as well and took it, and the first clean-up went on where it had stopped and wiped the new task (in game, 2026-12-30).
+    If !_slotClearingAt
+        _slotClearingAt = new Float[5]
+    EndIf
+    Float now = Utility.GetCurrentRealTime()
+    Float mark = _slotClearingAt[slot]
+    If mark > 0.0 && now - mark < SLOT_CLEAR_SECONDS && now - mark > -SLOT_CLEAR_SECONDS
+        If ClearedMeanwhile(slot)
+            Return
+        EndIf
+        now = Utility.GetCurrentRealTime()
+    EndIf
+    _slotClearingAt[slot] = now      ; (nothing is called between the look and the mark)
 
     ReferenceAlias agentAlias = GetAgentAlias(slot)
     ReferenceAlias targetAlias = GetTargetAlias(slot)
@@ -1153,18 +1670,19 @@ Function ClearSlot(Int slot, Bool restoreNPC = true, Bool intelPackagesOnly = fa
                 ReleaseAgent(agent, slot)
             EndIf
         EndIf
-        agentAlias.Clear()
     EndIf
 
     ; Clean up target if any — use RemoveIntelPackages to preserve SkyrimNet packages
     If targetAlias
         Actor target = targetAlias.GetActorReference()
-        If target
+        If target && !HasOtherErrand(slot, target)
             RemoveIntelPackages(target)
             ClearLinkedRefs(target)
             target.ClearLookAt()
-            StorageUtil.UnsetIntValue(target, "Intel_WasAccompanying")
-            target.EvaluatePackage()
+            If !HasOtherErrand(slot, target)
+                ResumeFollow(target)    ; (called off or given up on the way: NPCTasks.BeginEscortToDestination)
+            EndIf
+            ChooseAnew(target)
         EndIf
         targetAlias.Clear()
     EndIf
@@ -1178,7 +1696,53 @@ Function ClearSlot(Int slot, Bool restoreNPC = true, Bool intelPackagesOnly = fa
 
     ; Push to C++ SlotTracker for SkyrimNet decorators/eligibility
     IntelEngine.ClearSlotState(slot)
+    ; SlotIsVacant uses the agent alias. Release it last so that a replacement
+    ; cannot inherit this cleanup while the old target is still being released.
+    If agentAlias
+        agentAlias.Clear()
+    EndIf
+    _slotClearingAt[slot] = 0.0
     PushDashboardState()
+EndFunction
+
+; Slots that are being cleared up: since when, in real seconds; 0 = not. Not in older saves (None there until the first time).
+Float[] _slotClearingAt
+Float Property SLOT_CLEAR_SECONDS = 12.0 AutoReadOnly
+
+Bool Function ClearedMeanwhile(Int slot)
+    {Another script is clearing this slot up: wait for it. True once it is done. False when its mark has grown old
+    (SLOT_CLEAR_SECONDS), or is of another session of the game (the clock starts again at zero): then nobody is at it.}
+    Float mark = _slotClearingAt[slot]
+    Int looks = 60
+    While mark > 0.0 && looks > 0
+        Float age = Utility.GetCurrentRealTime() - mark
+        If _slotClearingAt[slot] != mark
+            Return true
+        ElseIf age >= SLOT_CLEAR_SECONDS || age <= -SLOT_CLEAR_SECONDS
+            Return false
+        EndIf
+        Utility.WaitMenuMode(0.2)
+        looks -= 1
+    EndWhile
+    Return mark > 0.0 && _slotClearingAt[slot] != mark
+EndFunction
+
+Function LetClearingEnd(Actor npc)
+    {Before an order looks at what they are on: a task of theirs that is just being cleared up is over first. The order took it for a
+    newer one and gave way to it, or for the very task it asks for, and was gone without a word.}
+    If npc == None || !_slotClearingAt
+        Return
+    EndIf
+    Int i = 0
+    While i < MAX_SLOTS
+        If _slotClearingAt[i] > 0.0
+            ReferenceAlias theirs = GetAgentAlias(i)
+            If theirs && theirs.GetActorReference() == npc
+                ClearedMeanwhile(i)
+            EndIf
+        EndIf
+        i += 1
+    EndWhile
 EndFunction
 
 ; =============================================================================
@@ -1191,18 +1755,20 @@ Bool Function CancelCurrentTask(Actor akNPC, Bool force = false)
     If akNPC == None
         Return false
     EndIf
+    Float began = StorageUtil.GetFloatValue(akNPC, "Intel_TaskAllocatedAt", -1.0)      ; (4.4: which task is meant. Asked again below)
     Int slot = FindSlotByAgent(akNPC)
     ; B3: waiting at their meeting without a slot is a task too; the same rules end it.
     Bool parked = slot < 0 && WaitsWithoutSlot(akNPC)
     If slot < 0 && !parked
-        Return false
+        Return IntelEngine_Stay.LetGo(akNPC, force)     ; (on no task, but asked to stay somewhere until called for)
     EndIf
 
     ; SkyrimNet's Actions V2 has asked a second model, before the action gets here, whether they really stop now because
     ; they were told to (as in ShowTaskConfirmationForAction). With that the player's word counts right beside them too
     ; and from the first moment on, while they are still under way: handed over beside them it was refused (in game,
     ; 2026-12-24), so they said they would stay and walked on, and whoever leads the player always has them close by.
-    Bool told = !force && slot >= 0 && SlotStates[slot] != 2 && IntelEngine_Speech.ActionCheckStandsIn() && PlayerSpokeSinceTaskBegan(akNPC)
+    Bool told = !force && ((slot >= 0 && SlotStates[slot] != 2) || (parked && ColumnInProgress && Travel.WalkingTogether(akNPC))) \
+        && IntelEngine_Speech.ActionCheckStandsIn() && PlayerSpokeSinceTaskBegan(akNPC)
 
     ; Block cancellation while player is nearby — prevents premature LLM task clearing.
     ; The linger release mechanism will clean up when the player walks away.
@@ -1242,6 +1808,11 @@ Bool Function CancelCurrentTask(Actor akNPC, Bool force = false)
         Return false
     EndIf
 
+    ; 4.4: all of that gives others a turn. Whoever was sent on something else meanwhile keeps that: it is not what was called off.
+    If StorageUtil.GetFloatValue(akNPC, "Intel_TaskAllocatedAt", -1.0) != began
+        DebugMsg(akNPC.GetDisplayName() + " is on another task by now, or on none: nothing is called off")
+        Return false
+    EndIf
     StorageUtil.SetStringValue(akNPC, "Intel_Result", "cancelled")
     If parked
         Travel.EndWaitWithoutSlot(akNPC)
@@ -1255,6 +1826,55 @@ Bool Function CancelCurrentTask(Actor akNPC, Bool force = false)
         StoryEngine.CleanupStoryDispatch()
     EndIf
     Return true
+EndFunction
+
+Bool Function IsCardOf(Int slot, Actor who, String data)
+    {4.3+. The card that was clicked still is this task of theirs. A page that does not say which (an older one) is taken at its word.}
+    If data == ""
+        Return true
+    EndIf
+    ; 4.4: what the card says is read first, and the stamp of their task last of all: the reading and the look at the slot give others
+    ; a turn, and a stamp read before them was that of a task which could be over by the answer.
+    String kind = IntelEngine.StoryResponseGetField(data, "cancelType")
+    String sent = IntelEngine.StoryResponseGetField(data, "cancelStart")
+    Float sentAt = sent as Float
+    ; And where to, should a clock that was set back ever bring a stamp a second time. (A page from before does not say it.)
+    String goal = IntelEngine.StoryResponseGetField(data, "cancelTarget")
+    If sent == "" || (IntelEngine.StoryResponseGetField(data, "cancelActor") as Int) != who.GetFormID() || !SlotHolds(slot, who) || SlotTaskTypes[slot] != kind
+        Return false
+    EndIf
+    Return SameStamp(StorageUtil.GetFloatValue(who, "Intel_TaskAllocatedAt", -1.0), sentAt) && (goal == "" || SlotTargetNames[slot] == goal)
+EndFunction
+
+Bool Function IsRowOf(Int row, Actor who, String data)
+    {4.4. The appointment that was clicked still has this row: the same person's, made at the same moment, of the same kind and at the
+    same place. (One made before appointments had a moment is told by the rest, and a page that names nothing is taken at its word.)}
+    If data == ""
+        Return true
+    EndIf
+    If who == None || (IntelEngine.StoryResponseGetField(data, "rowActor") as Int) != who.GetFormID()
+        Return false
+    EndIf
+    String kind = IntelEngine.StoryResponseGetField(data, "rowType")
+    String place = IntelEngine.StoryResponseGetField(data, "rowPlace")
+    If (kind != "" && Schedule.GetScheduleTaskType(row) != kind) || (place != "" && Schedule.GetScheduleDestination(row) != place)
+        Return false
+    EndIf
+    Float at = StorageUtil.GetFloatValue(who, "Intel_ScheduledStartTime", -1.0)
+    Return SameStamp(at, IntelEngine.StoryResponseGetField(data, "rowStart") as Float)
+EndFunction
+
+Bool Function SameStamp(Float at, Float sentAt)
+    {4.4. Is that the stamp a card of the page was drawn with? It comes back as a script prints it, with six decimals: that rounding is
+    all that is allowed for here. Two tasks are never that near to each other (TaskStamp). One from before there were stamps has none
+    on its card either.}
+    If at < 0.0
+        Return sentAt < 0.0
+    EndIf
+    ; In Skyrim, even 0.0 < 0.000002 fails. Scale the difference AFTER subtracting
+    ; so the comparison works in the VM without widening the window between orders.
+    Float delta = (at - sentAt) * 1000000.0
+    Return delta < 2.0 && delta > -2.0
 EndFunction
 
 Bool Function ChangeCardPace(Actor who, Int pace, String data)
@@ -1274,8 +1894,7 @@ Bool Function ChangeCardPace(Actor who, Int pace, String data)
         Return false
     EndIf
     Float at = StorageUtil.GetFloatValue(who, "Intel_TaskAllocatedAt", -1.0)
-    Float sentAt = IntelEngine.StoryResponseGetField(data, "paceStart") as Float
-    If at - sentAt > 0.0001 || sentAt - at > 0.0001 || StorageUtil.GetIntValue(who, "Intel_TravelLingering") != 0
+    If !SameStamp(at, IntelEngine.StoryResponseGetField(data, "paceStart") as Float) || StorageUtil.GetIntValue(who, "Intel_TravelLingering") != 0
         Return false
     EndIf
     If (pace == 1 && !TravelPackage_Jog) || (pace == 2 && !TravelPackage_Run)
@@ -1286,13 +1905,13 @@ Bool Function ChangeCardPace(Actor who, Int pace, String data)
     If !current || !nextPkg || (pace != old && current == nextPkg) || (who.Is3DLoaded() && who.GetCurrentPackage() != current)
         Return false
     EndIf
-    If !SlotHolds(i, who) || SlotStates[i] != taskState || SlotSpeeds[i] != old || !ChangeTaskSpeed(who, pace)
+    If !HoldsTask(i, who, at) || SlotStates[i] != taskState || SlotSpeeds[i] != old || !ChangeTaskSpeed(who, pace)
         Return false
     EndIf
     ; Only the remaining journey changes. Never move the NPC, advance a journal or extend the deadline.
     Float eta = StorageUtil.GetFloatValue(who, "Intel_OffscreenArrival", 0.0)
     Float now = Utility.GetCurrentGameTime()
-    If eta > now && old != pace && SlotHolds(i, who) && SlotStates[i] == taskState && SlotSpeeds[i] == pace
+    If eta > now && old != pace && HoldsTask(i, who, at) && SlotStates[i] == taskState && SlotSpeeds[i] == pace
         eta = now + (eta - now) * (2.0 + old) / (2.0 + pace)
         IntelEngine.InitOffScreenTravel(i, eta, who)
         IntelEngine.SetSlotOffscreenArrival(i, eta)
@@ -1310,6 +1929,7 @@ Bool Function ChangeTaskSpeed(Actor akNPC, Int newSpeed)
     If slot < 0
         Return false
     EndIf
+    Float began = StorageUtil.GetFloatValue(akNPC, "Intel_TaskAllocatedAt", -1.0)   ; (whose walk this is: WalksOn)
     ; Only change speed while actively traveling (states 1, 3)
     Int taskState = SlotStates[slot]
     If taskState != 1 && taskState != 3
@@ -1325,15 +1945,70 @@ Bool Function ChangeTaskSpeed(Actor akNPC, Int newSpeed)
     If oldSpeed == newSpeed
         Return true
     EndIf
-    ; Swap travel package
+    ; Swap travel package. 4.4: every one of these steps lets others have a turn, and in it the task can be called off, replaced or
+    ; arrive. The new walk went on all the same, with no task behind it, and the new speed onto whatever had the slot by then.
     Package oldPkg = GetTravelPackage(oldSpeed)
     Package newPkg = GetTravelPackage(newSpeed)
+    If !WalksOn(slot, akNPC, began, taskState, oldSpeed)
+        Return false       ; (nothing touched yet)
+    EndIf
     ActorUtil.RemovePackageOverride(akNPC, oldPkg)
+    If !WalksOn(slot, akNPC, began, taskState, oldSpeed)
+        UndoSpeedChange(slot, akNPC, began, None)
+        Return false
+    EndIf
     ActorUtil.AddPackageOverride(akNPC, newPkg, PRIORITY_TRAVEL, 1)
+    If !WalksOn(slot, akNPC, began, taskState, oldSpeed)
+        UndoSpeedChange(slot, akNPC, began, newPkg)
+        Return false
+    EndIf
+    SetSlotSpeed(slot, akNPC, newSpeed)     ; (before they are looked at: whoever puts the walk on anew from here on takes this one)
+    ; Whoever put it on anew just before that took the old one (Travel.WalkErrandAgain): never two walks on one person.
+    ActorUtil.RemovePackageOverride(akNPC, oldPkg)
     akNPC.EvaluatePackage()
-    SetSlotSpeed(slot, akNPC, newSpeed)
+    If !HoldsTask(slot, akNPC, began)
+        ; (Over, or another task's slot, while the pace was written down: what the slot itself says counts.)
+        IntelEngine.SetSlotSpeed(slot, SlotSpeeds[slot])
+        If SlotHolds(slot, akNPC)
+            StorageUtil.SetIntValue(akNPC, "Intel_Speed", SlotSpeeds[slot])
+        EndIf
+        Return false
+    EndIf
     DebugMsg(akNPC.GetDisplayName() + " speed changed: " + oldSpeed + " -> " + newSpeed)
     Return true
+EndFunction
+
+Bool Function WalksOn(Int slot, Actor npc, Float began, Int taskState, Int speed)
+    {4.4. Still the very task, at the same step and pace (ChangeTaskSpeed)?}
+    Return HoldsTask(slot, npc, began) && SlotStates[slot] == taskState && SlotSpeeds[slot] == speed
+EndFunction
+
+Function UndoSpeedChange(Int slot, Actor npc, Float began, Package added)
+    {4.4. Something else had its turn in the middle of a change of pace. With their task over or another one in its place, everything
+    of the change comes off, as after any late step. On the same task at another step, or at a pace somebody else has just set, they
+    carry the one walk that belongs to it as it stands now, and none where they have arrived.}
+    If !HoldsTask(slot, npc, began)
+        DebugMsg(npc.GetDisplayName() + ": called off or replaced in the middle of a change of pace")
+        TakeOffLate(npc)
+        UndoLateStart(npc)
+        Return
+    EndIf
+    Package current = None
+    If SlotStates[slot] == 1 || SlotStates[slot] == 3
+        current = GetTravelPackage(SlotSpeeds[slot])
+    EndIf
+    If added != None && added != current
+        ActorUtil.RemovePackageOverride(npc, added)
+    EndIf
+    If current != None
+        ActorUtil.AddPackageOverride(npc, current, PRIORITY_TRAVEL, 1)
+        If !HoldsTask(slot, npc, began)
+            TakeOffLate(npc)
+            UndoLateStart(npc)
+            Return
+        EndIf
+    EndIf
+    npc.EvaluatePackage()
 EndFunction
 
 ; =============================================================================
@@ -1349,21 +2024,28 @@ Function SetSlotState(Int slot, Actor akAgent, Int newState)
     If slot < 0 || slot >= MAX_SLOTS
         Return
     EndIf
+    ; GetActorReference in SlotHolds can yield. By its return even the same alias and actor
+    ; may be on a new assignment. The earlier trip must not change either state or tracker.
+    Float allocatedAt = -1.0
+    If akAgent != None
+        allocatedAt = StorageUtil.GetFloatValue(akAgent, "Intel_TaskAllocatedAt", -1.0)
+    EndIf
     If akAgent != None && !SlotHolds(slot, akAgent)
         ; A handler coming back from a wait after the slot was cleared or re-used: it produced an active
         ; slot without agent, or changed another NPC's task.
         DebugMsg("SetSlotState ignored: slot " + slot + " does not hold " + akAgent.GetDisplayName())
         Return
     EndIf
+    If akAgent != None && allocatedAt != StorageUtil.GetFloatValue(akAgent, "Intel_TaskAllocatedAt", -1.0)
+        Return
+    EndIf
     SlotStates[slot] = newState
     String taskOrigin = ""
     String taskReason = ""
-    Float allocatedAt = -1.0
     If akAgent != None
         StorageUtil.SetIntValue(akAgent, "Intel_State", newState)
         taskOrigin = StorageUtil.GetStringValue(akAgent, "Intel_TaskOrigin")
         taskReason = StorageUtil.GetStringValue(akAgent, "Intel_TaskReason")
-        allocatedAt = StorageUtil.GetFloatValue(akAgent, "Intel_TaskAllocatedAt", -1.0)
     EndIf
     IntelEngine.UpdateSlotState(slot, akAgent, newState, SlotTaskTypes[slot], SlotTargetNames[slot], taskOrigin, allocatedAt, taskReason)
 EndFunction
@@ -1386,27 +2068,56 @@ Bool Function SetStateOfTask(Int slot, Actor akAgent, Int newState, Float began,
 EndFunction
 
 Function TakeOffLate(Actor npc)
-    {A look at somebody's task takes several frames, and in any of them the task can be called off or replaced. What the
-    look put on them after that comes off again: with no task now, every order of ours; with another by now, the wait, and
-    its own walk and goal are theirs again (NPCTasks.LeadIsOver, Travel.CalledOffMeanwhile).}
+    {An older callback can finish during the next order. Undo a stray package only while the
+    same owner still holds the actor. Waits, escort legs and return trips own their own links.}
     Int stateNow = StorageUtil.GetIntValue(npc, "Intel_State", -1)
-    ObjectReference goal = None
-    If stateNow > 1
-        ActorUtil.RemovePackageOverride(npc, SandboxNearPlayerPackage)
-    Else
+    Float stamp = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    If stateNow < 0
+        ; A fetched actor can have no task of their own and still be travelling with another.
+        ; ClearSlot retains its agent alias while releasing the target. That retiring
+        ; alias is not another owner's claim on a cancelled actor.
+        Int retiring = FindSlotByAgent(npc)
+        If HasOtherErrand(retiring, npc) || StorageUtil.GetIntValue(npc, "Intel_State", -1) >= 0
+            Return
+        EndIf
         RemoveIntelPackages(npc, false)
-    EndIf
-    If stateNow >= 0
-        goal = StorageUtil.GetFormValue(npc, "Intel_DestMarker") as ObjectReference
-        If goal == None
+        If StorageUtil.GetIntValue(npc, "Intel_State", -1) >= 0 || StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) >= 0
+            Return
+        EndIf
+        PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
+    ElseIf stateNow == 1
+        ; Looking up the alias can yield. Read the current route only afterwards. A waypoint
+        ; is the active leg even though the task still records its final destination.
+        Int slot = FindSlotByAgent(npc)
+        If slot < 0 || SlotStates[slot] != 1 || !HoldsTask(slot, npc, stamp) || StorageUtil.GetIntValue(npc, "Intel_State", -1) != 1 || StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) >= 0
+            Return
+        EndIf
+        ; Dispatch owns its own package (including a stalker's sneak pace), as does a
+        ; ride while it is starting up before Intel_RidePace is recorded.
+        If SlotTaskTypes[slot] == "story" || StorageUtil.GetIntValue(npc, "Intel_Ride") != 0
+            Return
+        EndIf
+        ObjectReference goal = StorageUtil.GetFormValue(npc, "Intel_CurrentWaypoint") as ObjectReference
+        If !goal && StorageUtil.GetIntValue(npc, "Intel_ErrandTicket") > 0
+            ; SendErrandLeg owns the safe link. Its raw shop/chair may be unloaded and
+            ; freed. Preserve the stand-in, or let WalkErrandAgain supply a missing one.
+            Return
+        EndIf
+        If !goal
+            goal = StorageUtil.GetFormValue(npc, "Intel_DestMarker") as ObjectReference
+        EndIf
+        If !goal
             goal = StorageUtil.GetFormValue(npc, "Intel_TargetNPC") as ObjectReference
         EndIf
-        Int slot = FindSlotByAgent(npc)
-        If stateNow == 1 && slot >= 0
-            ActorUtil.AddPackageOverride(npc, GetTravelPackage(SlotSpeeds[slot]), PRIORITY_TRAVEL, 1)
+        If !goal
+            Return
         EndIf
+        RemoveIntelPackages(npc, false)
+        PO3_SKSEFunctions.SetLinkedRef(npc, goal, IntelEngine_TravelTarget)
+        ActorUtil.AddPackageOverride(npc, GetTravelPackage(SlotSpeeds[slot]), PRIORITY_TRAVEL, 1)
+    Else
+        Return
     EndIf
-    PO3_SKSEFunctions.SetLinkedRef(npc, goal, IntelEngine_TravelTarget)
     If npc.Is3DLoaded()
         npc.EvaluatePackage()
     EndIf
@@ -1435,10 +2146,44 @@ Function SetSlotDeadline(Int slot, Float deadline)
     ReferenceAlias agentAlias = GetAgentAlias(slot)
     If agentAlias
         Actor agent = agentAlias.GetActorReference()
-        If agent
+        ; The alias lookup may finish after another trip has changed the slot.
+        If agent && SlotDeadlines[slot] == deadline
             StorageUtil.SetFloatValue(agent, "Intel_Deadline", deadline)
         EndIf
     EndIf
+EndFunction
+
+Function RetireDelivery(Int slot, Actor agent, Actor recipient, Float nowOn)
+    {When a new order takes another slot while we deliver, immediately free the
+    old message's two aliases. The sender, messenger and recipient keep their
+    current packages, keys and history. The normal sweep handles ambiguous cases.}
+    If slot < 0 || slot >= MAX_SLOTS || !agent || !recipient || nowOn < 0.0
+        Return
+    EndIf
+    Int other = FindSlotByAgent(agent)
+    If other < 0 || other == slot
+        Return
+    EndIf
+    ReferenceAlias carrier = GetAgentAlias(slot)
+    ReferenceAlias addressed = GetTargetAlias(slot)
+    If !carrier || !addressed || addressed.GetActorReference() != recipient || carrier.GetActorReference() != agent
+        Return
+    EndIf
+    If SlotStates[slot] != 0 || SlotTaskTypes[slot] != "deliver_message" || SlotStates[other] <= 0 || StorageUtil.GetFloatValue(agent, "Intel_TaskAllocatedAt", -1.0) != nowOn
+        Return
+    EndIf
+    ; The slot is reserved by its agent alias until all of the old tracking is gone.
+    SlotTaskTypes[slot] = ""
+    SlotTargetNames[slot] = ""
+    SlotDeadlines[slot] = 0.0
+    SlotSpeeds[slot] = 0
+    IntelEngine.ResetDepartureSlot(slot, None)
+    IntelEngine.ResetOffScreenSlot(slot)
+    IntelEngine.DisarmProximityArrival(slot)
+    IntelEngine.ClearSlotState(slot)
+    addressed.Clear()
+    carrier.Clear()
+    PushDashboardState()
 EndFunction
 
 Bool Function HandOverSlot(Int slot, Actor akAgent)
@@ -1494,11 +2239,19 @@ Function ClearSlotRestoreFollower(Int slot, Actor akAgent)
 EndFunction
 
 Bool Function ClaimEnd(Int slot, Actor akAgent, String taskType)
+    Return ClaimCurrentEnd(slot, akAgent, taskType, -1.0)
+EndFunction
+
+Bool Function ClaimCurrentEnd(Int slot, Actor akAgent, String taskType, Float began)
     {One end per task: true for whoever gets to it first, and from there on no look touches it (state 0). The poll, the
     arrival at close range and the deadline can all see the end in the same moment, and each brought the task to its end:
     a guard remembered one escort as done and as not done (a test game, 2026-12-23).
     The state is read and written together, with no call to anything else in between.}
     If !SlotHolds(slot, akAgent) || SlotTaskTypes[slot] != taskType
+        Return false
+    EndIf
+    ; A fresh trip can have the very same actor, slot and kind after a line of dialogue.
+    If began >= 0.0 && StorageUtil.GetFloatValue(akAgent, "Intel_TaskAllocatedAt", -1.0) != began
         Return false
     EndIf
     Int[] states = SlotStates
@@ -1620,16 +2373,20 @@ Bool Function PlayerJustSpokeNear(Actor npc)
     Return dist > 0.0 && dist <= CANCEL_EARSHOT_DISTANCE
 EndFunction
 
+Bool Function PlayerSpokeSince(Actor npc, Float startedRT)
+    {See PlayerSpokeSinceTaskBegan: for anything else that began at startedRT.}
+    If !PlayerJustSpokeNear(npc)
+        Return false
+    EndIf
+    Float nowRT = Utility.GetCurrentRealTime()
+    Return startedRT <= 0.0 || nowRT < startedRT || IntelEngine.GetSecondsSincePlayerSpoke() < nowRT - startedRT
+EndFunction
+
 Bool Function PlayerSpokeSinceTaskBegan(Actor npc)
     {Has the player just said something near them, and after their task began? The words that sent them off came before it,
     and their reaction to their own setting off has no line of the player's behind it. Both spans run on the clock scripts
     count on. No stamp (dropped at every load), or one of another session: the task is older than anything said now.}
-    If !PlayerJustSpokeNear(npc)
-        Return false
-    EndIf
-    Float startedRT = StorageUtil.GetFloatValue(npc, "Intel_TaskStartedRT", 0.0)
-    Float nowRT = Utility.GetCurrentRealTime()
-    Return startedRT <= 0.0 || nowRT < startedRT || IntelEngine.GetSecondsSincePlayerSpoke() < nowRT - startedRT
+    Return PlayerSpokeSince(npc, StorageUtil.GetFloatValue(npc, "Intel_TaskStartedRT", 0.0))
 EndFunction
 
 Bool Function IsTalkingWithPlayer(Actor npc)
@@ -1735,12 +2492,32 @@ Bool Function FollowOrderedWhileLingering(Actor npc)
     Return false
 EndFunction
 
+Bool Function LingerTaken(Actor npc, Float began, Int phase)
+    ; A different order can have come in while the stay, follow or home was being looked up. Read the
+    ; agent's stamp last, after checking both the people in slots and those waiting without one.
+    ; A stamped order can still be live when its alias temporarily reads nobody.
+    ; The actor alone, or an old slot already reused by somebody else, is not enough.
+    If phase >= 1 && began >= 0.0
+        Int slot = StorageUtil.GetIntValue(npc, "Intel_Slot", -1)
+        If slot >= 0 && slot < MAX_SLOTS && SlotStates[slot] > 0 && SlotTaskTypes[slot] == StorageUtil.GetStringValue(npc, "Intel_TaskType")
+            ReferenceAlias held = GetAgentAlias(slot)
+            If !held || held.GetActorReference() == None
+                Return true
+            EndIf
+        EndIf
+    EndIf
+    Return WaitsWithoutSlot(npc) || FindSlotByActor(npc) >= 0 || !StillOn(npc, began, phase)
+EndFunction
+
 Function ReleaseLinger(Actor npc)
     {Remove sandbox override and send NPC back where they belong.
     NPCs with schedule AI (eat, sleep, patrol) are trusted to handle themselves.
     NPCs with only sandbox AI or no AI get a walk-home fallback so they don't
     stand frozen at the linger location forever.
     Shared by Travel, StoryEngine, and NPCTasks.}
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int phase = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+    ObjectReference priorLink = npc.GetLinkedRef(IntelEngine_TravelTarget)
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalPurpose")
     IntelEngine_Speech.VisitHint(npc, 0)
     StorageUtil.UnsetStringValue(npc, "Intel_ArrivalTopic")
@@ -1749,14 +2526,14 @@ Function ReleaseLinger(Actor npc)
     ; at a marker at their feet. It comes off with the visit. It used to stay on when the visit ended before they were
     ; "at ease", with nothing left to walk to and nothing that took it off again for an hour or two: they stood rooted to
     ; the spot, and no other mod's package could move them (Ysolda, 2026-12-12).
-    If StorageUtil.GetIntValue(npc, "Intel_VisitStands") == 1 && FindSlotByActor(npc) < 0 && !WaitsWithoutSlot(npc)
+    If StorageUtil.GetIntValue(npc, "Intel_VisitStands") == 1 && !LingerTaken(npc, began, phase)
         ActorUtil.RemovePackageOverride(npc, TravelPackage_Walk)
         DebugMsg("Linger release: " + npc.GetDisplayName() + " no longer stands where they arrived")
     EndIf
     StorageUtil.UnsetIntValue(npc, "Intel_VisitStands")
     StorageUtil.UnsetFloatValue(npc, "Intel_VisitStoodTalking")
     DebugMsg("Linger release START: " + npc.GetDisplayName() + " [formID=" + npc.GetFormID() + ", 3Dloaded=" + npc.Is3DLoaded() + ", isTeammate=" + npc.IsPlayerTeammate() + "]")
-    If FindSlotByActor(npc) >= 0 || WaitsWithoutSlot(npc)
+    If LingerTaken(npc, began, phase)
         ; A new IntelEngine task holds them, as its agent or as the person being fetched or escorted (or waiting at
         ; their meeting without a slot, B3). Its packages and its travel target are in place; the sandbox of that
         ; task may be this same package. Nothing of theirs is touched: only the old linger is forgotten.
@@ -1765,35 +2542,54 @@ Function ReleaseLinger(Actor npc)
         StorageUtil.UnsetIntValue(npc, "Intel_LingerFarTicks")
         Return
     EndIf
+    If FollowIsPaused(npc) && !SecondLegAhead(npc)
+        ResumeFollow(npc)      ; (somebody who was escorted here and waited for the player)
+    EndIf
+    If LingerTaken(npc, began, phase)
+        Return
+    EndIf
     ActorUtil.RemovePackageOverride(npc, SandboxNearPlayerPackage)
     DebugMsg("Linger release: removed sandbox from " + npc.GetDisplayName())
     ; Released while still on the approach (a rescued victim walking up to the player): the approach's walk
     ; override would stay behind with nothing to walk to.
     If StorageUtil.GetIntValue(npc, "Intel_MeetingLingerApproaching") == 1
+        If LingerTaken(npc, began, phase)
+            Return
+        EndIf
         ActorUtil.RemovePackageOverride(npc, TravelPackage_Walk)
         StorageUtil.UnsetIntValue(npc, "Intel_MeetingLingerApproaching")
     EndIf
     npc.ClearLookAt()
+    Bool clearLink = false
+    Bool staysSomewhere = IntelEngine_Speech.StayOpen(npc)
+    If staysSomewhere
+        If LingerTaken(npc, began, phase)
+            Return
+        EndIf
+        IntelEngine_Stay.BackToIt(self, npc)
+    EndIf
     ; NPCs with schedule-based AI (eat, sleep, patrol, travel) can handle
     ; returning to their routine on their own. NPCs with ONLY sandbox AI
     ; (common for modded followers) will just sandbox wherever they are,
     ; which looks broken if they're displaced. Walk those home instead.
-    If npc.IsPlayerTeammate()
-        PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
-        DebugMsg("Linger release: " + npc.GetDisplayName() + " is teammate -> cleared linked ref")
+    If staysSomewhere
+        ; (see to above)
+    ElseIf npc.IsPlayerTeammate()
+        clearLink = true
+        DebugMsg("Linger release: " + npc.GetDisplayName() + " is teammate")
     ElseIf IsFollowingPlayer(npc) || IntelEngine.StoryPartyHeld(npc) || StorageUtil.GetFormValue(npc, "Intel_OutingPackage") != None
         ; (Or of the player's party by the living world's own reading: one who waits on the player's word.)
         ; Recruited through a follow system that does not set the teammate flag (SeverActions' casual follow,
         ; a follower framework). Sending them home here put a priority-100 walk override on top of the follow
         ; package: they walked off instead of following, and nothing ever took that override away again.
-        PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
-        DebugMsg("Linger release: " + npc.GetDisplayName() + " is following the player -> cleared linked ref")
+        clearLink = true
+        DebugMsg("Linger release: " + npc.GetDisplayName() + " is following the player")
     ElseIf IntelEngine.HasNonSandboxAI(npc) && !IntelEngine_Speech.OnceFollowed(npc)
         ; (Not for someone who once followed the player. A follower mod gives its people a round of "stay where you
         ; are": Heidi, come to the player at the Riverwood Trader with a story, stood there for good afterwards,
         ; her own packages being a sleep and a sandbox at wherever she is, which the test above takes for a daily
         ; round as it takes nearly every package. They are walked home, below.)
-        PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
+        clearLink = true
         DebugMsg("Linger release: " + npc.GetDisplayName() + " has schedule AI -> relying on base packages")
     Else
         ; Sandbox-only or no AI: send them back where they belong.
@@ -1812,14 +2608,23 @@ Function ReleaseLinger(Actor npc)
         If destRef != None
             If !npc.Is3DLoaded()
                 ; Player can't see: teleport silently, no override needed
+                If npc.GetLinkedRef(IntelEngine_TravelTarget) != priorLink || LingerTaken(npc, began, phase)
+                    Return
+                EndIf
                 SetDownAtHome(npc, destRef)
-                PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
+                clearLink = true
                 DebugMsg("Linger release: " + npc.GetDisplayName() + " sandbox-only AI, not loaded -> teleported home")
             Else
                 ; Player can see: walk naturally
+                If npc.GetLinkedRef(IntelEngine_TravelTarget) != priorLink || LingerTaken(npc, began, phase)
+                    Return
+                EndIf
                 PO3_SKSEFunctions.SetLinkedRef(npc, destRef, IntelEngine_TravelTarget)
                 ; The walk belongs to no task slot, so it is remembered: CheckWalkHomeActors puts it on at its next look
                 ; and takes it off again once they are home, out of sight, recruited, or WALK_HOME_MAX_HOURS have passed.
+                If LingerTaken(npc, began, phase)
+                    Return
+                EndIf
                 WalkHomeSoon(npc)
                 If InAPrivateScene(npc)
                     ; Not now: the walk home is remembered and begins a while after the scene (CheckWalkHomeActors).
@@ -1830,12 +2635,22 @@ Function ReleaseLinger(Actor npc)
                 DebugMsg("Linger release: " + npc.GetDisplayName() + " sandbox-only AI, 3D loaded -> walking home")
             EndIf
         Else
-            PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
+            clearLink = true
             DebugMsg("Linger release: " + npc.GetDisplayName() + " sandbox-only AI, no home/editor location -> sandbox in place")
         EndIf
     EndIf
+    ; A link another package put on during this release belongs to it.
+    If clearLink
+        If npc.GetLinkedRef(IntelEngine_TravelTarget) != priorLink || LingerTaken(npc, began, phase)
+            Return
+        EndIf
+        PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)
+    EndIf
     npc.EvaluatePackage()
     DebugMsg("Linger release DONE: " + npc.GetDisplayName() + " EvaluatePackage called")
+    If LingerTaken(npc, began, phase)
+        Return
+    EndIf
     StorageUtil.UnsetIntValue(npc, "Intel_LingerFarTicks")
     StorageUtil.UnsetFloatValue(npc, "Intel_LingerLastDist")
     StorageUtil.UnsetIntValue(npc, "Intel_UnlockedHomeCellId")
@@ -1854,6 +2669,24 @@ String Function GetNPCTaskType(Actor npc)
     Return StorageUtil.GetStringValue(npc, "Intel_TaskType")
 EndFunction
 
+Function ReportWalkerBusy(Actor npc, Bool requested)
+    ; Only a new direct request warrants a reply. The dashboard already
+    ; reports its result. TellFailure suppresses repeats for two minutes.
+    If requested
+        TellFailure(npc, npc.GetDisplayName() + " cannot take on another task right now.")
+    EndIf
+EndFunction
+
+Bool Function WalkerChangingOrder(Actor npc, Bool requested)
+    ; Treat a walker whose task is starting or ending as busy even while
+    ; they are out of the faction. Never substitute a meeting explanation.
+    If ColumnInProgress && Travel.WalkingTogether(npc) && !Travel.MayLeaveColumn(npc)
+        ReportWalkerBusy(npc, requested)
+        Return true
+    EndIf
+    Return false
+EndFunction
+
 Bool Function IsDuplicateTask(Actor npc, String taskType, String target)
     {Returns true if NPC is already doing the exact same task. Caller should return false.}
     If !npc.IsInFaction(IntelEngine_TaskFaction)
@@ -1862,6 +2695,11 @@ Bool Function IsDuplicateTask(Actor npc, String taskType, String target)
     ; B3: waiting at their meeting without a slot. As for one in a slot (below): no other task replaces the meeting
     ; until they have met the player.
     If WaitsWithoutSlot(npc)
+        ; The travelling company shares a task place, not an appointment.
+        ; Real meetings remain protected even if an actor appears in both.
+        If ColumnInProgress && Travel.MayLeaveColumn(npc)
+            Return GetNPCTaskType(npc) == taskType && StorageUtil.GetStringValue(npc, "Intel_Target") == target
+        EndIf
         If StorageUtil.GetIntValue(npc, "Intel_MeetingLingering") != 1
             DebugMsg("New " + taskType + " task ignored: " + npc.GetDisplayName() + " is on a scheduled meeting (waiting without a slot)")
             Return true
@@ -1895,15 +2733,64 @@ EndFunction
 
 Function OverrideExistingTask(Actor npc)
     {If NPC is already on a task, clear it to make room for the new one.}
+    OverrideForTrip(npc, -1.0, false, -1.0, false)
+EndFunction
+
+Bool Function OverrideForTrip(Actor npc, Float previousTask, Bool onward, Float beforeBooking, Bool checkOrder)
+    {The caller can yield to a newer order when it asks Core to replace a task. Compare at the point
+    of handoff, after the alias lookup. A task or appointment that has ended frees its place.}
+    LetClearingEnd(npc)
+    Int existingSlot = -1
+    Bool parked = false
     If npc.IsInFaction(IntelEngine_TaskFaction)
-        Int existingSlot = FindSlotByAgent(npc)
+        existingSlot = FindSlotByAgent(npc)
         If existingSlot >= 0
             DebugMsg(npc.GetDisplayName() + " overriding active task in slot " + existingSlot)
+        Else
+            parked = WaitsWithoutSlot(npc)
+        EndIf
+    ElseIf ColumnInProgress && Travel.WalkingTogether(npc)
+        ; A teardown started after the player confirmed. Do not write
+        ; the new task over a walk that is still releasing this actor.
+        Return false
+    EndIf
+    If checkOrder
+        Bool left = existingSlot >= 0 && !SlotHolds(existingSlot, npc)
+        If left
+            ; Over, replaced or parked while its slot was looked up. The stamp below tells which.
+            existingSlot = -1
+            parked = WaitsWithoutSlot(npc)
+        EndIf
+        Float activeTask = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+        If activeTask >= 0.0 && (activeTask != previousTask || (left && !parked))
+            Return false
+        EndIf
+        If onward
+            Float booked = StorageUtil.GetFloatValue(npc, "Intel_ScheduledStartTime", -1.0)
+            If booked >= 0.0 && booked != beforeBooking
+                Return false
+            EndIf
+        EndIf
+    EndIf
+    If parked && ColumnInProgress && Travel.WalkingTogether(npc)
+        ; A busy lease is a refusal, not a request to cancel after the
+        ; replacement order has already been refused.
+        If !Travel.LeaveForOrder(npc, previousTask)
+            Return false
+        EndIf
+    ElseIf existingSlot >= 0 || parked
+        ; Carry the follow through either teardown so nobody follows for a moment between tasks.
+        StorageUtil.SetIntValue(npc, "Intel_FollowCarried", 1)
+        If existingSlot >= 0
             ClearSlot(existingSlot, true)
-        ElseIf WaitsWithoutSlot(npc)
-            ; B3: the same for a wait at a meeting without a slot (ClearSlot would have ended it in one).
-            DebugMsg(npc.GetDisplayName() + " overriding their wait at a meeting without a slot")
+        Else
             Travel.EndWaitWithoutSlot(npc)
+        EndIf
+        StorageUtil.UnsetIntValue(npc, "Intel_FollowCarried")
+        ; A group order in the middle of a handoff first releases its own
+        ; actor. Never put an unrelated task over that closing transaction.
+        If parked && ColumnInProgress && Travel.WalkingTogether(npc)
+            Return false
         EndIf
     EndIf
     ReleaseStoryClaims(npc)
@@ -1913,6 +2800,7 @@ Function OverrideExistingTask(Actor npc)
     If NPCTasks
         NPCTasks.ForgetLinger(npc, false)
     EndIf
+    Return true
 EndFunction
 
 Function ReleaseStoryClaims(Actor npc)
@@ -1947,6 +2835,7 @@ Float Property PROMPT_SECONDS_TASK = 30.0 AutoReadOnly   ; 4.2: time to say it a
 Faction _carriageSystemFaction
 Faction _currentFollowerFaction
 Faction _severFollowingFaction
+Faction _severWaitingFaction
 Faction _jobCarriageFaction
 Faction _ferrySystemFaction
 Faction _ownCarriageFaction
@@ -1968,7 +2857,9 @@ Function ResolveSoftForms()
         _ownCarriageFaction = Game.GetFormFromFile(0x00007890, "HearthFires.esm") as Faction ; BYOHCarriageDriverFaction
     EndIf
     _severFollowingFaction = None
+    _severWaitingFaction = None
     If Game.IsPluginInstalled("SeverActions.esp")
+        _severWaitingFaction = Game.GetFormFromFile(0x0012D489, "SeverActions.esp") as Faction
         _severFollowingFaction = Game.GetFormFromFile(0x000F0809, "SeverActions.esp") as Faction   ; SeverActions_ActivelyFollowing
     EndIf
     _softFormsResolved = true
@@ -1976,7 +2867,7 @@ EndFunction
 
 Bool Function IsFollowingPlayer(Actor npc)
     {True when some follow system has this NPC with the player right now: the vanilla teammate flag, the vanilla
-    follower faction, or SeverActions' follow (which sets neither).}
+    follower faction, SeverActions' follow or SkyrimNet's (which set neither). Also while it is paused for an errand.}
     If npc == None
         Return false
     EndIf
@@ -1993,10 +2884,14 @@ Bool Function IsFollowingPlayer(Actor npc)
     If _severFollowingFaction && npc.GetFactionRank(_severFollowingFaction) >= 0
         Return true
     EndIf
-    Return false
+    Return SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1
 EndFunction
 
 Bool Function IsUnsuitableTaskAgent(Actor npc)
+    Return DrivesOrFerries(npc) || HeldByTheGame(npc)
+EndFunction
+
+Bool Function DrivesOrFerries(Actor npc)
     {NPCs that must never be given a travel, fetch, escort, search or delivery task.
     Carriage drivers: the LLM hears "let's go" in their own lines and fires a travel action; the travel override
     pulls them off the cart, the carriage service is broken from then on, and face to face the task could not
@@ -2014,9 +2909,6 @@ Bool Function IsUnsuitableTaskAgent(Actor npc)
     EndIf
     If (_jobCarriageFaction && npc.IsInFaction(_jobCarriageFaction)) || (_ferrySystemFaction && npc.IsInFaction(_ferrySystemFaction)) \
         || (_ownCarriageFaction && npc.IsInFaction(_ownCarriageFaction))
-        Return true
-    EndIf
-    If HeldByTheGame(npc)
         Return true
     EndIf
     Return false
@@ -2042,6 +2934,7 @@ Bool Function RefusesTask(Actor npc, String caller)
     If npc == None
         Return true
     EndIf
+    LetClearingEnd(npc)
     If HeldByTheGame(npc)
         DebugMsg(caller + ": " + npc.GetDisplayName() + " is held by a quest of the game right now (its scene, its package, or an objective of the player's) - not sent")
         TellFailure(npc, npc.GetDisplayName() + " cannot leave what is going on here right now: nothing was set in motion.")
@@ -2204,8 +3097,13 @@ Function LetGoOfPace(Actor npc, Package pace)
     where that way ended. (Uthgerd, whose visit was over, stood in the inn for 29 minutes with the walk home on her and
     put on "afresh" every 22 seconds; taken off, seen gone and put on again, she was out of the door in 20 seconds: test
     game, 2026-12-23.) The caller asks again afterwards whether they are still the caller's to send.}
+    If !RideOff(npc)      ; (4.4: a rider's second one with it. It goes on again at the next look, with the goal they have then)
+        Return
+    EndIf
     ActorUtil.RemovePackageOverride(npc, pace)
-    npc.EvaluatePackage()
+    If npc.Is3DLoaded()
+        npc.EvaluatePackage()
+    EndIf
     Utility.Wait(0.3)
 EndFunction
 
@@ -2413,7 +3311,10 @@ Function CheckWalkHomeActors()
                     ; Nobody is watching: finish the walk where they belong. "Home" can be a location's map
                     ; marker when nothing better was known; their own editor spot is the real place, or the home
                     ; the player gave them (SeverActions).
-                    ObjectReference given = IntelEngine_Speech.GivenHome(npc)
+                    ObjectReference given = IntelEngine_Speech.StayMarker(npc)     ; (IntelEngine_Stay.BackToIt)
+                    If given == None
+                        given = IntelEngine_Speech.GivenHome(npc)
+                    EndIf
                     If given != None
                         SetDownAtHome(npc, given)
                     ElseIf home != None && InPlayersRoom(IntelEngine.GetEditorLocationRef(npc))
@@ -2454,6 +3355,10 @@ Bool Function OwnsPackagesOf(Actor npc)
         Return true
     EndIf
     If Schedule && Schedule.HoldsActor(npc)
+        Return true
+    EndIf
+    ; A stay has no task slot. Only its own low priority leisure package is accounted for.
+    If IntelEngine_Speech.StayOpen(npc) && StorageUtil.GetIntValue(npc, "Intel_StayLoose", 0) == 0
         Return true
     EndIf
     ; B3: one who waits at their meeting without a slot keeps the package of the trip's wait (Travel.ParkWaiter).
@@ -2551,6 +3456,7 @@ Function SweepIfDue()
     EndIf
     ; Those the mod made who are to go once the game no longer holds their body (it keeps its own time).
     LookAtLeaving()
+    RidesOver()
     IntelEngine_Doors.LookAtHomes()     ; 4.3: homes nobody needs open any more
 EndFunction
 
@@ -2562,8 +3468,13 @@ Function SweepStalePackages(Bool atOnce = false)
     releases them on the first sighting.}
     CheckWalkHomeActors()
     ValidateSlots()
+    RidesOver()
+    If Travel
+        Travel.HorsesHome()
+    EndIf
     Float nowGame = Utility.GetCurrentGameTime()
-    Int[] ids = new Int[6]
+    Int[] ids = new Int[9]
+    PutRidePackages(ids, 6)
     ids[0] = TravelPackage_Walk.GetFormID()
     ids[1] = TravelPackage_Jog.GetFormID()
     ids[2] = TravelPackage_Run.GetFormID()
@@ -2934,24 +3845,23 @@ Bool Function IsCarriageDriver(Actor npc)
 EndFunction
 
 Function DismissFollowerForTask(Actor npc)
-    {Prepare NPC for a new IntelEngine task: take off what makes them follow the player (SkyrimNet's FollowPlayer
-    package, SeverActions' casual follow), IntelEngine's own package overrides and the vanilla follower flag.
+    {Prepare NPC for a new IntelEngine task: pause what makes them follow the player (PauseFollow; ResumeFollow when the task is
+    over), take off IntelEngine's own package overrides and the vanilla follower flag.
 
     Other mods' PapyrusUtil overrides stay. They used to be wiped here (ActorUtil.ClearPackageOverride), which cost
     follower frameworks their packages with nothing to put them back (galanx/IntelEngine-GamePlugin#38, seen with
     Nether's Follower Framework and without it). The wipe was for SkyrimNet's follow package: SetPlayerTeammate(false)
     only clears the vanilla follower flag, and with that package still on her Ingrid followed the player for an hour
-    and a half instead of walking to the Western Watchtower. It is taken off by name now.
+    and a half instead of walking to the Western Watchtower. It is paused now.
     IntelEngine's task functions (GoToLocation, FetchNPC, etc.) apply their own packages right after this call.
     (Doc comment after Gerkinfeltser's pull request #31, which made the same fix for 3.8.)
 
     Note: EvaluatePackage is NOT called here: callers apply their own packages first, then evaluate. This prevents
     a brief gap where the NPC has no overrides and reverts to default AI.}
 
-    ; What makes them follow the player is taken off by name: SkyrimNet's own follow, SeverActions' casual follow, and
-    ; anything of IntelEngine's still on them. Every other mod's package overrides stay where they are. All of them
-    ; used to be wiped here (ActorUtil.ClearPackageOverride), which cost other mods their own data: Nether's Follower
-    ; Framework lost the "home base" it keeps as such an override (GitHub #38).
+    ; Every other mod's package overrides stay where they are. All of them used to be wiped here
+    ; (ActorUtil.ClearPackageOverride), which cost other mods their own data: Nether's Follower Framework lost the "home base"
+    ; it keeps as such an override (GitHub #38).
     ; Somebody on an outing with the player (Quests.OnOutingOffer) is the player's follower for its length only: the
     ; outing ends here without a word, and they are not given back to the player as a follower when the task is over.
     Bool outingGuest = False
@@ -2963,27 +3873,33 @@ Function DismissFollowerForTask(Actor npc)
     ; blocks catch-up while our package runs and ReleaseAgent removes our mark.
     If !outingGuest && IntelEngine_API.IsFrameworkFollower(npc)
         RemoveIntelPackages(npc, false)
-        MarkAwayOnErrand(npc)
+        PauseFollow(npc)
         Return
     EndIf
-    If SkyrimNetApi.HasPackage(npc, "FollowPlayer") == 1
-        SkyrimNetApi.UnregisterPackage(npc, "FollowPlayer")
-        StorageUtil.SetIntValue(npc, "Intel_WasAccompanying", 1)
-        DebugMsg(npc.GetDisplayName() + ": SkyrimNet's FollowPlayer package removed for the task")
-    EndIf
-    IntelEngine.StopCasualFollow(npc)
     RemoveIntelPackages(npc, false)
+    If outingGuest
+        EndCasualFollow(npc)
+    EndIf
 
     ; H39: for the game they are told to wait until the errand is over (MarkAwayOnErrand). Before the flag goes:
     ; the mark asks it.
-    MarkAwayOnErrand(npc)
+    PauseFollow(npc)
 
     ; Also clear vanilla follower state so the engine doesn't re-apply follow AI
     If npc.IsPlayerTeammate()
         If !outingGuest
             StorageUtil.SetIntValue(npc, "Intel_WasFollower", 1)
+            If !_softFormsResolved
+                ResolveSoftForms()
+            EndIf
+            If _currentFollowerFaction && npc.GetFactionRank(_currentFollowerFaction) >= 0
+                StorageUtil.SetIntValue(npc, "Intel_WasInParty", 1)   ; (LeftTheParty)
+            EndIf
         EndIf
         npc.SetPlayerTeammate(false)
+        If !outingGuest
+            StorageUtil.FormListAdd(self, "Intel_FollowsPaused", npc, false)
+        EndIf
         DebugMsg("Dismissed follower: " + npc.GetDisplayName())
     EndIf
 EndFunction
@@ -2996,8 +3912,8 @@ Function MarkAwayOnErrand(Actor npc)
     went out of the inn's door and stood beside the player again eight seconds later, twice (the user, 2026-12-14:
     "why did Anja when she wanted to travel to whiterun, keep teleporting behind the player again?"). Taking the
     teammate flag off told such a watch nothing. "Told to wait" is the game's own word for a follower who is not
-    to be fetched, and every such watch asks it. Only for a follower of the player (the flag, or the game's follower
-    faction), and only where the value is 0: somebody the player told to wait is left as they are, now and after.
+    to be fetched, and every such watch asks it. Only for whoever walks with the player (IsFollowingPlayer; until 4.3 not for
+    SkyrimNet's follow or SeverActions' casual one), and only where the value is 0: somebody the player told to wait is left as they are, now and after.
     Taken back in ReleaseAgent, where every task ends. (The living world reads the value too; for somebody on a
     task of ours it counts as 0 there: LivingWorldLives.cpp ReadPartyOrder.)}
     If npc == None || StorageUtil.GetIntValue(npc, "Intel_ErrandWait") == 1
@@ -3008,11 +3924,7 @@ Function MarkAwayOnErrand(Actor npc)
     EndIf
     ; (No variable here is called like the alias asked for below: the compiler keeps one spelling of a word for the
     ; whole script, and a variable's would become the alias name's.)
-    Bool ofTheParty = npc.IsPlayerTeammate()
-    If !ofTheParty && _currentFollowerFaction
-        ofTheParty = npc.GetFactionRank(_currentFollowerFaction) >= 0
-    EndIf
-    If !ofTheParty || npc.GetActorValue("WaitingForPlayer") != 0.0
+    If npc.GetActorValue("WaitingForPlayer") != 0.0 || !IsFollowingPlayer(npc)
         Return
     EndIf
     ; The game's own follower: a wait order of earlier days leaves a timer on their alias (DialogueFollowerScript
@@ -3039,8 +3951,12 @@ Function EndAwayOnErrand(Actor npc)
         Return
     EndIf
     StorageUtil.UnsetIntValue(npc, "Intel_ErrandWait")
-    If npc.GetActorValue("WaitingForPlayer") == 1.0
+    ; (Told to wait by SeverActions since: then the value is that order's now, and stays.)
+    If npc.GetActorValue("WaitingForPlayer") == 1.0 && !ToldToWaitElsewhere(npc)
         npc.SetActorValue("WaitingForPlayer", 0.0)
+        If ToldToWaitElsewhere(npc)
+            npc.SetActorValue("WaitingForPlayer", 1.0)      ; (4.4: told so in that very moment: the player's word stands)
+        EndIf
     EndIf
 EndFunction
 
@@ -3062,11 +3978,11 @@ Function SetItemConfirmation(Int mode)
 EndFunction
 
 ; C23: "Not now" in a task's window (it was "Deny", and everybody within earshot was told that the player had refused: a
-; tavern full of people then felt sorry for the one refused). It is said kindly, and only the one who asked knows of it.
+; tavern full of people then felt sorry for the one refused). Only the one who asked knows the choice. It conveys no tone or reason.
 ; asWish: what they wanted, reading on from "wanted to" ("go to Riverwood").
 Function ToldNotNow(Actor npc, String asWish)
     String player = Game.GetPlayer().GetDisplayName()
-    InjectFact(npc, "wanted to " + asWish + "; " + player + " asked them in a friendly way to leave it for now, and they did")
+    InjectFact(npc, "did not go ahead with the plan to " + asWish + " because " + player + " said not now")
     DebugMsg("Task permission: " + npc.GetDisplayName() + " wanted to " + asWish + "; the player said not now, only they know")
 EndFunction
 
@@ -3075,9 +3991,31 @@ Int Function ShowTaskConfirmation(Actor npc, String promptText)
     return ShowTaskConfirmationForAction(npc, promptText, "")
 EndFunction
 
+Bool Function ComesOfOrder(Actor akWho, Form akTarget, String asName, String asContent, String asOrigin)
+    {4.4. "See The Ward Lines through" is one order, and it can start twice: as the errand of that story, and as a message or a trip the
+    model makes of the same words. True: the errand is the one choice there is, and this one is let go of without a word. While their
+    answer to the order is still being read it waits for that, ten seconds at most (Utility.Wait stands still in a pause); after that it
+    goes its way, and the offer is off the table. Asked right before the player is (DeliverMessage, FetchNPC, SearchForActor, GoToLocation).}
+    If akWho == None || asOrigin != "SkyrimNet dialogue action"
+        Return false
+    EndIf
+    Int left = 20
+    Int covers = IntelEngine_Speech.ErrandCovers(akWho, akTarget, asName, asContent, false)
+    While covers == 2 && left > 0
+        Utility.Wait(0.5)
+        left -= 1
+        covers = IntelEngine_Speech.ErrandCovers(akWho, akTarget, asName, asContent, left <= 0)
+    EndWhile
+    If covers == 1
+        DebugMsg(akWho.GetDisplayName() + ": " + asName + " comes of the order they already have")
+    EndIf
+    Return covers == 1
+EndFunction
+
 Int Function ShowTaskConfirmationForAction(Actor npc, String promptText, String actionName, String taskOrigin = "")
-    {Per-action confirmation prompt. Returns: 0=allow, 1=not now (they are told, kindly and alone: ToldNotNow), 2=nothing is said, 3=auto-follow this guide only.
-    Mode per action: 0=disabled, 1=followers only, 2=everyone.}
+    {Per-action confirmation prompt. Returns: 0=allow, 1=not now (only they are told: ToldNotNow), 2=nothing is said, 3=auto-follow this guide only.
+    Mode per action: 0=disabled, 1=followers only, 2=everyone.
+    Travel.IsAskedAbout says beforehand whether there will be a window for GoToLocation: change both together.}
 
     ; Per-action follower skip — checked BEFORE confirmation prompt
     If npc.IsPlayerTeammate() && actionName != "" && StoryEngine != None
@@ -3107,12 +4045,14 @@ Int Function ShowTaskConfirmationForAction(Actor npc, String promptText, String 
 
     ; A scheduled fetch or delivery was agreed to when it was scheduled; asking again when it starts meant
     ; that not answering in time dropped it without a word.
-    If actionName != "ItemErrand" && StorageUtil.GetIntValue(npc, "Intel_ScheduledExecution") == 1
+    ; (4.4: those two only, which are all that Schedule.RunScheduledTask starts with this mark. Any other order for the same person
+    ; in that moment used it up: a trip nobody had agreed to went ahead unasked, and the fetch that was agreed to was asked about.)
+    If (actionName == "FetchPerson" || actionName == "DeliverMessage") && StorageUtil.GetIntValue(npc, "Intel_ScheduledExecution") == 1
         StorageUtil.UnsetIntValue(npc, "Intel_ScheduledExecution")
         Return 0
     EndIf
 
-    If taskOrigin == "Director" || taskOrigin == "Second leg" || taskOrigin == "IntelEngine scout"
+    If taskOrigin == "Director" || taskOrigin == "Second leg" || taskOrigin == "Invitation" || taskOrigin == "IntelEngine scout"
         Return 0  ; Director-dispatched actions skip the confirmation prompt; so does a trip's second leg (its window named both)
     EndIf
 
@@ -3211,10 +4151,34 @@ String Function DetermineLatenessOutcome(Float actualGameTime, Float deadlineGam
     return IntelEngine.DetermineLatenessOutcome(deadlineGameTime, actualGameTime, MeetingGracePeriod)
 EndFunction
 
+Function PauseStuckChecks(Int slot, Actor npc)
+    ; Ambient hello lines can repeat more often than the three movement samples needed for a retry.
+    ; Skip the talking sample. Only an actual hold should erase the previous quiet samples.
+    If !npc.IsInCombat() && !npc.IsInDialogueWithPlayer() && IntelEngine.IsActorTalking(npc) && !IntelEngine.IsNPCSpeechPending(npc)
+        Float now = Utility.GetCurrentRealTime()
+        Float last = StorageUtil.GetFloatValue(npc, "Intel_AmbientPause", -1.0)
+        StorageUtil.SetFloatValue(npc, "Intel_AmbientPause", now)
+        ; The first line always gets a full reset. Subsequent barks cannot starve the quiet checks.
+        If last >= 0.0 && now >= last && now - last < 20.0
+            Return
+        EndIf
+    Else
+        StorageUtil.UnsetFloatValue(npc, "Intel_AmbientPause")
+    EndIf
+    IntelEngine.ResetStuckSlot(slot, npc)
+EndFunction
+
 Function InitializeStuckTrackingForSlot(Int slot, Actor npc)
     {Reset C++ StuckDetector and record task start time.}
-    IntelEngine.ResetStuckSlot(slot, npc)
-    StorageUtil.SetFloatValue(npc, "Intel_TaskStartTime", Utility.GetCurrentGameTime())
+    If npc == None
+        Return
+    EndIf
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Float now = Utility.GetCurrentGameTime()
+    If began == StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+        StorageUtil.SetFloatValue(npc, "Intel_TaskStartTime", now)
+        IntelEngine.ResetStuckSlot(slot, npc)
+    EndIf
 EndFunction
 
 Function InitializeDepartureTracking(Int slot, Actor npc)
@@ -3231,7 +4195,28 @@ Function InitOffScreenTracking(Int slot, Actor npc, ObjectReference dest)
     If npc == None || dest == None
         Return
     EndIf
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int taskState = StorageUtil.GetIntValue(npc, "Intel_State", -1)
     Float estimatedArrival = IntelEngine.CalculateDeadlineFromDistance(npc, dest, false, 0.5, 18.0)
+    If !StillOn(npc, began, taskState)
+        Return      ; (4.4: the way to somebody else's goal by now)
+    EndIf
+    ; The estimate includes a threefold safety margin and can exceed the whole time limit.
+    ; Reserve the final quarter hour for walking in. A fetch has two separate walks to finish:
+    ; leave a third of the window for them. Keep the half-hour minimum and the actual deadline.
+    If taskState == 3 && slot >= 0 && slot < MAX_SLOTS && (SlotTaskTypes[slot] == "fetch_npc" || SlotTaskTypes[slot] == "deliver_message" || SlotTaskTypes[slot] == "escort_target")
+        Float now = Utility.GetCurrentGameTime()
+        If !StillOn(npc, began, taskState)
+            Return
+        EndIf
+        Float latest = SlotDeadlines[slot] - 0.25 / 24.0
+        If SlotTaskTypes[slot] == "fetch_npc" && SlotDeadlines[slot] - now > 0.75 / 24.0
+            latest = SlotDeadlines[slot] - (SlotDeadlines[slot] - now) / 3.0
+        EndIf
+        If estimatedArrival > latest && latest > now + 0.5 / 24.0
+            estimatedArrival = latest
+        EndIf
+    EndIf
     IntelEngine.InitOffScreenTravel(slot, estimatedArrival, npc)
     IntelEngine.SetSlotOffscreenArrival(slot, estimatedArrival)
     StorageUtil.SetFloatValue(npc, "Intel_OffscreenArrival", estimatedArrival)
@@ -3286,10 +4271,18 @@ Function EnsureBuildingAccess(Actor npc)
     EndIf
 EndFunction
 
-Bool Function HandleOffScreenTravel(Int slot, Actor npc, ObjectReference dest)
+Bool Function HandleOffScreenTravel(Int slot, Actor npc, ObjectReference dest, Float began = -1.0)
     {Check if off-screen NPC should be teleported to destination.
     Returns true if teleported (caller should handle arrival).
-    Returns false if still in transit (do nothing).}
+    Returns false if still in transit (do nothing).
+    4.4. began: the task the destination was read for (its stamp; left out: the one they are on as this is called). Nearly all
+    that is asked here gives others a turn, the wait at the end above all, and in it that task can be called off or another one
+    begin: they were set down at the old goal all the same, and the new task was told that it had arrived. So whose task it is
+    is asked again right before anything is done to them, and before the answer (HoldsTask). False then too: whoever called has
+    nothing to do with them any more.}
+    If began < 0.0
+        began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    EndIf
     Int status = IntelEngine.CheckOffScreenProgress(slot, npc, Utility.GetCurrentGameTime())
     Float now = Utility.GetCurrentRealTime()
     Float lastDiag = StorageUtil.GetFloatValue(npc, "Intel_OffscreenDiagAt", -10.0)
@@ -3304,6 +4297,9 @@ Bool Function HandleOffScreenTravel(Int slot, Actor npc, ObjectReference dest)
         ; A story's visitor lets it be until the two next meet; somebody on the player's own errand waits where
         ; they are until the player is back.
         Int barred = IntelEngine.PlaceBarsArrival(npc, dest)
+        If !HoldsTask(slot, npc, began)
+            Return false
+        EndIf
         If barred > 0
             If StoryEngine != None && StoryEngine.CallOffWhereNobodyComes(npc)
                 Return false
@@ -3323,56 +4319,98 @@ Bool Function HandleOffScreenTravel(Int slot, Actor npc, ObjectReference dest)
             Return false
         EndIf
         DebugMsg("[diag:arrival] " + npc.GetDisplayName() + " off-screen arrival " + IntelEngine.DescribeDistance(npc, dest))
+        ; An off-screen timer cannot grant permission to pass a door that just refused this traveller.
+        If StorageUtil.GetFormValue(npc, "Intel_RefusedExit") && Travel && Travel.ExitStillRefused(npc)
+            Return false
+        EndIf
         ; 4.3: whom they go to see is at home behind a door that is not opened for them (it takes a key, a quest is using it):
         ; they wait before it as a visitor does, until that person comes out or the errand's time is up.
+        If !HoldsTask(slot, npc, began)
+            Return false
+        EndIf
         If AtShutDoor(npc, dest) > 0
-            InitOffScreenTracking(slot, npc, dest)
+            If HoldsTask(slot, npc, began)
+                InitOffScreenTracking(slot, npc, dest)
+            EndIf
+            Return false
+        EndIf
+        If !HoldsTask(slot, npc, began)
             Return false
         EndIf
         If PlaceForUnseenArrival(npc, dest)
             ; The destination is where the player is standing: the NPC was put at the way in and walks the
             ; rest with the package they already have. Arrival is noticed like any other.
-            InitOffScreenTracking(slot, npc, dest)
-            If npc.Is3DLoaded()
-                npc.EvaluatePackage()       ; (never anybody who is not there yet: below)
-            EndIf
+            WalksTheRest(slot, npc, dest, began)
             Return false
         EndIf
-        If dest == (Game.GetPlayer() as ObjectReference)
+        Bool toPlayer = dest == (Game.GetPlayer() as ObjectReference)
+        If !HoldsTask(slot, npc, began)
+            Return false
+        EndIf
+        If toPlayer
             ; No way in was found for somebody whose goal is the player: never onto the spot the player stands on.
             ; A few steps behind what the player is looking at, and they walk the rest (TeleportBehindPlayer).
             TeleportBehindPlayer(npc, 300.0)
-            InitOffScreenTracking(slot, npc, dest)
-            If npc.Is3DLoaded()
-                npc.EvaluatePackage()
-            EndIf
+            WalksTheRest(slot, npc, dest, began)
             Return false
         EndIf
         npc.MoveTo(dest)
+        Reckoned(npc, began)
         Utility.Wait(0.3)
         ; Only someone who is loaded is evaluated. An NPC out of sight who is evaluated goes to their own
         ; routine on the spot, whatever override they carry: a messenger was back home (in the player's
         ; cell) a third of a second after being placed beside the recipient across town.
-        If npc.Is3DLoaded()
+        Bool there = npc.Is3DLoaded()
+        If !HoldsTask(slot, npc, began)
+            DebugMsg(npc.GetDisplayName() + " was set down where the task before was going, and has another one by now, or none: no arrival")
+            Return false
+        EndIf
+        If there
             npc.EvaluatePackage()
         EndIf
-        Return true
+        Return HoldsTask(slot, npc, began)
     EndIf
     Return false
+EndFunction
+
+Function WalksTheRest(Int slot, Actor npc, ObjectReference dest, Float began)
+    {Set down short of their goal, unseen (HandleOffScreenTravel): the rest is walked, if it still is that task's.}
+    If !HoldsTask(slot, npc, began)
+        Return
+    EndIf
+    InitOffScreenTracking(slot, npc, dest)
+    ; (Never anybody who is not there yet: HandleOffScreenTravel.)
+    If npc.Is3DLoaded() && HoldsTask(slot, npc, began)
+        npc.EvaluatePackage()
+    EndIf
 EndFunction
 
 Int Function AtShutDoor(Actor npc, ObjectReference dest, Bool setDown = true)
     {4.3: is whom they go to see behind a door that is not opened for them (IntelEngine_Doors.Doorstep)? 0: no. 1: yes, and they
     are not there yet. 2: they stand before it. setDown: whoever is on the way is put before it, if the player does not see it.}
-    If npc == None || dest == None || dest == (Game.GetPlayer() as ObjectReference)
+    If npc == None || dest == None
+        Return 0
+    EndIf
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)      ; (4.4: StillOn. Before anything that gives others a turn)
+    Int taskState = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+    If dest == (Game.GetPlayer() as ObjectReference)
         Return 0
     EndIf
     ObjectReference shutDoor = IntelEngine_Doors.Doorstep(npc, dest)
     If shutDoor == None
         Return 0
     EndIf
-    If setDown && !IntelEngine_Speech.AtDoor(npc, shutDoor) && !PlayerCanSee(npc) && !PlaceForUnseenArrival(npc, shutDoor)
+    ; A closed destination may be reported to a courier, but it cannot carry them through
+    ; an exit that already refused them. Preserve the read-only case for normal path checks.
+    If setDown && StorageUtil.GetFormValue(npc, "Intel_RefusedExit") && Travel && Travel.ExitStillRefused(npc)
+        setDown = false
+    EndIf
+    If setDown && !IntelEngine_Speech.AtDoor(npc, shutDoor) && !PlayerCanSee(npc) \
+        && StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0) == began && StorageUtil.GetIntValue(npc, "Intel_State", -1) == taskState \
+        && !PlaceForUnseenArrival(npc, shutDoor) \
+        && StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0) == began && StorageUtil.GetIntValue(npc, "Intel_State", -1) == taskState
         SetAtDoor(npc, shutDoor)
+        Reckoned(npc, began)
         DebugMsg(npc.GetDisplayName() + " waits at a door that is locked for them")
     EndIf
     If IntelEngine_Speech.AtDoor(npc, shutDoor)
@@ -3381,15 +4419,27 @@ Int Function AtShutDoor(Actor npc, ObjectReference dest, Bool setDown = true)
     Return 1
 EndFunction
 
+Function Reckoned(Actor npc, Float began)
+    {4.4. Set down out of the player's sight on the task with that stamp: its account says that part of the way was reckoned, not walked
+    (SaveTaskToHistory). Of whoever is on none of ours there is nothing to say.}
+    If began >= 0.0
+        StorageUtil.SetFloatValue(npc, "Intel_Reckoned", began)
+    EndIf
+EndFunction
+
 Bool Function PlaceForUnseenArrival(Actor npc, ObjectReference dest)
     {An NPC who travelled unseen has "arrived", but the destination is in front of the player (they are waiting
     at the meeting spot, or are the destination themselves). Appearing on the spot is a pop-in. Indoors the NPC is
     put at a door of the player's cell, as if they had just come in; outdoors a good way behind the player.
-    False when the destination is not near the player: then it is simply the place to be.}
-    Actor player = Game.GetPlayer()
+    False when the destination is not near the player: then it is simply the place to be.
+    4.4: true as well, and nobody is moved, when they are on something else by the time the spot is found (StillOn): there is
+    nothing left to set down, and no other way of doing it is tried.}
     If dest == None || npc == None
         Return false
     EndIf
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int taskState = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+    Actor player = Game.GetPlayer()
     Cell playerCell = player.GetParentCell()
     If playerCell != None && playerCell.IsInterior()
         If dest.GetParentCell() != playerCell
@@ -3399,7 +4449,13 @@ Bool Function PlaceForUnseenArrival(Actor npc, ObjectReference dest)
         If wayIn == None
             Return false
         EndIf
-        SetAtDoor(npc, wayIn)
+        If StillOn(npc, began, taskState)
+            SetAtDoor(npc, wayIn)
+            Reckoned(npc, began)
+        EndIf
+        If !StillOn(npc, began, taskState)
+            Return true
+        EndIf
         ; (How near they had come counts from here on: a hall's far end read as "the player walked off".)
         StorageUtil.UnsetFloatValue(npc, "Intel_WalkStartDist")
         StorageUtil.UnsetFloatValue(npc, "Intel_WalkPlayerX")
@@ -3414,12 +4470,12 @@ Bool Function PlaceForUnseenArrival(Actor npc, ObjectReference dest)
         If player.GetDistance(dest) > 3000.0
             ; 4.3: some way off, but in the player's surroundings: close to it, where the player does not see them appear. With
             ; all of that in view they stay where they are, and come later.
-            Return SetDownNear(npc, dest, 200.0) >= 0
+            Return !StillOn(npc, began, taskState) || SetDownNear(npc, dest, 200.0) >= 0
         EndIf
     EndIf
     ; (H36: from the side they come from, where a walker would come into sight; behind the player's view only when
     ; that side is not known.)
-    If SetDownOnTheirWay(npc) < 0.0
+    If StillOn(npc, began, taskState) && SetDownOnTheirWay(npc) < 0.0
         TeleportBehindPlayer(npc, 2500.0)
     EndIf
     Return true
@@ -3430,7 +4486,11 @@ Float Function SetDownOnTheirWay(Actor npc)
     surroundings: at their own door or the town's gate when that is near, else far out (6500 units) on the side
     they come from, to walk the rest in the open. They were set down a little way behind the player wherever they
     came from (the user, 2026-12-14: "otherwise they can creep up behind the player"). Returns how far from the
-    player that is, or -1 when their side is not known (or the player is in a room): the caller keeps its own way.}
+    player that is, or -1 when their side is not known (or the player is in a room): the caller keeps its own way.
+    0: nobody is moved, they are on something else by now, or on nothing.}
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int taskState = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+    Actor player = Game.GetPlayer()
     Float[] at = IntelEngine_Speech.ComesFrom(npc)
     If at.Length >= 4 && at[3] == 3.0
         ; Far out on the ground: its height is looked at by the game's own thread in its next frame. Nothing waits
@@ -3448,10 +4508,14 @@ Float Function SetDownOnTheirWay(Actor npc)
             at = IntelEngine_Speech.ComesFrom(npc)
         EndIf
     EndIf
+    If !StillOn(npc, began, taskState)
+        Return 0.0          ; (4.4: another errand begun in those moments has them in a slot as well)
+    EndIf
     If at.Length < 4 || at[3] == 3.0
         Return -1.0         ; not known, or the ground was not read (a menu, a load): the caller's own way
     EndIf
-    npc.MoveTo(Game.GetPlayer(), at[0], at[1], at[2], false)
+    npc.MoveTo(player, at[0], at[1], at[2], false)
+    Reckoned(npc, began)
     Float off = Math.Sqrt(at[0] * at[0] + at[1] * at[1])
     If at[3] == 1.0
         DebugMsg(npc.GetDisplayName() + " comes through a door on their way, " + off + " units from the player")
@@ -3490,10 +4554,16 @@ EndFunction
 
 Int Function SetDownNear(Actor npc, ObjectReference dest, Float distance = 150.0)
     {4.3. A few steps from where they are going, where the player does not see them appear. 1: they stand there. 0: all of it is
-    in the player's view, and they are where they were. -1: no ground is known there: the caller's own way.}
+    in the player's view, and they are where they were (4.4: also when they are on something else by now, StillOn). -1: no ground is
+    known there: the caller's own way.}
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int taskState = StorageUtil.GetIntValue(npc, "Intel_State", -1)
     Float[] spot = IntelEngine_Speech.GroundBehind(npc, dest, distance)
-    If spot.Length >= 3
+    If !StillOn(npc, began, taskState)
+        Return 0
+    ElseIf spot.Length >= 3
         npc.MoveTo(dest, spot[0], spot[1], spot[2], false)
+        Reckoned(npc, began)
         Return 1
     ElseIf spot.Length > 0
         Return 0
@@ -3551,7 +4621,7 @@ Function DiagDeparture(Actor npc, Int seconds = 60)
     While i < seconds
         Package running = npc.GetCurrentPackage()
         String pkg = "none"
-        If running == TravelPackage_Walk || running == TravelPackage_Jog || running == TravelPackage_Run || running == TravelPackage_Stalk
+        If running == TravelPackage_Walk || running == TravelPackage_Jog || running == TravelPackage_Run || running == TravelPackage_Stalk || IsRidePackage(running)
             pkg = "travel"
         ElseIf running == SandboxPackage || running == SandboxNearPlayerPackage
             pkg = "ie-sandbox"
@@ -3575,6 +4645,7 @@ Quest _bardSongsQuest
 Int Property BARD_RELEASE_TRIES = 4 AutoReadOnly
 Float Property HELD_PATIENCE_SECONDS = 120.0 AutoReadOnly
 ; How long after a task starts the NPC's own reaction (the CancelCurrentTask action) cannot end it.
+Float Property HELD_GIVE_UP_SECONDS = 600.0 AutoReadOnly   ; (a scene is waited out this long)
 Float Property TASK_CANCEL_GRACE_SECONDS = 45.0 AutoReadOnly
 
 Bool Function ReleaseFromBardAudience(Actor npc)
@@ -3698,18 +4769,20 @@ EndFunction
 
 Bool Function HeldByAnotherPackage(Int slot, Actor npc)
     {Stuck detection is for an NPC who is trying to walk and cannot. One whose running package is not ours
-    is not trying: the game has them doing something else (a scene, a quest's alias package). True in that
-    case, after doing what can be done: out of the bard's audience at once; anyone else is left to it for up
-    to HELD_PATIENCE_SECONDS, without the "feet caught on something" line and without recovery moves. After
-    that, or when another mod's override sits on top of ours (SoftStuckRecovery clears those), false: the
-    stuck handling takes over. It also takes over at once when no override is on them at all: then nobody
-    holds them, our package is simply missing.}
+    is not trying: the game has them doing something else (a scene, a quest's alias package), or another mod
+    has (its own package override on top of ours). True in that case, after doing what can be done: out of the
+    bard's audience at once; anyone else is left to it for up to HELD_PATIENCE_SECONDS, without the "feet caught
+    on something" line and without recovery moves. What other mods have put on them is theirs and never taken off
+    (4.3 cleared every override here, and a follower mod's own orders with them). After the patience: a scene is
+    waited out, up to HELD_GIVE_UP_SECONDS; under another mod's order the game is asked once more to choose, and if
+    they are held again, the errand gives way (GivesWay); else false, and the stuck handling takes over. It also
+    takes over at once when no override is on them at all: then nobody holds them, our package is simply missing.}
     If npc == None || !npc.Is3DLoaded()
         Return false
     EndIf
     Package running = npc.GetCurrentPackage()
-    If running == None || running == TravelPackage_Walk || running == TravelPackage_Jog || running == TravelPackage_Run         || running == TravelPackage_Stalk || running == SandboxPackage || running == SandboxNearPlayerPackage
-        StorageUtil.UnsetFloatValue(npc, "Intel_HeldSince")
+    If running == None || running == TravelPackage_Walk || running == TravelPackage_Jog || running == TravelPackage_Run || IsRidePackage(running) || running == TravelPackage_Stalk || running == SandboxPackage || running == SandboxNearPlayerPackage
+        StorageUtil.UnsetFloatValue(npc, "Intel_HeldSince")   ; (Intel_HeldTries stays: they may only have been let go for a moment)
         Return false
     EndIf
     ; A few times per task at most. If the game takes them straight back every time, repeating it every
@@ -3729,11 +4802,13 @@ Bool Function HeldByAnotherPackage(Int slot, Actor npc)
             Return true
         EndIf
     EndIf
-    ; Exactly one override, ours, with something else running: a scene or a quest's alias package holds them.
-    ; More than one: another mod's override sits on top (SoftStuckRecovery clears those). None at all: our
-    ; package is gone and nobody holds them; that used to count as "held" for two minutes before the stuck
-    ; handling put the package back (found by Gerkinfeltser in review).
-    If ActorUtil.CountPackageOverride(npc) != 1
+    ; None at all: our package is gone and nobody holds them; that used to count as "held" for two minutes before
+    ; the stuck handling put the package back (found by Gerkinfeltser in review).
+    Int overrides = ActorUtil.CountPackageOverride(npc)
+    If StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) >= 0
+        overrides -= 1      ; (4.4: a rider has two of ours)
+    EndIf
+    If overrides < 1
         StorageUtil.UnsetFloatValue(npc, "Intel_HeldSince")
         Return false
     EndIf
@@ -3745,23 +4820,80 @@ Bool Function HeldByAnotherPackage(Int slot, Actor npc)
         since = now
     EndIf
     If now - since > HELD_PATIENCE_SECONDS
-        Return false
+        If npc.GetCurrentScene() != None
+            If now - since > HELD_GIVE_UP_SECONDS
+                GivesWay(slot, npc)
+                Return true
+            EndIf
+        ElseIf overrides > 1
+            If StorageUtil.GetIntValue(npc, "Intel_HeldTries") > 0
+                GivesWay(slot, npc)
+                Return true
+            EndIf
+            ; Once: ours off and on again, which puts it last of those of the same rank. The others stay where they are.
+            StorageUtil.SetIntValue(npc, "Intel_HeldTries", 1)
+            StorageUtil.UnsetFloatValue(npc, "Intel_HeldSince")
+            Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+            Int oldSpeed = SlotSpeeds[slot]
+            Package ours = GetTravelPackage(oldSpeed)
+            LetGoOfPace(npc, ours)
+            If HoldsTask(slot, npc, began) && SlotSpeeds[slot] == oldSpeed
+                ActorUtil.AddPackageOverride(npc, ours, PRIORITY_TRAVEL, 1)
+                npc.EvaluatePackage()
+            EndIf
+        Else
+            Return false
+        EndIf
     EndIf
     IntelEngine.ResetStuckSlot(slot, npc)
     Return true
 EndFunction
 
-Bool Function GoesThroughDoor(Actor npc)
+Function GivesWay(Int slot, Actor npc)
+    {4.3+. Another mod or a scene keeps them for good: the errand ends, and what holds them is left as it is.}
+    String kind = SlotTaskTypes[slot]
+    String goal = SlotTargetNames[slot]
+    If !ClaimEnd(slot, npc, kind)
+        Return
+    EndIf
+    DebugMsg(npc.GetDisplayName() + " is kept by a package that is not ours for good (" + npc.GetCurrentPackage() + ") -> the errand gives way (" + kind + ", " + goal + ")")
+    IntelEngine_Speech.NoteTrouble(npc, "travel", "held by another order")
+    String told = npc.GetDisplayName() + " is kept here by something else and gives up the errand they were on."
+    If PlayerCanSee(npc)
+        SendTaskNarration(npc, told, Game.GetPlayer())
+    Else
+        SendTransientEvent(npc, Game.GetPlayer(), told)
+    EndIf
+    NotifyPlayer(npc.GetDisplayName() + " is held up and gives up the errand (" + goal + ")")
+    StorageUtil.SetStringValue(npc, "Intel_Result", "gave_up")
+    ClearSlotRestoreFollower(slot, npc)
+EndFunction
+
+Bool Function GoesThroughDoor(Actor npc, Float began = -2.0, ObjectReference goal = None)
     {Somebody on an errand who has used a load door and still stands before it (the player at their back, the game slow
     with the rest of their way) goes through it now, which is what everybody in the room expects to see; true when they
     did. A lead out of an inn was called off after a minute at its door, 2 of 8 with the player close behind (a test
-    game, 2026-12-23).}
-    ObjectReference beyond = IntelEngine_Speech.DoorTheyUse(npc)
+    game, 2026-12-23).
+    4.4. began: the stamp of the task they stand there for, as the caller read it; goal: where that takes them. The door has to be part
+    of that way, and is asked for again as the last thing: with another task, another goal, a scene or a fight by then nobody is moved
+    (true all the same: there is nothing more to do for them at this look).}
+    If began == -2.0
+        began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    EndIf
+    Int taskState = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+    Float since = StorageUtil.GetFloatValue(npc, "Intel_TaskStartTime", 0.0)
+    ObjectReference beyond = IntelEngine_Speech.DoorTheyUse(npc, goal, since)
     If beyond == None
         Return false
     EndIf
-    DebugMsg(npc.GetDisplayName() + " has used the door and still stands before it: through it now")
-    SetAtDoor(npc, beyond)
+    Float x = IntelEngine.DoorLandingOffset(beyond, 0)
+    Float y = IntelEngine.DoorLandingOffset(beyond, 1)
+    Float z = IntelEngine.DoorLandingOffset(beyond, 2)
+    If StillOn(npc, began, taskState) && StorageUtil.GetFloatValue(npc, "Intel_TaskStartTime", 0.0) == since \
+            && IntelEngine_Speech.DoorTheyUse(npc, goal, since) == beyond
+        npc.MoveTo(beyond, x, y, z)
+        DebugMsg(npc.GetDisplayName() + " had used the door and still stood before it: through it now")
+    EndIf
     Return true
 EndFunction
 
@@ -3769,11 +4901,23 @@ Bool Function StepsOntoGround(Actor npc)
     {Somebody of ours who stands where nobody can walk is put on the nearest spot where people can; true when they were.
     When the player comes out of a door right behind them, the game sets them down beside the ground, and from there no way
     of theirs leads anywhere: a guide stood against the inn's wall for half a minute (a test game, 2026-12-23).}
+    Return GroundStepFor(npc, false, StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0), StorageUtil.GetIntValue(npc, "Intel_State", -1))
+EndFunction
+
+Bool Function GroundStepFor(Actor npc, Bool seen, Float began, Int leg)
+    ; Native lookup allows up to 400 units each way. Only a short correction (128 units) is credible
+    ; while watched. Larger recoveries wait until unseen and the AI keeps trying to walk.
     Float[] away = IntelEngine_Speech.StepToGround(npc)
     If away.Length < 3
         Return false
     EndIf
+    If seen && away[0] * away[0] + away[1] * away[1] + away[2] * away[2] > 16384.0
+        Return false
+    EndIf
     DebugMsg(npc.GetDisplayName() + " stands where nobody can walk: back onto the ground")
+    If !StillOn(npc, began, leg)
+        Return false
+    EndIf
     npc.MoveTo(npc, away[0], away[1], away[2])
     Return true
 EndFunction
@@ -3784,33 +4928,25 @@ Function SoftStuckRecovery(Actor npc, Int slot, ObjectReference dest)
     While the player is looking at the NPC there is no displacement (it showed as a hop of a pace or two with
     a drop from knee height); the package is taken off and put back instead, which makes the AI plan a new path.}
     ; Standing still to talk is not being stuck (SkyrimNet conversations do not set a dialogue target).
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int leg = StorageUtil.GetIntValue(npc, "Intel_State", -1)
     If IntelEngine.IsActorTalking(npc)
-        IntelEngine.ResetStuckSlot(slot, npc)
+        PauseStuckChecks(slot, npc)
         Return
     EndIf
-    Package travelPkg = TravelPackageOn(npc, GetTravelPackage(SlotSpeeds[slot]))
-    ; Not moving because a package from elsewhere is running on top of ours (told to follow or to stay by
-    ; another mod in the middle of the trip). Nudging does nothing against that: the NPC stood there until
-    ; the time limit. The other overrides are taken off, as they are when a task starts, and ours is put back.
-    Package running = npc.GetCurrentPackage()
-    If travelPkg && running != None && running != travelPkg && ActorUtil.CountPackageOverride(npc) > 1 \
-        && !IsHeldByTalk(npc) && !npc.IsInCombat()
-        If running != TravelPackage_Walk && running != TravelPackage_Jog && running != TravelPackage_Run \
-            && running != TravelPackage_Stalk && running != SandboxPackage && running != SandboxNearPlayerPackage
-            DebugMsg(npc.GetDisplayName() + " is held by a package that is not ours -> other overrides cleared, travel package put back")
-            ActorUtil.ClearPackageOverride(npc)
-            ActorUtil.AddPackageOverride(npc, travelPkg, PRIORITY_TRAVEL, 1)
-            npc.EvaluatePackage()
-            Return
-        EndIf
-    EndIf
+    ; (Whoever is kept by a package that is not ours does not get here: HeldByAnotherPackage.)
+    Int oldSpeed = SlotSpeeds[slot]
+    Package travelPkg = TravelPackageOn(npc, GetTravelPackage(oldSpeed))
     ; (In sight only when a new start has not helped: a step or two are better than standing there for good.)
     Bool seen = PlayerCanSee(npc)
-    Bool grounded = (!seen || IntelEngine.GetStuckRecoveryAttempts(slot) != 1) && StepsOntoGround(npc)
+    If slot >= 0 && !StillOn(npc, began, leg)
+        Return
+    EndIf
+    Bool grounded = (!seen || IntelEngine.GetStuckRecoveryAttempts(slot) != 1) && (slot < 0 || SlotHolds(slot, npc)) && GroundStepFor(npc, seen, began, leg)
     If seen && !grounded
         If travelPkg
             LetGoOfPace(npc, travelPkg)
-            If slot >= 0 && !SlotHolds(slot, npc)
+            If slot >= 0 && (!SlotHolds(slot, npc) || !StillOn(npc, began, leg) || SlotSpeeds[slot] != oldSpeed)
                 Return            ; cancelled or replaced meanwhile: nothing of ours to put back
             EndIf
             ActorUtil.AddPackageOverride(npc, travelPkg, PRIORITY_TRAVEL, 1)
@@ -3819,13 +4955,16 @@ Function SoftStuckRecovery(Actor npc, Int slot, ObjectReference dest)
         Return
     EndIf
     If !grounded
+        If slot >= 0 && (!SlotHolds(slot, npc) || !StillOn(npc, began, leg) || SlotSpeeds[slot] != oldSpeed)
+            Return
+        EndIf
         Float nudge = 100.0
         If !npc.Is3DLoaded()
             nudge = 200.0
         EndIf
         npc.MoveTo(npc, Utility.RandomFloat(-nudge, nudge), Utility.RandomFloat(-nudge, nudge), 50.0, false)
     EndIf
-    If slot >= 0 && !SlotHolds(slot, npc)
+    If slot >= 0 && (!SlotHolds(slot, npc) || !StillOn(npc, began, leg) || SlotSpeeds[slot] != oldSpeed)
         Return                    ; cancelled or replaced while the move was made: nothing of ours to put back
     EndIf
 
@@ -3841,9 +4980,8 @@ EndFunction
 
 Function RemoveAllPackages(Actor akActor, Bool evaluate = true)
     ; Clear ALL package overrides from any source (IntelEngine, SkyrimNet, etc.)
-    ; WARNING: This strips packages from ALL mods. Only use on task agents that
-    ; IntelEngine fully owns. For targets (fetched/escorted NPCs), use
-    ; RemoveIntelPackages() instead to preserve SkyrimNet packages.
+    ; WARNING: This strips packages from ALL mods. Only for people the mod has made itself (an assassin). Everybody
+    ; else is only borrowed, for a visit, a road meeting or an errand: RemoveIntelPackages() for them.
     ; Pass evaluate=false when adding a new package immediately after (prevents brief base-AI gap)
     ActorUtil.ClearPackageOverride(akActor)
     If evaluate
@@ -3856,6 +4994,7 @@ Function RemoveIntelPackages(Actor akActor, Bool evaluate = true)
     mods (SkyrimNet FollowPlayer, SeverAction, etc.). Use this for target NPCs
     that IntelEngine doesn't fully own via a task slot.
     Pass evaluate=false when adding a new package immediately after.}
+    LeaveRide(akActor)
     ActorUtil.RemovePackageOverride(akActor, TravelPackage_Walk)
     ActorUtil.RemovePackageOverride(akActor, TravelPackage_Jog)
     ActorUtil.RemovePackageOverride(akActor, TravelPackage_Run)
@@ -3869,13 +5008,21 @@ Function RemoveIntelPackages(Actor akActor, Bool evaluate = true)
         ActorUtil.RemovePackageOverride(akActor, SandboxNearPlayerPackage)
     EndIf
     If evaluate
-        akActor.EvaluatePackage()
+        ChooseAnew(akActor)
     EndIf
 EndFunction
 
 Function ClearLinkedRefs(Actor akActor)
     If IntelEngine_TravelTarget
-        PO3_SKSEFunctions.SetLinkedRef(akActor, None, IntelEngine_TravelTarget)
+        ObjectReference goal = None
+        If StorageUtil.GetIntValue(akActor, "Intel_RidePace", -1) >= 0
+            goal = akActor.GetLinkedRef(IntelEngine_TravelTarget)
+        EndIf
+        If goal
+            StorageUtil.SetFormValue(akActor, "Intel_RideGoal", goal)      ; (4.4: a ride that is still on them keeps its goal until it comes off: LeaveRide)
+        Else
+            PO3_SKSEFunctions.SetLinkedRef(akActor, None, IntelEngine_TravelTarget)
+        EndIf
     EndIf
     If IntelEngine_EscortTarget
         PO3_SKSEFunctions.SetLinkedRef(akActor, None, IntelEngine_EscortTarget)
@@ -3893,22 +5040,26 @@ Bool Function TeleportBehindPlayer(Actor npc, Float distance = 2000.0)
     where the camera is, not by where the body faces: Approach::BehindTheView). False: they were not moved, the player
     would have seen them appear (SetDownBehind).
     Used by stuck recovery fallbacks in Travel and NPCTasks.
-    Distance can be reduced on retry if the NPC lands behind a wall.}
+    Distance can be reduced on retry if the NPC lands behind a wall.
+    4.4. False too when they are on something else by the time the spot is found (StillOn).}
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int taskState = StorageUtil.GetIntValue(npc, "Intel_State", -1)
     Actor player = Game.GetPlayer()
     ; Indoors, "a good way behind the player" is on the far side of a wall or outside the building's shell:
     ; the NPC dropped through the void or stood sealed in, with the task still running. Anything farther
     ; than a few steps puts them at a door of the cell instead, as if they had just come in.
     If distance > 500.0 && player.IsInInterior()
         ObjectReference wayIn = WayIntoPlayerCell()
-        If wayIn != None
+        If wayIn != None && StillOn(npc, began, taskState)
             SetAtDoor(npc, wayIn)
+            Reckoned(npc, began)
             DebugMsg(npc.GetDisplayName() + " placed at a door of the player's cell (indoors, instead of " + distance + " units behind)")
             Return true
         EndIf
         distance = 300.0
     EndIf
-    If !SetDownBehind(npc, player, distance)
-        DebugMsg(npc.GetDisplayName() + " is not moved: the player would see them appear, or there is no ground to walk on")
+    If !StillOn(npc, began, taskState) || !SetDownBehind(npc, player, distance)
+        DebugMsg(npc.GetDisplayName() + " is not moved: the player would see them appear, there is no ground to walk on, or they are on something else by now")
         Return false
     EndIf
     DebugMsg(npc.GetDisplayName() + " teleported behind player at " + distance + " units")
@@ -3922,10 +5073,15 @@ Bool Function SetDownBehind(Actor npc, ObjectReference target, Float distance)
     White River, somebody was dead three seconds later (a test game, 2026-12-23).
     Never where the player sees them appear, whoever they are going to and however far off that is. False: every such spot
     is in the player's view, or nobody can walk about there at all, and nobody was moved. They go on from where they are,
-    and whoever asked tries again later.}
+    and whoever asked tries again later. (4.4: or they are on something else by now, StillOn.)}
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int taskState = StorageUtil.GetIntValue(npc, "Intel_State", -1)
     Float[] spot = IntelEngine_Speech.GroundBehind(npc, target, distance)
-    If spot.Length >= 3
+    If !StillOn(npc, began, taskState)
+        Return false
+    ElseIf spot.Length >= 3
         npc.MoveTo(target, spot[0], spot[1], spot[2], false)
+        Reckoned(npc, began)
         Return true
     ElseIf spot.Length > 0
         Return false
@@ -3937,15 +5093,27 @@ Bool Function SetDownBehind(Actor npc, ObjectReference target, Float distance)
         Return false
     EndIf
     Float[] offset = IntelEngine.GetOffsetBehind(target, distance)
+    If !StillOn(npc, began, taskState)
+        Return false
+    EndIf
     npc.MoveTo(target, offset[0], offset[1], 0.0, false)
+    Reckoned(npc, began)
     Return true
 EndFunction
 
 Function SetAtDoor(Actor npc, ObjectReference wayIn)
     {At a door of an interior as if they had just come in through it: on the spot where the door sets down those who
     come through. The door itself can stand in the wall, beyond the floor, and whoever was put on it dropped through
-    the world (Commander Caius on Breezehome's front door, 2026-12-03).}
-    npc.MoveTo(wayIn, IntelEngine.DoorLandingOffset(wayIn, 0), IntelEngine.DoorLandingOffset(wayIn, 1), IntelEngine.DoorLandingOffset(wayIn, 2))
+    the world (Commander Caius on Breezehome's front door, 2026-12-03).
+    4.4. Nobody is moved who is on something else by the time that spot is known (StillOn).}
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int taskState = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+    Float x = IntelEngine.DoorLandingOffset(wayIn, 0)
+    Float y = IntelEngine.DoorLandingOffset(wayIn, 1)
+    Float z = IntelEngine.DoorLandingOffset(wayIn, 2)
+    If StillOn(npc, began, taskState)
+        npc.MoveTo(wayIn, x, y, z)
+    EndIf
 EndFunction
 
 Function SetBesideDoor(Actor npc, ObjectReference doorway, ObjectReference goal, Bool again)
@@ -4095,6 +5263,7 @@ Function SyncSlotTrackerFromArrays()
             If slotAlias
                 Actor agent = slotAlias.GetActorReference()
                 If agent
+                    StampIfNone(agent)
                     IntelEngine.UpdateSlotState(i, agent, SlotStates[i], SlotTaskTypes[i], SlotTargetNames[i], StorageUtil.GetStringValue(agent, "Intel_TaskOrigin"), StorageUtil.GetFloatValue(agent, "Intel_TaskAllocatedAt", -1.0), StorageUtil.GetStringValue(agent, "Intel_TaskReason"))
                     IntelEngine.SetSlotSpeed(i, SlotSpeeds[i])
                     IntelEngine.SetSlotDeadline(i, SlotDeadlines[i])
@@ -4126,6 +5295,7 @@ Function SyncTaskMetadataToSlotTracker()
                         SlotTaskTypes[i] = kind
                         SlotTargetNames[i] = target
                     EndIf
+                    StampIfNone(agent)
                     IntelEngine.UpdateSlotState(i, agent, SlotStates[i], SlotTaskTypes[i], SlotTargetNames[i], StorageUtil.GetStringValue(agent, "Intel_TaskOrigin"), StorageUtil.GetFloatValue(agent, "Intel_TaskAllocatedAt", -1.0), StorageUtil.GetStringValue(agent, "Intel_TaskReason"))
                 EndIf
             EndIf
@@ -4141,6 +5311,386 @@ EndFunction
 ; =============================================================================
 ; PACKAGE HELPERS
 ; =============================================================================
+
+; 4.4: the walks of the three paces once more, for somebody on horseback: over the walk they have, to the same goal (Travel.Rides). None with
+; an older IntelEngine.esp: then nobody rides.
+Package Function GetRidePackage(Int speed)
+    If speed < 0 || speed > 2
+        speed = 0
+    EndIf
+    Return Game.GetFormFromFile(0x006A10 + speed, "IntelEngine.esp") as Package
+EndFunction
+
+Bool Function IsRidePackage(Package running)
+    Return running != None && (running == GetRidePackage(0) || running == GetRidePackage(1) || running == GetRidePackage(2))
+EndFunction
+
+Function PutRidePackages(Int[] ids, Int first)
+    Int pace = 0
+    While pace < 3
+        Package ride = GetRidePackage(pace)
+        If ride
+            ids[first + pace] = ride.GetFormID()
+        EndIf
+        pace += 1
+    EndWhile
+EndFunction
+
+Bool Function GetsOff(Actor npc)
+    {4.4. Whoever sits on a horse gets off it: always before their ride is taken off them, never after. A walk that begins with
+    somebody still in the saddle has the game itself take them down in the middle of beginning it. True: on foot. False: not yet, the ride
+    stays on them, and whoever asked asks again soon. Getting off takes a second or two, and as long as it lasts they count as sitting there:
+    the ride taken from them in the middle of it, and the player gone through a door a second later, ended the game (30 December 2026).
+    Nor is it anything yet while the game is letting go of them, or when the horse stands badly: then they are told again, four times soon, and
+    from there on less and less often, down to twice a minute (Intel_RideTries, Intel_RideNext), for as long as it lets nobody off.}
+    Int stands = IntelEngine_Speech.RiderStands(npc)
+    If stands < 0
+        ForgetTries(npc)
+        Return true
+    ElseIf stands == 1
+        LooksAgainSoon(npc)
+        Return false
+    EndIf
+    Float now = Utility.GetCurrentRealTime()
+    Float next = StorageUtil.GetFloatValue(npc, "Intel_RideNext")
+    If stands == 2 && next > now && next - now <= 30.0      ; (a later one was written down before a restart of the game)
+        Return false
+    EndIf
+    If stands == 2 && !IntelEngine_Speech.HorseOnGround(npc)
+        ; The horse stands in the air: the game has only just taken them up again, and put it there. Whoever gets off now falls. It comes down
+        ; in a moment, or is set down (SKSE: Rides.h, Footing), and however long they have been waiting to get off, they wait for that.
+        LooksAgainSoon(npc)
+        Return false
+    EndIf
+    If npc.Dismount()
+        StorageUtil.UnsetIntValue(npc, "Intel_RideStops")      ; (back up all the same: StopsHere once more before the next word)
+    EndIf
+    If stands == 0 || IntelEngine_Speech.RiderStands(npc) < 0
+        ForgetTries(npc)
+        Return true
+    EndIf
+    Int tries = StorageUtil.GetIntValue(npc, "Intel_RideTries") + 1
+    Float pause = 0.5      ; (soon: the ride still on them puts whoever stands beside the horse back on it after a while)
+    If tries > 4
+        pause = 3.0 * (tries - 3)
+        If pause > 30.0
+            pause = 30.0
+        EndIf
+    Else
+        RequestTick(pause)
+    EndIf
+    StorageUtil.SetIntValue(npc, "Intel_RideTries", tries)
+    StorageUtil.SetFloatValue(npc, "Intel_RideNext", now + pause - 0.1)
+    StorageUtil.UnsetIntValue(npc, "Intel_RideWaits")
+    Return false
+EndFunction
+
+Function LooksAgainSoon(Actor npc)
+    {4.4. They are getting on or off, or the game is letting go of them: over in a second or two, so they are looked at again sooner than usual,
+    eight times and no more (Intel_RideWaits).}
+    Int waits = StorageUtil.GetIntValue(npc, "Intel_RideWaits")
+    If waits < 8
+        StorageUtil.SetIntValue(npc, "Intel_RideWaits", waits + 1)
+        RequestTick(1.0)
+    EndIf
+EndFunction
+
+Function ForgetTries(Actor npc)
+    If StorageUtil.GetIntValue(npc, "Intel_RideTries") != 0 || StorageUtil.GetIntValue(npc, "Intel_RideWaits") != 0
+        StorageUtil.UnsetIntValue(npc, "Intel_RideTries")
+        StorageUtil.UnsetFloatValue(npc, "Intel_RideNext")
+        StorageUtil.UnsetIntValue(npc, "Intel_RideWaits")
+    EndIf
+EndFunction
+
+Bool Function StopsHere(Actor npc, Float owner)
+    {4.4. Before they are told to get off, called off or on a trip that goes on, their way ends where they are. A ride with a goal further on has the game
+    choose the saddle again in the very moment they stand beside the horse, off and on for as long as it is on them, and there is no moment
+    in between to take it off (31 December 2026). A running ride keeps the goal it began with: so another one of ours goes on in its place,
+    as for a change of pace, and with nowhere to ride to it leaves them on foot. Only somebody who sits there firmly, only a ride of the
+    trip that asks, and never while another order has given them its goal. With the trip going on, the goal they had is kept
+    (Intel_RideTo) and is theirs again once they stand on their own feet: WayGoesOn. True: they get off at one of the next looks, as soon as the
+    horse stands: told to while it still slowed down, they were put up once more. Not longer than nine looks for that (Intel_RideStops).}
+    Int pace = StorageUtil.GetIntValue(npc, "Intel_RidePace", -1)
+    Float rideOf = StorageUtil.GetFloatValue(npc, "Intel_RideOf", -1.0)
+    If pace < 0 || IntelEngine_Speech.RiderStands(npc) != 2
+        Return false
+    EndIf
+    Int looks = StorageUtil.GetIntValue(npc, "Intel_RideStops")
+    If looks < 0 && looks > -5
+        StorageUtil.SetIntValue(npc, "Intel_RideStops", looks - 1)
+        Return true      ; (another look is just putting the one ride in the place of the other: nobody is told to get off in the middle of that)
+    EndIf
+    If looks > 0
+        If looks > 9 || IntelEngine_Speech.HorseStandsStill(npc)
+            Return false
+        EndIf
+        StorageUtil.SetIntValue(npc, "Intel_RideStops", looks + 1)
+        Return true
+    EndIf
+    Int fresh = 0
+    If pace == 0
+        fresh = 1
+    EndIf
+    Package old = GetRidePackage(pace)
+    Package ride = GetRidePackage(fresh)
+    ObjectReference goal = npc.GetLinkedRef(IntelEngine_TravelTarget)
+    If !old || !ride || (owner >= 0.0 && owner != rideOf) || StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0) != owner
+        Return false      ; (another order's by now: the goal is its own)
+    EndIf
+    If goal && goal != npc
+        StorageUtil.SetFormValue(npc, "Intel_RideTo", goal)
+    EndIf
+    If !IntelEngine_Speech.RideEndsHere(npc, goal, IntelEngine_TravelTarget)
+        Return false
+    EndIf
+    If StorageUtil.GetFormValue(npc, "Intel_RideGoal") != None
+        StorageUtil.SetFormValue(npc, "Intel_RideGoal", npc)      ; (what LeaveRide takes off them in the end)
+    EndIf
+    If IntelEngine_Speech.RiderStands(npc) != 2
+        Return false      ; (a door in between: once more when the game has taken them up again)
+    EndIf
+    StorageUtil.SetIntValue(npc, "Intel_RideStops", -1)
+    StorageUtil.SetIntValue(npc, "Intel_RidePace", fresh)
+    StorageUtil.SetIntValue(npc, "Intel_RideOld", pace + 1)      ; (until it is off them too: OldPaceOff)
+    ActorUtil.AddPackageOverride(npc, ride, PRIORITY_TRAVEL + 1, 1)
+    If IntelEngine_Speech.RiderStands(npc) == 2
+        OldPaceOff(npc)
+    EndIf
+    If StorageUtil.GetFloatValue(npc, "Intel_RideOf", -1.0) != rideOf && StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) != fresh
+        ActorUtil.RemovePackageOverride(npc, ride)      ; (a new trip has begun its own in between)
+        Return false
+    EndIf
+    If IntelEngine_Speech.RiderStands(npc) == 2
+        npc.EvaluatePackage()
+    EndIf
+    If StorageUtil.GetIntValue(npc, "Intel_RideStops") < 0
+        StorageUtil.SetIntValue(npc, "Intel_RideStops", 1)
+    EndIf
+    Return true
+EndFunction
+
+Function WayGoesOn(Actor npc)
+    {4.4. Off the horse with their trip going on, or there already: the goal they had is theirs again (StopsHere). Right before the ride
+    comes off them, never after: a walk that begins with nowhere to go to ends where it begins. Not with the trip over (Intel_RideGoal), and
+    a goal somebody else has given them since stays.}
+    ObjectReference goal = StorageUtil.GetFormValue(npc, "Intel_RideTo") as ObjectReference
+    If goal
+        If StorageUtil.GetFormValue(npc, "Intel_RideGoal") == None
+            IntelEngine_Speech.WayGoesOn(npc, goal, IntelEngine_TravelTarget)
+        EndIf
+        StorageUtil.UnsetFormValue(npc, "Intel_RideTo")
+        StorageUtil.UnsetIntValue(npc, "Intel_RideStops")
+    EndIf
+EndFunction
+
+Function OldPaceOff(Actor npc)
+    {4.4. The ride another one of ours has taken the place of (StopsHere). It stays under that one while the game is just letting go of them
+    (the player went through a door between the two), and comes off with it.}
+    Int old = StorageUtil.GetIntValue(npc, "Intel_RideOld") - 1
+    If old >= 0
+        StorageUtil.UnsetIntValue(npc, "Intel_RideOld")
+        If StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) != old
+            ActorUtil.RemovePackageOverride(npc, GetRidePackage(old))
+        EndIf
+    EndIf
+EndFunction
+
+Bool Function RideOff(Actor npc)
+    {4.4. Remove the installed riding package; how they travel on this leg (Intel_Ride) stays written down. One read for
+    whoever does not ride. False: it stays on them, they are not on foot yet (GetsOff: whom the trip had put on a horse gets off it first).
+    With their trip going on, that goes on at its next looks (Travel.Rides), and after it they may ride again, to the goal they have then.}
+    Int pace = StorageUtil.GetIntValue(npc, "Intel_RidePace", -1)
+    If pace < 0
+        Return true
+    EndIf
+    Float owner = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int leg = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+    Package ride = GetRidePackage(pace)
+    ; Only the installed pace belongs to this ride. Another trip may already have the other two.
+    If !StillOn(npc, owner, leg) || StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) != pace
+        Return true
+    EndIf
+    Bool brought = StorageUtil.GetIntValue(npc, "Intel_Ride", 0) == 3
+    If (brought && !GetsOff(npc)) || (!brought && IntelEngine_Speech.RiderStands(npc) == 1)
+        If brought && owner >= 0.0 && StillOn(npc, owner, leg) && StorageUtil.GetIntValue(npc, "Intel_RideGetsOff") == 0
+            StorageUtil.SetIntValue(npc, "Intel_RideGetsOff", 4)
+        EndIf
+        Return false
+    EndIf
+    If !StillOn(npc, owner, leg) || StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) != pace
+        Return true      ; (somebody else's by now)
+    EndIf
+    WayGoesOn(npc)
+    StorageUtil.UnsetIntValue(npc, "Intel_RidePace")
+    OldPaceOff(npc)
+    If ride
+        ActorUtil.RemovePackageOverride(npc, ride)
+        ; A replacement at the same pace may have installed the shared package during that call.
+        Float current = StorageUtil.GetFloatValue(npc, "Intel_RideOf", -1.0)
+        If current >= 0.0 && current != owner && StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0) == current && StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) == pace
+            ActorUtil.AddPackageOverride(npc, ride, PRIORITY_TRAVEL + 1, 1)
+            If StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) != pace
+                ActorUtil.RemovePackageOverride(npc, ride)
+            EndIf
+        EndIf
+    EndIf
+    Return true
+EndFunction
+
+Bool Function LeaveRide(Actor npc)
+    {4.4. Nothing of a trip on horseback stays on somebody whose trip is over, and whom the trip had put on a horse gets off it: with
+    the ride called off they went on sitting there. Whoever came on horseback stays on it. Until they are on foot, and while the game is just
+    letting go of them (the player went through a door), the ride stays on them, and it comes off as soon as it can (RidesOver). Never a wait in here:
+    whoever ends a task clears the rest of it after this, and by then it could be the next task's. True: nothing of a ride is on them.}
+    Int ride = StorageUtil.GetIntValue(npc, "Intel_Ride", 0)
+    If ride == 0 && StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) < 0
+        Return true
+    EndIf
+    Float owner = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int leg = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+    If ride == 3 && StopsHere(npc, owner)
+        StorageUtil.FormListAdd(self, "Intel_RidesOver", npc, false)
+        RequestTick(0.5)
+        Return false
+    EndIf
+    Bool off = RideOff(npc)
+    If off && ride == 3
+        off = GetsOff(npc)      ; (nothing of it on them, and in the saddle all the same)
+    EndIf
+    If !off || ride == 3
+        StorageUtil.FormListAdd(self, "Intel_RidesOver", npc, false)      ; (RidesOver: takes it off them, and sees that they stay off the horse)
+        RequestTick(3.0)
+    EndIf
+    If off && StillOn(npc, owner, leg) && StorageUtil.GetIntValue(npc, "Intel_RidePace", -1) < 0
+        StorageUtil.UnsetIntValue(npc, "Intel_Ride")
+        StorageUtil.UnsetFloatValue(npc, "Intel_RideOf")
+        StorageUtil.UnsetIntValue(npc, "Intel_RideLooks")
+        StorageUtil.UnsetIntValue(npc, "Intel_RideLeg")
+        StorageUtil.UnsetIntValue(npc, "Intel_RideGetsOff")
+        StorageUtil.UnsetIntValue(npc, "Intel_RideStops")
+        StorageUtil.UnsetFormValue(npc, "Intel_RideTo")
+        ForgetTries(npc)
+        ObjectReference goal = StorageUtil.GetFormValue(npc, "Intel_RideGoal") as ObjectReference
+        If goal
+            StorageUtil.UnsetFormValue(npc, "Intel_RideGoal")
+            If FindSlotByAgent(npc) < 0 && npc.GetLinkedRef(IntelEngine_TravelTarget) == goal
+                PO3_SKSEFunctions.SetLinkedRef(npc, None, IntelEngine_TravelTarget)      ; (left on them by ClearLinkedRefs, and nobody's since)
+            EndIf
+        EndIf
+        Return true
+    EndIf
+    Return false
+EndFunction
+
+Function ChooseAnew(Actor npc)
+    {4.4. EvaluatePackage, for whoever may be on a horse: never while they are getting on or off, or the game is just letting go of them
+    (GetsOff). RidesOver sees to them, and to somebody with no ride of ours too: told as soon as it can be, as they always were.}
+    If IntelEngine_Speech.RiderStands(npc) != 1
+        npc.EvaluatePackage()
+    ElseIf StorageUtil.FormListAdd(self, "Intel_RidesOver", npc, false) >= 0
+        StorageUtil.SetIntValue(npc, "Intel_RideAnew", 1)
+        RequestTick(1.0)
+    EndIf
+EndFunction
+
+Float _ridesLookedAt = 0.0
+Float _ridesAskedAt = 0.0
+
+Function RidesOver()
+    {4.4. Whose ride has ended is looked at every few seconds until it is over for them: called off at a moment when nothing could be taken
+    from them (LeaveRide), that is done as soon as it can be; and whoever the trip had put on a horse stays off it.}
+    Int i = StorageUtil.FormListCount(self, "Intel_RidesOver") - 1
+    Float now = Utility.GetCurrentRealTime()
+    If i < 0 || (now >= _ridesAskedAt && now - _ridesAskedAt < 0.3)
+        Return      ; (several scripts ask at every tick)
+    EndIf
+    _ridesAskedAt = now
+    ; Whose ride is still on them is looked at whenever anybody asks, the others every few seconds: two looks in a row are to be two.
+    Bool all = now < _ridesLookedAt || now - _ridesLookedAt >= 2.0
+    If all
+        _ridesLookedAt = now
+    EndIf
+    While i >= 0
+        Actor rider = StorageUtil.FormListGet(self, "Intel_RidesOver", i) as Actor
+        Bool over = rider == None || rider.IsDead()
+        Int slot = -1
+        If !over
+            slot = FindSlotByAgent(rider)
+            over = slot < 0 && (all || StorageUtil.GetIntValue(rider, "Intel_RidePace", -1) >= 0) && RideIsOver(rider)
+        EndIf
+        If slot >= 0
+            Float of = StorageUtil.GetFloatValue(rider, "Intel_RideOf", -1.0)
+            Float task = StorageUtil.GetFloatValue(rider, "Intel_TaskAllocatedAt", -1.0)
+            If of < 0.0
+                over = true      ; (on something else by now, with nothing of the ride on them)
+            ElseIf task >= 0.0 && task != of
+                ; Another task: a trip sees to it itself at its next look (Travel.Rides). Any other kind knows nothing of rides.
+                If SlotTaskTypes[slot] == "travel"
+                    over = true
+                Else
+                    over = LeaveRide(rider)
+                    If over
+                        ChooseAnew(rider)
+                    EndIf
+                EndIf
+            EndIf      ; (else their trip is just being ended)
+        EndIf
+        If over
+            If rider
+                StorageUtil.UnsetIntValue(rider, "Intel_RideEnds")
+                StorageUtil.UnsetIntValue(rider, "Intel_RideAnew")
+                If StorageUtil.GetIntValue(rider, "Intel_RidePace", -1) < 0
+                    ForgetTries(rider)
+                EndIf
+                StorageUtil.FormListRemove(self, "Intel_RidesOver", rider, true)
+            Else
+                StorageUtil.FormListRemoveAt(self, "Intel_RidesOver", i)
+            EndIf
+        EndIf
+        i -= 1
+    EndWhile
+    If StorageUtil.FormListCount(self, "Intel_RidesOver") > 0
+        RequestTick(3.0)
+    EndIf
+EndFunction
+
+Bool Function RideIsOver(Actor rider)
+    {4.4. One look at somebody whose trip on horseback has ended. True: on foot and with nothing of ours at two looks in a row, or nothing more
+    to be done. The ride they had goes on running until they choose anew, and put them back on the horse they had just got off
+    (Intel_RideEnds: tens for the times they had to be told again, eight at most; one for a look at which all was well).}
+    Int stands = IntelEngine_Speech.RiderStands(rider)
+    Int ride = StorageUtil.GetIntValue(rider, "Intel_Ride", 0)
+    If stands == 1
+        LooksAgainSoon(rider)
+        Return false
+    ElseIf ride != 0 || StorageUtil.GetIntValue(rider, "Intel_RidePace", -1) >= 0
+        If !LeaveRide(rider)
+            Return false     ; (getting off just now: nothing is chosen anew before they are on foot)
+        ElseIf ride != 3
+            rider.EvaluatePackage()
+            Return true      ; (came on horseback, and stays on it)
+        EndIf
+    ElseIf StorageUtil.GetIntValue(rider, "Intel_RideAnew") == 1
+        rider.EvaluatePackage()
+        Return true          ; (no ride of ours: ChooseAnew)
+    Else
+        Int seen = StorageUtil.GetIntValue(rider, "Intel_RideEnds")
+        If stands < 0 && !IsRidePackage(rider.GetCurrentPackage())
+            StorageUtil.SetIntValue(rider, "Intel_RideEnds", seen + 1)
+            Return seen % 10 >= 1
+        EndIf
+        If seen >= 80
+            Return true
+        EndIf
+        StorageUtil.SetIntValue(rider, "Intel_RideEnds", (seen / 10 + 1) * 10)
+        If !GetsOff(rider)
+            Return false
+        EndIf
+    EndIf
+    ChooseAnew(rider)
+    Return false
+EndFunction
 
 Package Function GetTravelPackage(Int speed)
     If speed == 2 && TravelPackage_Run
@@ -4222,47 +5772,83 @@ ObjectReference Function ResolveTravelTarget(Actor akNPC, String destination)
     to it. Otherwise the native resolver (named locations, rooms, homes, directions).}
     ObjectReference anchor = IntelEngine.ResolveSkyrimNetPlace(akNPC, destination)
     If anchor != None
-        ObjectReference marker = PlaceMarkerOf(akNPC)
-        If marker != None
-            marker.MoveTo(anchor, IntelEngine.SkyrimNetPlaceOffset(akNPC, 0), IntelEngine.SkyrimNetPlaceOffset(akNPC, 1), \
-                IntelEngine.SkyrimNetPlaceOffset(akNPC, 2), false)
-            DebugMsg(akNPC.GetDisplayName() + ": '" + destination + "' is a place named in SkyrimNet")
-            Return marker
+        ObjectReference marker = FreeTravelMarker(akNPC, anchor)
+        If marker == None
+            Return None   ; an exact name must never fall through to a different, similarly named place
         EndIf
+        marker.MoveTo(anchor, IntelEngine.SkyrimNetPlaceOffset(akNPC, 0), IntelEngine.SkyrimNetPlaceOffset(akNPC, 1), \
+            IntelEngine.SkyrimNetPlaceOffset(akNPC, 2), false)
+        DebugMsg(akNPC.GetDisplayName() + ": '" + destination + "' is a place named in SkyrimNet")
+        Return marker
     EndIf
-    Return TravelStandIn(akNPC, IntelEngine.ResolveAnyDestination(akNPC, destination))
+    Return StandInAt(akNPC, IntelEngine.ResolveAnyDestination(akNPC, destination), destination)
 EndFunction
 
 ObjectReference Function TravelStandIn(Actor akNPC, ObjectReference dest)
+    Return StandInAt(akNPC, dest, "")
+EndFunction
+
+ObjectReference Function StandInAt(Actor akNPC, ObjectReference dest, String requested)
     {What a travel package may be linked to. A door, a person, or a marker of the mod's own, as it is. Anything else
     (a chair, a bed, a table, a stove: a reference of its cell, which the game unloads and frees when the player has
     gone, while the NPC is still on the way and linked to it) is stood in for by the NPC's own persistent marker, set
     down on it. Linked to a chair upstairs in the Bannered Mare, Hulda crashed the game in its own travel code once the
     player had left the inn (2026-12-05, the test profile: an access violation reading the freed chair).}
-    If dest == None || akNPC == None || (dest as Actor) != None || (dest.GetBaseObject() as Door) != None
+    If dest == None || akNPC == None || (dest as Actor) != None
         Return dest
     EndIf
-    ObjectReference own = StorageUtil.GetFormValue(akNPC, "Intel_TravelStandIn") as ObjectReference
-    If dest == own || dest == StorageUtil.GetFormValue(akNPC, "Intel_PlaceMarker") as ObjectReference
+    ; Stand beside an entrance on an explicit outside request. The stand-in has no teleport data.
+    Bool doorTarget = (dest.GetBaseObject() as Door) != None
+    If doorTarget && (requested == "" || !IntelEngine_Speech.OutsideDoor(dest, requested))
         Return dest
     EndIf
-    If own == None || own.IsDeleted()
-        Form xmarker = Game.GetFormFromFile(0x0000003B, "Skyrim.esm")
-        If xmarker == None
-            Return dest
-        EndIf
-        own = Game.GetPlayer().PlaceAtMe(xmarker, 1, true, false)
-        If own == None
-            Return dest
-        EndIf
-        StorageUtil.SetFormValue(akNPC, "Intel_TravelStandIn", own)
+    ; Keep a marker restored from a save in place, including the named place marker used by earlier releases.
+    If dest == StorageUtil.GetFormValue(akNPC, "Intel_TravelStandIn") || dest == StorageUtil.GetFormValue(akNPC, "Intel_TravelSpare") \
+        || dest == StorageUtil.GetFormValue(akNPC, "Intel_TravelThird") || dest == StorageUtil.GetFormValue(akNPC, "Intel_PlaceMarker")
+        Return dest
     EndIf
-    own.MoveTo(dest)
+    ObjectReference own = FreeTravelMarker(akNPC, dest)
+    If own != None
+        own.MoveTo(dest)
+    EndIf
     Return own
 EndFunction
 
+ObjectReference Function FreeTravelMarker(Actor npc, ObjectReference anchor)
+    {A trip or lead is looked up before consent. Never move the current goal, an escort's return goal or a courier's
+    linked stand-in to preview the next one. Reuse at most three markers per traveller, apart from their visit origin: with one at
+    the goal and one where they go back to there is still one for the trip that is being asked about.}
+    ObjectReference goal = StorageUtil.GetFormValue(npc, "Intel_DestMarker") as ObjectReference
+    ObjectReference back = StorageUtil.GetFormValue(npc, "Intel_ReturnMarker") as ObjectReference
+    ObjectReference linked = npc.GetLinkedRef(IntelEngine_TravelTarget)
+    String markerKey = "Intel_TravelStandIn"
+    ObjectReference marker = StorageUtil.GetFormValue(npc, markerKey) as ObjectReference
+    If marker != None && (marker == goal || marker == back || marker == linked || marker == anchor)
+        markerKey = "Intel_TravelSpare"
+        marker = StorageUtil.GetFormValue(npc, markerKey) as ObjectReference
+        If marker != None && (marker == goal || marker == back || marker == linked || marker == anchor)
+            markerKey = "Intel_TravelThird"
+            marker = StorageUtil.GetFormValue(npc, markerKey) as ObjectReference
+            If marker != None && (marker == goal || marker == back || marker == linked || marker == anchor)
+                Return None
+            EndIf
+        EndIf
+    EndIf
+    If marker == None || marker.IsDeleted()
+        Form xmarker = Game.GetFormFromFile(0x0000003B, "Skyrim.esm")
+        If xmarker == None
+            Return None
+        EndIf
+        marker = Game.GetPlayer().PlaceAtMe(xmarker, 1, true, false)
+        If marker != None
+            StorageUtil.SetFormValue(npc, markerKey, marker)
+        EndIf
+    EndIf
+    Return marker
+EndFunction
+
 ObjectReference Function PlaceMarkerOf(Actor akNPC)
-    {The NPC's own marker for trips to SkyrimNet places: one persistent XMarker each, made the first time.}
+    {The NPC's visit origin. Kept separate from travel previews so they can still walk back to it.}
     ObjectReference marker = StorageUtil.GetFormValue(akNPC, "Intel_PlaceMarker") as ObjectReference
     If marker == None || marker.IsDeleted()
         Form xmarker = Game.GetFormFromFile(0x0000003B, "Skyrim.esm")
@@ -4375,21 +5961,70 @@ EndFunction
 ; =============================================================================
 
 Function RefreshGossip(Actor who)
-    StorageUtil.SetStringValue(who, "Intel_GossipRendered", IntelEngine_API.RenderGossip(StorageUtil.StringListToArray(who, "Intel_GossipHeard"), StorageUtil.StringListToArray(who, "Intel_GossipHeardFrom"), StorageUtil.StringListToArray(who, "Intel_GossipTold"), StorageUtil.StringListToArray(who, "Intel_GossipToldTo")))
+    {Draws the sheet of what somebody heard and told anew, as they see it and as others do (0200_intel_gossip.prompt). One written by
+    a version before 4.4 has only the first of the two until their next exchange; the prompt reads the lists for the other.}
+    String[] heard = StorageUtil.StringListToArray(who, "Intel_GossipHeard")
+    String[] heardFrom = StorageUtil.StringListToArray(who, "Intel_GossipHeardFrom")
+    String[] told = StorageUtil.StringListToArray(who, "Intel_GossipTold")
+    String[] toldTo = StorageUtil.StringListToArray(who, "Intel_GossipToldTo")
+    String own = IntelEngine_API.GossipSheet(who, heard, heardFrom, told, toldTo, false)
+    String others = IntelEngine_API.GossipSheet(who, heard, heardFrom, told, toldTo, true)
+    ; Both at once: neither view knows of an exchange the other does not.
+    StorageUtil.SetStringValue(who, "Intel_GossipRendered", own)
+    StorageUtil.SetStringValue(who, "Intel_GossipRenderedThird", others)
 EndFunction
 
-Bool Function ReviseGossip(Actor who, String listKey, String previous, String correction)
-    Int i = StorageUtil.StringListCount(who, listKey)
-    Bool changed = false
-    While i > 0 && i <= 5
-        i -= 1
-        If StorageUtil.StringListGet(who, listKey, i) == previous
-            StorageUtil.StringListSet(who, listKey, i, "The original account was withdrawn. The correction was: " + correction)
-            changed = true
+Bool Function ReviseGossip(Actor who, String listKey, String namesKey, String other, String previous, String correction)
+    {Puts the correction in the place of the one row that is certainly meant: these very words, from or to this very person. With no
+    name, with nobody of that name, or with two rows that fit, every row stays as it is: the same words may be another report. True
+    when a row was changed.}
+    Int count = StorageUtil.StringListCount(who, listKey)
+    If other == "" || count < 1 || count > 5 || StorageUtil.StringListCount(who, namesKey) != count
+        Return false
+    EndIf
+    String[] said = StorageUtil.StringListToArray(who, listKey)
+    String[] names = StorageUtil.StringListToArray(who, namesKey)
+    Int row = -1
+    Int found = 0
+    Int alikeRow = -1
+    Int alike = 0
+    Int i = 0
+    While i < count
+        If said[i] == previous
+            If names[i] == other
+                row = i
+                found += 1
+            ElseIf IntelEngine.TextMentionsName(names[i], other) && IntelEngine.TextMentionsName(other, names[i])
+                ; The lists hold a name as the game writes it, and an older game's letters are not the ones it comes in here.
+                alikeRow = i
+                alike += 1
+            EndIf
         EndIf
+        i += 1
     EndWhile
-    Return changed
+    If found == 0
+        row = alikeRow
+        found = alike
+    EndIf
+    ; (Asked again: another exchange may have moved the rows meanwhile.)
+    If found != 1 || StorageUtil.StringListGet(who, listKey, row) != previous || StorageUtil.StringListGet(who, namesKey, row) != names[row]
+        Return false
+    EndIf
+    StorageUtil.StringListSet(who, listKey, row, "The original account was withdrawn. The correction was: " + correction)
+    Return true
 EndFunction
+
+Event OnAskGroups(String eventName, String strArg, Float numArg, Form sender)
+    {4.4: a list of who begins, hears or repeats no news names a group made on SkyrimNet's page (NewsPolicy.h, Theirs). Only what SkyrimNet
+    writes into a prompt says who is in it, so it is given a line of a prompt to write. No model is asked.}
+    Int asked = 0
+    String question = IntelEngine_Speech.NewsGroupToAsk()
+    While question != "" && asked < 32
+        IntelEngine_Speech.NewsGroupAnswer(question, SkyrimNetApi.ParseString(question, "", ""))
+        asked += 1
+        question = IntelEngine_Speech.NewsGroupToAsk()
+    EndWhile
+EndEvent
 
 Event OnGossipCorrected(String eventName, String strArg, Float numArg, Form sender)
     Actor listener = sender as Actor
@@ -4401,8 +6036,11 @@ Event OnGossipCorrected(String eventName, String strArg, Float numArg, Form send
     If previous == "" || correction == ""
         Return
     EndIf
-    Bool heard = ReviseGossip(listener, "Intel_GossipHeard", previous, correction)
-    Bool told = ReviseGossip(listener, "Intel_GossipTold", previous, correction)
+    ; Whom they had it from and whom they told, on this one way and nobody else on it ("" where that cannot be said).
+    String heardFrom = IntelEngine.StoryResponseGetOptionalField(strArg, "heardFrom")
+    String toldTo = IntelEngine.StoryResponseGetOptionalField(strArg, "toldTo")
+    Bool heard = ReviseGossip(listener, "Intel_GossipHeard", "Intel_GossipHeardFrom", heardFrom, previous, correction)
+    Bool told = ReviseGossip(listener, "Intel_GossipTold", "Intel_GossipToldTo", toldTo, previous, correction)
     If heard || told
         RefreshGossip(listener)
     EndIf
@@ -4766,12 +6404,234 @@ String Function GetSlotStatus(Int slot)
     Return "Unknown"
 EndFunction
 
+Form Function RecoveryGoal(Actor npc, Int leg)
+    ; A messenger's recipient is still the outbound marker on the way home.
+    If leg == 3
+        Return StorageUtil.GetFormValue(npc, "Intel_ReturnMarker")
+    EndIf
+    Return StorageUtil.GetFormValue(npc, "Intel_DestMarker")
+EndFunction
+
+Bool Function SameWaypointOrder(Int slot, Actor npc, Float began, Int leg, Form goal, Form point)
+    ; A new trip can use the same slot, actor, speed and place. Ask about the alias before reading the order's keys.
+    Return SlotHolds(slot, npc) && leg > 0 && SlotStates[slot] == leg && StillOn(npc, began, leg) \
+        && RecoveryGoal(npc, leg) == goal && StorageUtil.GetFormValue(npc, "Intel_CurrentWaypoint") == point
+EndFunction
+
+Bool Function ChangeRoadLeg(Int slot, Actor npc, Float began, ObjectReference dest, ObjectReference oldPoint, ObjectReference nextPoint, Int count)
+    ; Keep the real goal and slot. Reusing the same running AI package after changing
+    ; its link can leave the old path cached. Let Skyrim see it come off first.
+    If !SameWaypointOrder(slot, npc, began, 1, dest, oldPoint)
+        Return true
+    EndIf
+    Package pace = TravelPackageOn(npc, GetTravelPackage(SlotSpeeds[slot]))
+    If !pace || !SameWaypointOrder(slot, npc, began, 1, dest, oldPoint)
+        Return false
+    EndIf
+    If !npc.Is3DLoaded()
+        ; A low-process actor can lose their trip when explicitly evaluated.
+        ; Restore only the link. The next loaded tick restarts the pace once.
+        If oldPoint && SameWaypointOrder(slot, npc, began, 1, dest, oldPoint)
+            PO3_SKSEFunctions.SetLinkedRef(npc, dest, IntelEngine_TravelTarget)
+            If SameWaypointOrder(slot, npc, began, 1, dest, oldPoint)
+                StorageUtil.UnsetFormValue(npc, "Intel_CurrentWaypoint")
+                StorageUtil.SetIntValue(npc, "Intel_RoadStops", -2)
+            EndIf
+        EndIf
+        Return false
+    EndIf
+    LetGoOfPace(npc, pace)
+    If !SameWaypointOrder(slot, npc, began, 1, dest, oldPoint)
+        Return true
+    EndIf
+    ObjectReference link = dest
+    If !npc.Is3DLoaded()
+        nextPoint = None
+        count = -2
+    EndIf
+    If nextPoint && !nextPoint.IsDisabled() && !nextPoint.IsDeleted() && npc.GetWorldSpace() == nextPoint.GetWorldSpace()
+        link = nextPoint
+        StorageUtil.SetFormValue(npc, "Intel_CurrentWaypoint", link)
+    Else
+        If nextPoint
+            count = -1
+            nextPoint = None
+        EndIf
+        StorageUtil.UnsetFormValue(npc, "Intel_CurrentWaypoint")
+    EndIf
+    StorageUtil.SetIntValue(npc, "Intel_RoadStops", count)
+    PO3_SKSEFunctions.SetLinkedRef(npc, link, IntelEngine_TravelTarget)
+    If !SameWaypointOrder(slot, npc, began, 1, dest, nextPoint)
+        Return true
+    EndIf
+    ActorUtil.AddPackageOverride(npc, GetTravelPackage(SlotSpeeds[slot]), PRIORITY_TRAVEL, 1)
+    If !SameWaypointOrder(slot, npc, began, 1, dest, nextPoint)
+        If !HoldsTask(slot, npc, began)
+            TakeOffLate(npc)
+            UndoLateStart(npc)
+        EndIf
+        Return true
+    EndIf
+    IntelEngine.ResetStuckSlot(slot, npc)
+    If npc.Is3DLoaded()
+        npc.EvaluatePackage()
+    EndIf
+    If oldPoint && !nextPoint && count > 0
+        DebugMsg(npc.GetDisplayName() + ": road approach reached, walking on to the destination")
+    EndIf
+    Return true
+EndFunction
+
+Bool Function TakeRoad(Int slot, Actor npc, ObjectReference dest)
+    ; The destination remains the final door. The linked reference alone follows a road.
+    ; A negative count means stay on the ordinary path. Search once on reaching the
+    ; open world, then at most twice more after passing a real intermediate stop.
+    If SlotStates[slot] != 1 || SlotTaskTypes[slot] != "travel" || !dest || !npc.Is3DLoaded()
+        Return false
+    EndIf
+    Int stops = StorageUtil.GetIntValue(npc, "Intel_RoadStops", 0)
+    If stops == -2 && !npc.IsInCombat()
+        Return ChangeRoadLeg(slot, npc, StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0), dest, None, None, -1)
+    EndIf
+    If StorageUtil.GetIntValue(npc, "Intel_LeftForTask") != 1 || stops < 0 || stops >= 3 || StorageUtil.GetIntValue(npc, "Intel_ErrandTicket") > 0 || StorageUtil.GetIntValue(npc, "Intel_IsScheduledMeeting") == 1
+        Return false
+    EndIf
+    WorldSpace world = npc.GetWorldSpace()
+    If !world || !dest.GetWorldSpace() || npc.IsInCombat()
+        Return false
+    EndIf
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    ObjectReference point = IntelEngine_Speech.ViaRoad(npc, dest)
+    If !SameWaypointOrder(slot, npc, began, 1, dest, None)
+        Return true
+    ElseIf point == dest
+        ; Still leaving an enclosed town. Ordinary routing until we are outside.
+        Return false
+    ElseIf !point
+        StorageUtil.SetIntValue(npc, "Intel_RoadStops", -1)
+        Return false
+    EndIf
+    Return ChangeRoadLeg(slot, npc, began, dest, None, point, stops + 1)
+EndFunction
+
+Bool Function ResumeDirect(Int slot, Actor npc, ObjectReference dest, Float began, ObjectReference point)
+    ; A suggested detour is never a teleport target.
+    Return ChangeRoadLeg(slot, npc, began, dest, point, None, -1)
+EndFunction
+
+Bool Function EarlyRoadRetry(Int slot, Actor npc, ObjectReference dest, Float began)
+    ; A persistent engine path failure is worth a different approach before repeating the same route.
+    ; Only an optional road detour can be dropped early. A door, local approach or return leg has its own owner.
+    If !dest || npc.IsInInterior()
+        Return false
+    EndIf
+    ObjectReference current = StorageUtil.GetFormValue(npc, "Intel_CurrentWaypoint") as ObjectReference
+    If current && (StorageUtil.GetIntValue(npc, "Intel_RoadStops", 0) <= 0 || SlotTaskTypes[slot] != "travel")
+        Return false
+    EndIf
+    If !IntelEngine_Speech.RoadBlocked(npc)
+        Return false
+    EndIf
+    If !SameWaypointOrder(slot, npc, began, 1, dest, current)
+        Return true
+    EndIf
+    If current
+        ; When a distant suggested stop cannot be reached, look for a nearer approach now.
+        ; The real destination stays linked to the task. Do not choose the failed detour again.
+        ObjectReference closer = IntelEngine.FindNearestWaypointToward(npc, dest, 5000.0)
+        If !SameWaypointOrder(slot, npc, began, 1, dest, current) || StorageUtil.GetIntValue(npc, "Intel_RoadStops", 0) <= 0
+            Return true
+        EndIf
+        If closer && closer != current && closer != dest
+            Return ChangeRoadLeg(slot, npc, began, dest, current, closer, -1)
+        EndIf
+        Return ResumeDirect(slot, npc, dest, began, current)
+    EndIf
+    Return TryWaypointNavigation(slot, npc, dest)
+EndFunction
+
+Bool Function RoadSampleCurrent(Actor npc, Cell area, Float x, Float y, Float z)
+    If !area || npc.GetParentCell() != area || !npc.Is3DLoaded() || npc.IsInInterior() || npc.IsInCombat() || npc.IsOnMount()
+        Return false
+    EndIf
+    Float dx = npc.GetPositionX() - x
+    Float dy = npc.GetPositionY() - y
+    Float dz = npc.GetPositionZ() - z
+    Return dx * dx + dy * dy + dz * dz <= 64.0
+EndFunction
+
+Bool Function TryLocalRoad(Int slot, Actor npc, ObjectReference dest, Float began, Int leg, Form goal, ObjectReference oldPoint)
+    ; A bounded approach on connected, loaded ground when no named intermediate point works.
+    ; The marker moves, never the walker. The real task still owns its destination and its timer.
+    If !dest || leg != 1 || goal != dest || oldPoint || !npc.Is3DLoaded() || npc.IsInInterior() || StorageUtil.GetIntValue(npc, "Intel_ErrandTicket") > 0
+        Return false
+    EndIf
+    Int tries = StorageUtil.GetIntValue(npc, "Intel_LocalSteps")
+    If tries >= 8
+        Return false
+    EndIf
+    Cell area = npc.GetParentCell()
+    Float x = npc.GetPositionX()
+    Float y = npc.GetPositionY()
+    Float z = npc.GetPositionZ()
+    Float[] road = IntelEngine_Speech.LocalRoadStep(npc, dest)
+    If !RoadSampleCurrent(npc, area, x, y, z) || !SameWaypointOrder(slot, npc, began, leg, goal, None)
+        Return true
+    EndIf
+    If road.Length < 3
+        Return false
+    EndIf
+    ObjectReference point = FreeTravelMarker(npc, dest)
+    If !RoadSampleCurrent(npc, area, x, y, z) || !SameWaypointOrder(slot, npc, began, leg, goal, None)
+        Return true
+    EndIf
+    If !point || point.IsDeleted() || point.IsDisabled() || point == dest || point == npc.GetLinkedRef(IntelEngine_TravelTarget) || point == StorageUtil.GetFormValue(npc, "Intel_ReturnMarker")
+        Return false
+    EndIf
+    point.MoveTo(npc, road[0], road[1], road[2], false)
+    If !RoadSampleCurrent(npc, area, x, y, z) || point == npc.GetLinkedRef(IntelEngine_TravelTarget) || !SameWaypointOrder(slot, npc, began, leg, goal, None)
+        Return true
+    EndIf
+    If point.IsDeleted() || point.IsDisabled() || point.GetWorldSpace() != npc.GetWorldSpace() || point.GetDistance(npc) < 500.0
+        Return false
+    EndIf
+    ; MoveTo has no success result. A reused marker can still be on a previous road in
+    ; this world, well beyond the minimum distance. Require the actual sampled location.
+    Float dx = point.GetPositionX() - (x + road[0])
+    Float dy = point.GetPositionY() - (y + road[1])
+    Float dz = point.GetPositionZ() - (z + road[2])
+    If !RoadSampleCurrent(npc, area, x, y, z) || !SameWaypointOrder(slot, npc, began, leg, goal, None)
+        Return true
+    EndIf
+    If dx * dx + dy * dy + dz * dz > 256.0
+        Return false
+    EndIf
+    StorageUtil.SetIntValue(npc, "Intel_LocalSteps", tries + 1)
+    StorageUtil.SetFormValue(npc, "Intel_LocalPoint", point)
+    Return ChangeRecoveryLeg(slot, npc, began, leg, goal, None, point, point)
+EndFunction
+
 Bool Function TryWaypointNavigation(Int slot, Actor npc, ObjectReference dest)
     {Attempt waypoint redirect for on-screen stuck NPC.
     Finds nearest BGSLocation worldLocMarker toward dest and redirects
     the travel package. If NPC was already targeting this waypoint and
     is still stuck, teleports to it instead (known-good navmesh position).
     Returns true if handled (caller should return).}
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int leg = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+    Form goal = RecoveryGoal(npc, leg)
+    ObjectReference currentWP = StorageUtil.GetFormValue(npc, "Intel_CurrentWaypoint") as ObjectReference
+    If currentWP && StorageUtil.GetFormValue(npc, "Intel_LocalPoint") == currentWP
+        ; A blocked intermediate point is never itself a place for an unseen arrival.
+        If SameWaypointOrder(slot, npc, began, leg, goal, currentWP)
+            StorageUtil.SetIntValue(npc, "Intel_LocalSteps", 8)
+            Return ChangeRecoveryLeg(slot, npc, began, leg, goal, currentWP, dest, None)
+        EndIf
+        Return true
+    EndIf
+    If currentWP && leg == 1 && goal == dest && StorageUtil.GetIntValue(npc, "Intel_RoadStops", 0) > 0
+        Return ResumeDirect(slot, npc, dest, began, currentWP)
+    EndIf
     If !npc.Is3DLoaded()
         Return false
     EndIf
@@ -4782,48 +6642,116 @@ Bool Function TryWaypointNavigation(Int slot, Actor npc, ObjectReference dest)
     EndIf
 
     ObjectReference waypoint = IntelEngine.FindNearestWaypointToward(npc, dest, 5000.0)
-    If waypoint == None
-        Return false
+    If !SameWaypointOrder(slot, npc, began, leg, goal, currentWP)
+        Return true        ; leave the replacement alone, including the caller's fallback
+    ElseIf waypoint == None
+        Return TryLocalRoad(slot, npc, dest, began, leg, goal, currentWP)
     EndIf
 
-    ObjectReference currentWP = StorageUtil.GetFormValue(npc, \
-        "Intel_CurrentWaypoint") as ObjectReference
-
-    If currentWP == waypoint && PlayerCanSee(npc)
-        ; Still stuck on the way to the waypoint, with the player looking: no teleport now. The package is
-        ; refreshed and the hop waits until they look away.
-        SoftStuckRecovery(npc, slot, dest)
-        Return true
-    ElseIf currentWP == waypoint
-        ; Already tried walking to this waypoint and still stuck —
-        ; teleport to it (short hop to known-good navmesh position)
-        DebugMsg(npc.GetDisplayName() + " stuck at waypoint - teleporting to it")
-        Int hop = SetDownNear(npc, waypoint)
-        If hop == 0
-            SoftStuckRecovery(npc, slot, dest)      ; (4.3: not where the player would see them appear)
+    ; The resolver prefers a different usable marker after a hard stall. Permit one such
+    ; detour per blocked leg, then keep the existing visibility and ground safeguards.
+    ; Otherwise two unreachable markers repeatedly restart one another's stuck timers.
+    Bool triedBoth = currentWP && currentWP != waypoint && StorageUtil.GetFormValue(npc, "Intel_RecoveryAlternate") == currentWP
+    If currentWP == waypoint || triedBoth
+        Bool seen = PlayerCanSee(npc)
+        If !SameWaypointOrder(slot, npc, began, leg, goal, currentWP)
             Return true
-        ElseIf hop < 0
+        EndIf
+        If seen
+            SoftStuckRecovery(npc, slot, dest)
+            Return true
+        EndIf
+        ; The resolver did not choose the current point again. Never move someone to a stale
+        ; or unsafe marker. Let the caller use its ordinary out-of-sight recovery instead.
+        If triedBoth
+            Return false
+        EndIf
+        ; As in SetDownNear, but keep the original order across the ground lookup, rather than accepting a newer one.
+        Float[] spot = IntelEngine_Speech.GroundBehind(npc, waypoint, 150.0)
+        If !SameWaypointOrder(slot, npc, began, leg, goal, currentWP)
+            Return true
+        ElseIf spot.Length >= 3
+            npc.MoveTo(waypoint, spot[0], spot[1], spot[2], false)
+            If !SameWaypointOrder(slot, npc, began, leg, goal, currentWP)
+                Return true
+            EndIf
+            Reckoned(npc, began)
+        ElseIf spot.Length > 0
+            SoftStuckRecovery(npc, slot, dest)
+            Return true
+        Else
             npc.MoveTo(waypoint, 0.0, 0.0, 50.0)
         EndIf
-        StorageUtil.UnsetFormValue(npc, "Intel_CurrentWaypoint")
-        PO3_SKSEFunctions.SetLinkedRef(npc, dest, IntelEngine_TravelTarget)
-        IntelEngine.ResetStuckSlot(slot, npc)
-    Else
-        ; New waypoint — redirect travel package (NPC walks there naturally)
-        DebugMsg(npc.GetDisplayName() + " redirecting to nearby location marker")
-        PO3_SKSEFunctions.SetLinkedRef(npc, waypoint, IntelEngine_TravelTarget)
-        StorageUtil.SetFormValue(npc, "Intel_CurrentWaypoint", waypoint)
-        IntelEngine.ResetStuckSlot(slot, npc)
+        If !SameWaypointOrder(slot, npc, began, leg, goal, currentWP)
+            Return true
+        EndIf
+        Return ChangeRecoveryLeg(slot, npc, began, leg, goal, currentWP, dest, None)
     EndIf
+    Return ChangeRecoveryLeg(slot, npc, began, leg, goal, currentWP, waypoint, waypoint)
+EndFunction
 
-    If !SlotHolds(slot, npc)
-        Return true               ; cancelled or replaced during the move
+Bool Function ChangeRecoveryLeg(Int slot, Actor npc, Float began, Int leg, Form goal, Form oldPoint, ObjectReference link, ObjectReference newPoint, Bool exitLeg = false)
+    ; Recovery can also serve escorts, stalkers and return journeys.
+    ; Preserve their own package and speed, and recheck after every yield.
+    If !SameWaypointOrder(slot, npc, began, leg, goal, oldPoint)
+        Return true
     EndIf
-    Package travelPkg = TravelPackageOn(npc, GetTravelPackage(SlotSpeeds[slot]))
-    If travelPkg
-        ActorUtil.AddPackageOverride(npc, travelPkg, PRIORITY_TRAVEL, 1)
+    Int oldSpeed = SlotSpeeds[slot]
+    Package pace = TravelPackageOn(npc, GetTravelPackage(oldSpeed))
+    If !SameWaypointOrder(slot, npc, began, leg, goal, oldPoint)
+        Return true
     EndIf
-    npc.EvaluatePackage()
+    Bool restart = pace && npc.Is3DLoaded()
+    If restart
+        LetGoOfPace(npc, pace)
+        If !SameWaypointOrder(slot, npc, began, leg, goal, oldPoint)
+            Return true
+        EndIf
+    EndIf
+    PO3_SKSEFunctions.SetLinkedRef(npc, link, IntelEngine_TravelTarget)
+    If !SameWaypointOrder(slot, npc, began, leg, goal, oldPoint)
+        Return true
+    EndIf
+    If newPoint
+        StorageUtil.SetFormValue(npc, "Intel_CurrentWaypoint", newPoint)
+    Else
+        StorageUtil.UnsetFormValue(npc, "Intel_CurrentWaypoint")
+    EndIf
+    If !exitLeg && oldPoint && newPoint && oldPoint != newPoint
+        StorageUtil.SetFormValue(npc, "Intel_RecoveryAlternate", newPoint)
+    ElseIf StorageUtil.GetFormValue(npc, "Intel_RecoveryAlternate")
+        StorageUtil.UnsetFormValue(npc, "Intel_RecoveryAlternate")
+    EndIf
+    If oldPoint && StorageUtil.GetFormValue(npc, "Intel_LocalPoint") == oldPoint
+        StorageUtil.UnsetFormValue(npc, "Intel_LocalPoint")
+    EndIf
+    If exitLeg && newPoint
+        ; Only this leg ends at a load door. It must not count as arrival at the real destination.
+        StorageUtil.SetIntValue(npc, "Intel_RoadStops", -3)
+    ElseIf leg == 1 && SlotTaskTypes[slot] == "travel"
+        If !newPoint && !npc.Is3DLoaded()
+            StorageUtil.SetIntValue(npc, "Intel_RoadStops", -2)
+        Else
+            StorageUtil.SetIntValue(npc, "Intel_RoadStops", -1)
+        EndIf
+    ElseIf StorageUtil.GetIntValue(npc, "Intel_RoadStops", 0) == -3
+        StorageUtil.UnsetIntValue(npc, "Intel_RoadStops")
+    EndIf
+    IntelEngine.ResetStuckSlot(slot, npc)
+    ; A speed change during the package release has already supplied a replacement.
+    If restart && SameWaypointOrder(slot, npc, began, leg, goal, newPoint) && SlotSpeeds[slot] == oldSpeed
+        ActorUtil.AddPackageOverride(npc, pace, PRIORITY_TRAVEL, 1)
+        If !SameWaypointOrder(slot, npc, began, leg, goal, newPoint)
+            If !HoldsTask(slot, npc, began)
+                TakeOffLate(npc)
+                UndoLateStart(npc)
+            EndIf
+            Return true
+        EndIf
+    EndIf
+    If npc.Is3DLoaded() && SameWaypointOrder(slot, npc, began, leg, goal, newPoint)
+        npc.EvaluatePackage()
+    EndIf
     Return true
 EndFunction
 
@@ -4834,24 +6762,40 @@ Bool Function CheckWaypointArrival(Int slot, Actor npc, ObjectReference dest)
     ObjectReference currentWaypoint = StorageUtil.GetFormValue(npc, \
         "Intel_CurrentWaypoint") as ObjectReference
     If currentWaypoint == None
+        Return TakeRoad(slot, npc, dest)
+    EndIf
+
+    Float began = StorageUtil.GetFloatValue(npc, "Intel_TaskAllocatedAt", -1.0)
+    Int leg = StorageUtil.GetIntValue(npc, "Intel_State", -1)
+    Form goal = RecoveryGoal(npc, leg)
+    Int roads = StorageUtil.GetIntValue(npc, "Intel_RoadStops", 0)
+    If roads == -3 && (leg == 1 || leg == 3) && goal == dest
+        Return Travel.CheckExitLeg(slot, npc, dest, began, currentWaypoint, leg)
+    EndIf
+    If leg == 1 && goal == dest && roads > 0
+        If !npc.Is3DLoaded() || currentWaypoint.IsDeleted() || currentWaypoint.IsDisabled() || npc.GetWorldSpace() != currentWaypoint.GetWorldSpace() || npc.GetDistance(dest) < ARRIVAL_DISTANCE
+            Return ResumeDirect(slot, npc, dest, began, currentWaypoint)
+        EndIf
+        ; Road markers sometimes float above a path. Only an intermediate
+        ; approach uses horizontal distance. Never finish the trip this way.
+        Float dx = npc.GetPositionX() - currentWaypoint.GetPositionX()
+        Float dy = npc.GetPositionY() - currentWaypoint.GetPositionY()
+        If dx * dx + dy * dy <= 202500.0
+            Return ChangeRoadLeg(slot, npc, began, dest, currentWaypoint, None, roads)
+        EndIf
         Return false
     EndIf
-
     If npc.GetDistance(currentWaypoint) < ARRIVAL_DISTANCE
-        DebugMsg(npc.GetDisplayName() + " reached waypoint, resuming to dest")
-        PO3_SKSEFunctions.SetLinkedRef(npc, dest, IntelEngine_TravelTarget)
-        StorageUtil.UnsetFormValue(npc, "Intel_CurrentWaypoint")
-        IntelEngine.ResetStuckSlot(slot, npc)
-        npc.EvaluatePackage()
-        Return true
+        Return ChangeRecoveryLeg(slot, npc, began, leg, goal, currentWaypoint, dest, None)
     EndIf
-
     Return false
 EndFunction
 
 Function ForceResetAllSlots()
     DebugMsg("Force resetting all slots")
     NotifyPlayer("IntelEngine: Resetting all tasks...")
+    ; Invalidate claims before freeing the first slot, including with unpaused menus.
+    IntelEngine_Speech.CancelDepartures()
 
     Int i = 0
     While i < MAX_SLOTS
@@ -5419,6 +7363,7 @@ Function RegisterDashboardEvents()
     RegisterForModEvent("IntelEngine_GuideStep", "OnGuideStep")
     RegisterForModEvent("IntelEngine_DashboardFindPerson", "OnDashboardFindPerson")
     RegisterForModEvent("IntelEngine_DashboardCancelTask", "OnDashboardCancelTask")
+    RegisterForModEvent("IntelEngine_DashboardStay", "OnDashboardStay")
     RegisterForModEvent("IntelEngine_DashboardCancelQuest", "OnDashboardCancelQuest")
     RegisterForModEvent("IntelEngine_DashboardCancelSchedule", "OnDashboardCancelSchedule")
     RegisterForModEvent("IntelEngine_DashboardToggleStory", "OnDashboardToggleStory")
@@ -5431,10 +7376,12 @@ Function RegisterDashboardEvents()
     RegisterForModEvent("IntelEngine_ScoutReport", "OnScoutReport")
     RegisterForModEvent("IntelEngine_QuestDesignResult", "OnQuestDesignResult")
     RegisterForModEvent("IntelEngine_GossipCorrected", "OnGossipCorrected")
+    RegisterForModEvent("IntelEngine_AskGroups", "OnAskGroups")
     RegisterForModEvent("IntelEngine_AutoBioUpdate", "OnAutoBioUpdate")
     RegisterForModEvent("IntelEngine_SaveBioCount", "OnSaveBioCount")
     RegisterForModEvent("SkyrimNet_OnPluginConfigSaved", "OnSkyrimNetPluginConfigSaved")
     RegisterForModEvent("SkyrimNet_OnPackageRemoved", "OnSkyrimNetPackageRemoved")
+    RegisterForModEvent("SeverActions_FollowerCalledByPlayer", "OnFollowerCalledByPlayer")
     DebugMsg("Dashboard ModEvent listeners registered")
 EndFunction
 
@@ -5567,11 +7514,19 @@ Event OnSkyrimNetPluginConfigSaved(String eventName, String strArg, Float numArg
     EndIf
 EndEvent
 
+Event OnDashboardStay(String eventName, String strArg, Float numArg, Form sender)
+    IntelEngine_Stay.OnPage(strArg, numArg)
+EndEvent
+
 Event OnDashboardCancelTask(String eventName, String strArg, Float numArg, Form sender)
     Int slot = numArg as Int
     If slot >= 0 && slot < MAX_SLOTS
         Actor agent = GetAgentAlias(slot).GetActorReference()
-        If agent != None && CancelCurrentTask(agent, true)
+        If agent != None && !IsCardOf(slot, agent, strArg)
+            ; The errand on the card is over, and somebody else has its place, or they are on another one: nothing is called off.
+            DebugMsg("Dashboard: Cancel skipped for a stale card in slot " + slot + " current actor=" + agent.GetFormID() + " task=" + SlotTaskTypes[slot] + " start=" + StorageUtil.GetFloatValue(agent, "Intel_TaskAllocatedAt", -1.0))
+            PushDashboardState()
+        ElseIf agent != None && CancelCurrentTask(agent, true)
             DebugMsg("Dashboard: Cancelling task in slot " + slot + " for " + agent.GetDisplayName())
             NotifyPlayer(agent.GetDisplayName() + "'s task cancelled.")
             PushDashboardState()
@@ -5649,6 +7604,11 @@ Event OnDashboardCancelSchedule(String eventName, String strArg, Float numArg, F
         ; B3: one who waits at their meeting without a task slot has no row among the tasks: their meeting's row is
         ; where the player calls them off, so cancelling it ends the wait too (Schedule.CancelRow).
         Actor waiting = Schedule.GetScheduleActor(slot)
+        If !IsRowOf(slot, waiting, strArg)
+            DebugMsg("Dashboard: the appointment that was to be cancelled is over; row " + slot + " is another one now")
+            PushDashboardState()
+            Return
+        EndIf
         If Schedule.CancelRow(slot) && waiting != None
             NotifyPlayer(waiting.GetDisplayName() + "'s task cancelled.")
         EndIf
@@ -5708,7 +7668,10 @@ Event OnDashboardSetting(String eventName, String strArg, Float numArg, Form sen
            strArg == "livingWorldPacing" || strArg == "livingWorldWaitDays" || strArg == "livingWorldLifeDays" || \
            strArg == "livingWorldSkippedTime" || strArg == "livingWorldTitleStories" || strArg == "livingWorldGreetings" || \
            strArg == "livingWorldHomedStay" || strArg == "livingWorldRealDeaths" || strArg == "livingWorldRetainersStay" || \
-           strArg == "livingWorldVisitTension" || strArg == "livingWorldCourtship" || strArg == "livingWorldTitleShare"
+           strArg == "livingWorldVisitTension" || strArg == "livingWorldCourtship" || strArg == "livingWorldTitleShare" || \
+           strArg == "livingWorldIntensity" || strArg == "livingWorldPhaseLength" || \
+           strArg == "livingWorldFullLetters" || strArg == "livingWorldOwnAims" || \
+           strArg == "townTalkEveryday" || strArg == "townTalkOverheard" || strArg == "innkeeperNews" || strArg == "questNoTimeLimit"
         If StoryEngine
             StoryEngine.SetLivingWorldSetting(strArg, numArg)
         EndIf
@@ -5772,6 +7735,8 @@ Event OnDashboardSetting(String eventName, String strArg, Float numArg, Form sen
         EndIf
     ElseIf strArg == "reportBack"
         StorageUtil.SetIntValue(Game.GetPlayer(), "Intel_DeliveryReportBack", numArg as Int)
+    ElseIf strArg == "rideOwnHorse"
+        StorageUtil.SetIntValue(Game.GetPlayer(), "Intel_NoRiding", (numArg <= 0.5) as Int)
     ElseIf strArg == "questCombat"
         If StoryEngine
             StoryEngine.QuestSubTypeCombatEnabled = numArg > 0.5
@@ -6089,6 +8054,56 @@ String Function InformantNarration(String npcName, String playerName, String sen
     EndIf
     Return npcName + " came to tell " + playerName + " what " + sender + " told them: " + rumor
 EndFunction
+Bool Function SameDirectorObjective(Actor npc, String expected)
+    ; Only the waiting order owns the answer. Never read consent from dashboard JSON or a saved actor flag.
+    If expected == "" || !npc || npc.IsDead() || npc.IsDisabled() || DrivesOrFerries(npc)
+        Return false
+    EndIf
+    String current = IntelEngine_Speech.DirectorObjective(npc, false)
+    Return current != "" && IntelEngine.StoryResponseGetOptionalField(current, "key") == expected
+EndFunction
+
+String Function AskDirectorObjective(Actor npc, Actor replacing)
+    Int orderEpoch = StoryEngine.DispatchGeneration
+    Bool drives = DrivesOrFerries(npc)
+    String details = IntelEngine_Speech.DirectorObjective(npc, true)
+    ; The dashboard closes on the UI queue, and until then it covers the question as well as the notices.
+    Utility.WaitMenuMode(0.25)
+    If drives
+        NotifyPlayer(npc.GetDisplayName() + " cannot leave their carriage or ferry.")
+        Return ""
+    ElseIf details == ""
+        NotifyPlayer("Cannot confirm which quest needs this person.")
+        Return ""
+    EndIf
+    String ticket = IntelEngine.StoryResponseGetOptionalField(details, "key")
+    String title = IntelEngine.StoryResponseGetOptionalField(details, "title")
+    If ticket == "" || title == ""
+        NotifyPlayer(npc.GetDisplayName() + " cannot be sent now. " + IntelEngine.StoryResponseGetField(details, "reason"))
+        Return ""
+    EndIf
+    ; This warning also applies with ordinary task confirmations off.
+    String answer
+    String objectiveCount = IntelEngine.StoryResponseGetOptionalField(details, "count")
+    If objectiveCount != "" && objectiveCount != "1"
+        answer = ShowChoice(npc.GetDisplayName(), "Quest objective", "Open objectives in " + title + " point to this person. Sending them away could delay your progress.", "Not now", "Send anyway")
+    Else
+        answer = ShowChoice(npc.GetDisplayName(), "Quest objective", "An open objective in " + title + " points to this person. Sending them away could delay the quest.", "Not now", "Send anyway")
+    EndIf
+    If answer != "Send anyway"
+        Return ""
+    EndIf
+    ; Recheck before touching the old order as well as when the new trip starts.
+    If !SameDirectorObjective(npc, ticket) || StoryEngine.DispatchGeneration != orderEpoch || StoryEngine.ArrivalHandling || (replacing && (!StoryEngine.IsActive || StoryEngine.ActiveStoryNPC != replacing))
+        NotifyPlayer("The quest or task changed. Check the Director before sending this person again.")
+        Return ""
+    EndIf
+    If !DirectorCanDispatch(npc, true, replacing)
+        Return ""
+    EndIf
+    Return ticket
+EndFunction
+
 Event OnDashboardDispatchStory(String eventName, String strArg, Float numArg, Form sender)
     ; strArg = full JSON payload (race-safe: no shared state between C++ and Papyrus)
     String storyType = IntelEngine.StoryResponseGetField(strArg, "storyType")
@@ -6128,6 +8143,13 @@ Event OnDashboardDispatchStory(String eventName, String strArg, Float numArg, Fo
     If !DirectorCanDispatch(npc, true, replacing)
         Return
     EndIf
+    String objectiveConsent = ""
+    If (storyType == "seek_player" || storyType == "informant") && IsUnsuitableTaskAgent(npc)
+        objectiveConsent = AskDirectorObjective(npc, replacing)
+        If objectiveConsent == ""
+            Return
+        EndIf
+    EndIf
     If replacing
         If (storyType != "seek_player" && storyType != "informant" && storyType != "ambush" && storyType != "stalker" && storyType != "quest" && storyType != "message" && storyType != "road_encounter") || \
             (storyType == "message" && StoryEngine.ExtractJsonField(response, "msgContent") == "") || (storyType == "informant" && (StoryEngine.ExtractJsonField(response, "subject") == "" || InformantRumor(StoryEngine.ExtractJsonField(response, "subject"), StoryEngine.ExtractJsonField(response, "rumor"), StoryEngine.ExtractJsonField(response, "gossip")) == ""))
@@ -6165,7 +8187,7 @@ Event OnDashboardDispatchStory(String eventName, String strArg, Float numArg, Fo
             seekFact = "set out to find " + Game.GetPlayer().GetDisplayName() + " -- " + narration
         EndIf
         StoryEngine.ActiveStoryType = storyType
-        If StoryEngine.DispatchToTarget(npc, Game.GetPlayer(), narration, "story", "Director")
+        If StoryEngine.DispatchDirectorOrder(npc, narration, objectiveConsent)
             ; What they know of it is theirs once they have set out: it was told them before the order was tried,
             ; and a carriage driver who was never sent "had set out to find" the player.
             InjectFact(npc, seekFact)
@@ -6187,7 +8209,7 @@ Event OnDashboardDispatchStory(String eventName, String strArg, Float numArg, Fo
         EndIf
         StoryEngine.ActiveStoryType = "informant"
         SetInformantTopic(npc, fSubject)
-        If StoryEngine.DispatchToTarget(npc, Game.GetPlayer(), narration, "story", "Director")
+        If StoryEngine.DispatchDirectorOrder(npc, narration, objectiveConsent)
             If fSubject != "" && fRumor != ""
                 InjectFact(npc, FormatInformantFact(fSubject, fRumor, fSender, npc.GetDisplayName()))
             EndIf
@@ -6280,7 +8302,12 @@ Event OnDashboardDispatchNpcSocial(String eventName, String strArg, Float numArg
             Return
         EndIf
         If IntelEngine_Speech.GossipRepeat(npc1, npc2, gossip)
-            NotifyPlayer("These two have already exchanged this news.")
+            ; The same answer for a line longer than the ledger keeps (320 bytes; the DLL's log names the reason).
+            If StringUtil.GetLength(gossip) > 320
+                NotifyPlayer("Choose news the other person can actually receive.")
+            Else
+                NotifyPlayer("These two have already exchanged this news.")
+            EndIf
             PushDashboardState()
             Return
         EndIf
@@ -6367,11 +8394,16 @@ Event OnDashboardDispatchNpcSocial(String eventName, String strArg, Float numArg
         NotifyPlayer("The pair moved apart before they could speak.")
         Return
     ElseIf npc1.Is3DLoaded() && npc2.Is3DLoaded()
-        If StoryEngine.InNarrationRange(npc1) && StoryEngine.PerformVisibleInteraction(npc1, npc2, narration, socialType)
+        If StoryEngine.InNarrationRange(npc1) && StoryEngine.PerformVisibleInteraction(npc1, npc2, narration, socialType, gossip, npc1, npc2)
             StoryEngine.RecordNPCSocial(npc1, npc2, socialType, fact1, fact2, gossip, narration)
         ElseIf StoryEngine.SocialPlayerBusy(npc1, npc2) || StoryEngine.SocialUnavailable(npc1) || StoryEngine.SocialUnavailable(npc2) || !StoryEngine.SocialPairNear(npc1, npc2, 200.0) || !npc1.Is3DLoaded() || !npc2.Is3DLoaded()
             ; A manual request has no social cooldown to refund.
             NotifyPlayer("This conversation cannot start while a participant is occupied.")
+            Return
+        ElseIf IntelEngine_Speech.GossipRepeat(npc1, npc2, gossip)
+            ; It reached them, or was taken back, in the moment before the line. Nobody waits to say it.
+            NotifyPlayer("These two have already exchanged this news.")
+            PushDashboardState()
             Return
         Else
             StoryEngine.HoldSocialScene(npc1, npc2, npc1, npc2, narration, socialType, fact1, fact2, gossip)
@@ -6381,7 +8413,10 @@ Event OnDashboardDispatchNpcSocial(String eventName, String strArg, Float numArg
         Return
     Else
         ; They are together even though the player cannot see them.
-        StoryEngine.RecordNPCSocial(npc1, npc2, socialType, fact1, fact2, gossip, narration)
+        If !StoryEngine.RecordNPCSocial(npc1, npc2, socialType, fact1, fact2, gossip, narration)
+            NotifyPlayer("These two cannot speak to each other right now.")
+            Return
+        EndIf
         StoryEngine.AddRecentStoryEvent(socialType + ": " + npc1Name + " and " + npc2Name + " - " + narration)
     EndIf
     If ok
@@ -6425,6 +8460,7 @@ EndEvent
 ; =============================================================================
 Event OnQuestDesignResult(String eventName, String strArg, Float numArg, Form sender)
     NotifyPlayer(strArg)
+    PushDashboardState()   ; (the page says it beside the draft it is about)
 EndEvent
 
 Event OnScoutReport(String eventName, String strArg, Float numArg, Form sender)
@@ -6437,6 +8473,26 @@ EndEvent
 Event OnDashboardExecuteAction(String eventName, String strArg, Float numArg, Form sender)
     ; strArg = full JSON payload, including exact decimal npcFormId
     String actionName = IntelEngine.StoryResponseGetField(strArg, "actionName")
+    If actionName == "TravelTogether"
+        Travel.TravelTogether(IntelEngine.StoryResponseGetField(strArg, "roster"), IntelEngine.StoryResponseGetField(strArg, "destination"), \
+            IntelEngine.StoryResponseGetField(strArg, "after"), IntelEngine.StoryResponseGetField(strArg, "speed") as Int, \
+            IntelEngine.StoryResponseGetField(strArg, "companyEpoch") as Int)
+        PushDashboardState()
+        Return
+    ElseIf actionName == "StopColumnMember"
+        Travel.StopColumnMember(Game.GetFormEx(IntelEngine.ParseFormID(IntelEngine.StoryResponseGetField(strArg, "npcFormId"))) as Actor, \
+            IntelEngine.StoryResponseGetField(strArg, "ticket") as Int)
+        PushDashboardState()
+        Return
+    ElseIf actionName == "TravelInTurns"
+        String marchDest = IntelEngine.StoryResponseGetField(strArg, "destination")
+        String marchPlan = IntelEngine.StoryResponseGetField(strArg, "after")
+        Int marchSpeed = IntelEngine.StoryResponseGetField(strArg, "speed") as Int
+        Int epoch = IntelEngine.StoryResponseGetField(strArg, "companyEpoch") as Int
+        Travel.ListDepartures(IntelEngine.StoryResponseGetField(strArg, "roster"), marchDest, marchPlan, marchSpeed, epoch)
+        PushDashboardState()
+        Return
+    EndIf
     String formIdString = IntelEngine.StoryResponseGetField(strArg, "npcFormId")
     Int formId = IntelEngine.ParseFormID(formIdString)
     If formId == 0
@@ -6448,16 +8504,55 @@ Event OnDashboardExecuteAction(String eventName, String strArg, Float numArg, Fo
         DebugMsg("Director: Invalid or dead NPC for action execution")
         Return
     EndIf
+    ; (RedirectTrip is for somebody who is on a trip: Travel asks the rest itself.)
     If actionName != "CancelCurrentTask" && actionName != "ChangeSpeed" && actionName != "ReportPlayerConduct" && \
-        !DirectorCanDispatch(npc)
+        actionName != "RedirectTrip" && !DirectorCanDispatch(npc)
         Return
     EndIf
 
+    If actionName == "SendTradeTerms"
+        Int tradeID = IntelEngine.StoryResponseGetField(strArg, "offer") as Int
+        Int stampOfPage = IntelEngine.StoryResponseGetField(strArg, "companyEpoch") as Int
+        Int sellerID = IntelEngine.ParseFormID(IntelEngine.StoryResponseGetField(strArg, "guest"))
+        Int compact = IntelEngine.StoryResponseGetField(strArg, "terms") as Int
+        Actor trader = IntelEngine_Speech.TradeGuest(npc, stampOfPage, tradeID, IntelEngine.StoryResponseGetField(strArg, "ledger"), sellerID, Utility.GetCurrentGameTime() + 0.01)
+        String enquiry = ""
+        If trader
+            enquiry = IntelEngine_Speech.ParleyLine(tradeID, trader, compact, 0, "", "")
+        EndIf
+        If enquiry == "" || !NPCTasks.CarryRequest(npc, trader.GetDisplayName(), enquiry, "", "", "Trade delegation", enquiry, Game.GetPlayer(), "", trader, tradeID, compact)
+            NotifyPlayer("No new trade delegation. Check the offer and the messenger.")
+        EndIf
+        PushDashboardState()
+        Return
+    EndIf
+    If actionName == "AskToParley"
+        String hall = IntelEngine.StoryResponseGetField(strArg, "place")
+        String atHour = IntelEngine.StoryResponseGetField(strArg, "when")
+        Float hourOfTalk = IntelEngine.ParseTimeCondition(atHour)
+        Float today = Utility.GetCurrentGameTime()
+        Actor guest = None
+        Float sitting = -1.0
+        If hourOfTalk >= 0.0 && hourOfTalk < 96.0 && !IntelEngine_Meet.Unsaid(hall) && StringUtil.GetLength(hall) <= 100
+            sitting = IntelEngine.CalculateTargetGameTime(hourOfTalk, (today - Math.Floor(today)) * 24.0)
+            Int pageLoad = IntelEngine.StoryResponseGetField(strArg, "companyEpoch") as Int
+            Int askID = IntelEngine.StoryResponseGetField(strArg, "offer") as Int
+            Int leaderID = IntelEngine.ParseFormID(IntelEngine.StoryResponseGetField(strArg, "guest"))
+            guest = IntelEngine_Speech.TradeGuest(npc, pageLoad, askID, IntelEngine.StoryResponseGetField(strArg, "ledger"), leaderID, sitting)
+        EndIf
+        If guest
+            IntelEngine_Invite.InviteRound(npc, "", hall, atHour, "discuss the terms of trade in person, without committing to a deal", "Trade talks", guest, sitting)
+        Else
+            NotifyPlayer("Check the offer, the messenger and the meeting time. Nobody has been invited.")
+        EndIf
+        PushDashboardState()
+        Return
+    EndIf
     If actionName == "ProposeQuest"
         If IntelEngine_API.ProposeQuest(npc, IntelEngine.StoryResponseGetField(strArg, "draft"))
             NotifyPlayer("Quest designer: checking the story with the local cast.")
         Else
-            NotifyPlayer("Quest designer: check the draft or wait for the writer to finish.")
+            NotifyPlayer("Quest designer: this draft cannot be read. Check the numbers, shorten long fields and remove brackets.")
         EndIf
         Return
     ElseIf actionName == "SendScout"
@@ -6475,7 +8570,15 @@ Event OnDashboardExecuteAction(String eventName, String strArg, Float numArg, Fo
         String destination = IntelEngine.StoryResponseGetField(strArg, "destination")
         Int speed = IntelEngine.StoryResponseGetField(strArg, "speed") as Int
         Int waitFP = IntelEngine.StoryResponseGetField(strArg, "waitForPlayer") as Int
-        ok = Travel.GoToLocation(npc, destination, speed, waitFP, false, "Director")
+        String plan = IntelEngine.StoryResponseGetOptionalField(strArg, "companyPlan")
+        If plan == "wait" || plan == "stay" || plan == "report"
+            ; Explicit dashboard orders only. The normal travel code owns the trip and its ending.
+            If speed >= 0 && speed <= 2 && destination != "" && StringUtil.GetLength(destination) <= 100
+                ok = Travel.StartTrip(npc, destination, speed, 1, false, "Director", "", "", "", plan)
+            EndIf
+        Else
+            ok = Travel.GoToLocation(npc, destination, speed, waitFP, false, "Director")
+        EndIf
 
     ElseIf actionName == "FetchPerson"
         String targetName = IntelEngine.StoryResponseGetField(strArg, "targetName")
@@ -6544,6 +8647,13 @@ Event OnDashboardExecuteAction(String eventName, String strArg, Float numArg, Fo
         Else
             ok = ChangeTaskSpeed(npc, newSpeed)
         EndIf
+
+    ElseIf actionName == "RedirectTrip"
+        ; 4.4: another destination for a trip under way. The player reads what came of it from there, either way.
+        If Travel
+            Travel.RedirectTrip(npc, IntelEngine.StoryResponseGetField(strArg, "destination"), strArg)
+        EndIf
+        handled = true
 
     ElseIf actionName == "ScheduleMeeting"
         String destination = IntelEngine.StoryResponseGetField(strArg, "destination")
@@ -6622,6 +8732,9 @@ String Function BuildDashboardStateJson()
                 json = IntelEngine_API.LongText(json, ",\"reason\":\"", taskReason, "\"")
             EndIf
             json = IntelEngine_API.LongText(json, ",\"agentFormId\":" + agent.GetFormID())
+            If SlotDeadlines[i] > 0.0
+                json = IntelEngine_API.LongText(json, ",\"deadline\":" + SlotDeadlines[i])   ; 4.4: "At most until" on the card
+            EndIf
         Else
             json = IntelEngine_API.LongText(json, ",\"agentName\":\"\",\"agentFormId\":0")
         EndIf
@@ -6727,6 +8840,9 @@ String Function BuildDashboardStateJson()
         EndIf
         json = IntelEngine_API.LongText(json, ",\"victimFreed\":" + BoolToJson(StoryEngine.QuestVictimFreed) + ",\"itemName\":\"", StoryEngine.QuestItemName, "\"")
         json = IntelEngine_API.LongText(json, ",\"guideActive\":" + BoolToJson(StoryEngine.QuestGuideActive))
+        If StoryEngine.QuestStartTime > 0.0 && !StoryEngine.QuestCourierPending
+            json = IntelEngine_API.LongText(json, ",\"due\":" + (StoryEngine.QuestStartTime + StoryEngine.QUEST_EXPIRY_DAYS) + ",\"no_limit\":" + BoolToJson(StoryEngine.QuestNoTimeLimit))
+        EndIf
     Else
         json = IntelEngine_API.LongText(json, "\"active\":false")
     EndIf
@@ -6782,7 +8898,8 @@ String Function BuildDashboardStateJson()
     json = IntelEngine_API.LongText(json, "]")
 
     ; ── Active Packages (scan loaded actors for IntelEngine package overrides) ──
-    Int[] pkgFormIDs = new Int[6]
+    Int[] pkgFormIDs = new Int[9]
+    PutRidePackages(pkgFormIDs, 6)
     pkgFormIDs[0] = TravelPackage_Walk.GetFormID()
     pkgFormIDs[1] = TravelPackage_Jog.GetFormID()
     pkgFormIDs[2] = TravelPackage_Run.GetFormID()
@@ -6830,6 +8947,7 @@ String Function BuildConfigJson()
     json += ",\"maxTasks\":" + GetMaxConcurrentTasks()
     json += ",\"releaseDistance\":" + LINGER_RELEASE_DISTANCE
     json += ",\"reportBack\":" + BoolToJson(StorageUtil.GetIntValue(Game.GetPlayer(), "Intel_DeliveryReportBack") > 0)
+    json += ",\"rideOwnHorse\":" + BoolToJson(StorageUtil.GetIntValue(Game.GetPlayer(), "Intel_NoRiding") == 0)
     json += ",\"confirmItemErrand\":" + ItemConfirmation()
     json += ",\"taskConfirmPrompt\":" + BoolToJson(StorageUtil.GetIntValue(Game.GetPlayer(), "Intel_TaskConfirmPrompt") > 0)
     json += ",\"defaultWaitHours\":" + GetDefaultWaitHours()
@@ -6853,10 +8971,14 @@ String Function BuildConfigJson()
         json += ",\"livingWorldHomedStay\":" + BoolToJson(StoryEngine.LivingWorldHomedStay)
         json += ",\"livingWorldRetainersStay\":" + BoolToJson(StoryEngine.LivingWorldRetainersStay)
         json += ",\"livingWorldRealDeaths\":" + BoolToJson(!StoryEngine.LivingWorldNoRealDeaths)
+        json += ",\"livingWorldFullLetters\":" + BoolToJson(!StoryEngine.LivingWorldNoFullLetters)
+        json += ",\"livingWorldOwnAims\":" + BoolToJson(!StoryEngine.LivingWorldNoOwnAims)
         json += ",\"maxTravelDays\":" + StoryEngine.MaxTravelDaysConfig
         json += ",\"allowStuckTeleport\":" + BoolToJson(StoryEngine.AllowStuckTeleport)
         kept = IntelEngine_API.LongText(kept, json)
         json = ""
+        json += ",\"livingWorldIntensity\":" + (StoryEngine.LivingWorldDrama + 1)
+        json += ",\"livingWorldPhaseLength\":" + (StoryEngine.LivingWorldPhase + 1)
         json += ",\"dangerZonePolicy\":" + StoryEngine.DangerZonePolicy
         json += ",\"choiceAnswerMode\":" + StoryEngine.ChoiceAnswerMode
         json += ",\"playerHomePolicy\":" + StoryEngine.PlayerHomePolicy
@@ -6897,6 +9019,7 @@ String Function BuildConfigJson()
         json += ",\"questFactionRescue\":" + BoolToJson(StoryEngine.QuestSubTypeFactionRescueEnabled)
         json += ",\"questFactionBattle\":" + BoolToJson(StoryEngine.QuestSubTypeFactionBattleEnabled)
         json += ",\"questTimeoutDays\":" + StoryEngine.QUEST_EXPIRY_DAYS
+        json += ",\"questNoTimeLimit\":" + BoolToJson(StoryEngine.QuestNoTimeLimit)
         json += ",\"questAllowVictimDeath\":" + BoolToJson(StoryEngine.QuestAllowVictimDeath)
         json += ",\"typeSeekPlayer\":" + BoolToJson(StoryEngine.TypeSeekPlayerEnabled)
         json += ",\"typeInformant\":" + BoolToJson(StoryEngine.TypeInformantEnabled)
@@ -6908,6 +9031,9 @@ String Function BuildConfigJson()
         json += ",\"typeQuest\":" + BoolToJson(StoryEngine.TypeQuestEnabled)
         json += ",\"typeNpcInteraction\":" + BoolToJson(StoryEngine.TypeNPCInteractionEnabled)
         json += ",\"typeNpcGossip\":" + BoolToJson(StoryEngine.TypeNPCGossipEnabled)
+        json += ",\"townTalkEveryday\":" + BoolToJson(!StoryEngine.TownTalkNoEveryday)
+        json += ",\"townTalkOverheard\":" + BoolToJson(!StoryEngine.TownTalkNoPassing)
+        json += ",\"innkeeperNews\":" + BoolToJson(!StoryEngine.TownTalkNoInnNews)
         json += ",\"npc_interaction\":" + BoolToJson(StoryEngine.TypeNPCInteractionEnabled)
         json += ",\"npc_gossip\":" + BoolToJson(StoryEngine.TypeNPCGossipEnabled)
     Else
@@ -6915,7 +9041,9 @@ String Function BuildConfigJson()
         json = ""
         json += ",\"longAbsenceDays\":3,\"maxTravelDays\":1,\"allowStuckTeleport\":true"
         json += ",\"livingWorldLevel\":2,\"livingWorldInterruptions\":1,\"livingWorldQuestNpcs\":1,\"livingWorldPacing\":1"
+        json += ",\"livingWorldIntensity\":1,\"livingWorldPhaseLength\":1"
         json += ",\"livingWorldVisitTension\":true,\"livingWorldCourtship\":true"
+        json += ",\"livingWorldFullLetters\":true,\"livingWorldOwnAims\":true"
         json += ",\"livingWorldWaitDays\":30,\"livingWorldLifeDays\":7,\"livingWorldSkippedTime\":false,\"livingWorldTitleStories\":false,\"livingWorldTitleShare\":0,\"livingWorldGreetings\":true,\"livingWorldHomedStay\":false,\"livingWorldRetainersStay\":false,\"livingWorldRealDeaths\":true"
         json += ",\"dangerZonePolicy\":1,\"playerHomePolicy\":0,\"choiceAnswerMode\":0"
         json += ",\"holdPolicySeekPlayer\":1,\"holdPolicyInformant\":6,\"holdPolicyRoadEncounter\":0"
@@ -6926,10 +9054,11 @@ String Function BuildConfigJson()
         json += ",\"skipFollowerSearchForActor\":false,\"skipFollowerScheduleFetch\":false,\"skipFollowerScheduleDelivery\":false,\"skipFollowerScheduleMeeting\":false"
         json += ",\"autoBioEnabled\":false,\"autoBioThreshold\":20"
         json += ",\"npcTickEnabled\":true,\"npcTickInterval\":1.5,\"npcSocialCooldown\":24"
+        json += ",\"townTalkEveryday\":true,\"townTalkOverheard\":true,\"innkeeperNews\":true"
         json += ",\"questCombat\":true,\"questRescue\":true,\"questFindItem\":true,\"questFactionCombat\":true,\"questFactionRescue\":true,\"questFactionBattle\":true"
         kept = IntelEngine_API.LongText(kept, json)
         json = ""
-        json += ",\"questTimeoutDays\":1,\"questAllowVictimDeath\":false"
+        json += ",\"questTimeoutDays\":1,\"questNoTimeLimit\":false,\"questAllowVictimDeath\":false"
     EndIf
     Return IntelEngine_API.LongText(kept, json + "}")
 EndFunction

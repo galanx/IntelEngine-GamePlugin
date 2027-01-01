@@ -1,0 +1,32 @@
+{# IntelEngine town talk: a quest of the game (or of another mod) has ended. Do people talk about it, and in which words? Asked once, by itself, a moment after
+   the journal closed it (DeedTalk.h, RumorBridge::AskForWord). Context: player_name ("" where nobody knows who did it), hidden (a guild that works in the dark),
+   title, kind, note (the journal's last entry, in the first person), done (what was done), place ("": nobody knows), people (who had a part in it), text_language.
+   "proof" is looked up in note and done, letter by letter (DeedTalk::Quoted); only who "knows" it by having been "there" or been "told" can name the player, and only where the notes say by
+   whose "hand" it was, copied as well (DeedTalk::Read, Signed). #}
+[ system ]
+You know how news travels among ordinary people: who saw something, who tells it on, and what has become of it by the next day. Answer with ONLY one raw JSON object.
+
+[ user ]
+{% if hidden %}Somebody who works in the dark has brought something to an end. Nobody knows who it was, and nobody will find out.{% else %}{{ player_name }} has brought something to an end.{% endif %} These notes about it are private, nobody else has read them:
+Title: {{ title }}{% if length(kind) > 0 %} ({{ kind }}){% endif %}
+{% if length(note) > 0 %}Last note, where "I" is {% if hidden %}the unknown one{% else %}{{ player_name }}{% endif %}: "{{ note }}"
+{% endif %}{% if length(done) > 0 %}What was done:{% for d in done %} {{ d }};{% endfor %}
+{% endif %}{% if length(place) > 0 %}Where it ended: {{ place }}
+{% endif %}{% if length(people) > 0 %}Who had a part in it: {% for p in people %}{{ p }}{% if not loop.is_last %}, {% endif %}{% endfor %}
+{% endif %}
+{% if hidden %}When only entering, copying, learning, or obtaining something is established, there is no public loss, burglary or theft. Report an independently visible result only if these notes say it happened. For a report, quote in "proof" the words that establish the visible result itself. A request, plan or denial is not evidence it happened. Without that proof set "reach" to "nobody" and "word" to "".
+{% endif %}Think of the next day, and of the people who live there.
+"proof": the words of these notes that say what has really happened, three to fifteen of them, copied exactly as they stand. "" where the notes say only what somebody learned, joined, promised or was asked for.
+"left": what is different for them now by those very words, that anybody can see or feel: somebody is dead or back or helped, something is gone or mended, an enemy they met with is beaten. "nothing" where only {% if hidden %}the unknown one{% else %}{{ player_name }}{% endif %} is any the wiser or richer.
+"teller": who talks about it first: somebody who saw it, was helped by it, or lost by it, and has no reason to be silent. "nobody" where all who know would keep it to themselves: a crime they had a hand in, a secret order, a curse of the blood, a bargain with a dark power, a plan that is still going on.
+"reach": how far that talk goes.
+- "nobody": there is nothing left to see, or no teller, or it was one of many small errands.
+- "town": the town or village where it ended talks about it.
+- "hold": the country around talks about it as well.
+- "everywhere": the whole land does: a ruler dead, a city fallen, a war decided, a terror that everybody knew is dead.
+"word": what people there then say to each other about it, in one plain sentence of ten to twenty-five words{% if hidden %}: what was found or what has changed, and that nobody knows whose work it was{% else %}: what {{ player_name }} did, by that name, and where the notes say "we" it was the work of all of them{% endif %}. {% if not hidden %}Where the notes only say that it has happened ("has been destroyed") and not by whose hand, so does the sentence ("the old mill has burned down"), without {{ player_name }}'s name. {% endif %}Where the teller only came upon what was left, the sentence tells what was found there, and that nobody knows who did it. It tells the one thing that was done or has happened, as the notes have it, and that is where the sentence ends: whoever was beaten was beaten this once, only dead is dead, the one that was met is not all of its kind, taken is still gone, and what may come of it later is for another day. How it felt, what was planned, what was found out alone and what was paid for it stay in the notes. "" where the reach is "nobody".
+"knows": how that teller knows whose work it was. "there": they saw it, or it was done for them. "told": somebody who was there told them. "after": by the notes nobody else was there, or nobody saw who did it, so that they only came upon what was left and do not know.
+{% if not hidden %}"hand": the words of these notes that say it was {{ player_name }}'s doing, two to ten of them, copied: "I killed the troll", "I helped her mend it", "We have rescued them", or the line of what was done that is this same deed. "" where no words say so.
+{% endif %}Answer exactly like {"proof":"...","left":"...","teller":"...","reach":"...","word":"...","knows":"..."{% if not hidden %},"hand":"..."{% endif %}}
+{% if length(text_language) > 0 %}Write "word" in {{ text_language }}.
+{% endif %}

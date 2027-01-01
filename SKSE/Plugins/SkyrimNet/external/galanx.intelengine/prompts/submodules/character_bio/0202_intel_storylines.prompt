@@ -3,7 +3,7 @@
 {% set intelStorylines = get_intelengine_storylines(actorUUID) %}
 {% if intelStorylines != "" %}
 {{ intelStorylines }}
-Use the latest known outcome. A resolved request stays closed unless new evidence changes it.
+Use the latest known outcome. A resolved request stays closed unless new evidence changes it.{% if replace(intelStorylines, "half an answer", "") != intelStorylines or replace(intelStorylines, "in confidence", "") != intelStorylines %} Your own completed actions count as known, even if an earlier promise is mentioned last. A promise alone leaves the outcome unknown. Privacy rule for secrets, confidences and "I tell nobody else": no names in your reply. State only your own progress. Omit all other people and the purpose.{% endif %}
 {% endif %}
 {% endif %}
 {% endif %}

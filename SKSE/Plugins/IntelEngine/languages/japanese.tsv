@@ -64,6 +64,14 @@ place	kitchen	台所|キッチン|厨房
 place	bath	風呂|浴場|温泉|お風呂
 place	river	川|河
 place	lake	湖
+# Words that go with a town's name and are no place of their own (town, gate, part), what a shop is called instead of its name
+# (shop), and what makes a name a section of another place (section).
+name	town	街|町|村|都|都市|集落|首都|領地|中心部
+name	gate	門|城門|正門|入口
+name	part	市場|広場|通り|大通り|地区|港|波止場|埠頭|橋|井戸|城壁|壁|露店|噴水|庭|中庭|水車|製材所|馬屋|厩舎|郊外|近く
+name	inn	宿屋|酒場|宿
+name	shop	宿屋|酒場|店|商店|鍛冶屋|商人
+name	section	監獄|牢獄|地下牢|兵舎|地下室|屋根裏|塔|地下墓地|下水道|鉱山
 
 title	ruler	首長
 title	steward	執政
@@ -74,6 +82,20 @@ title	*	従士|隊長|船長|キャプテン|指揮官
 none	none	なし|無し|ない|無い|誰もいない|何もない|該当なし|特になし
 
 free	*	の|へ|に|で|を|が|は|と|まで|から|宿屋|酒場
+
+# How somebody is told to take a story on, by its title: what each key is stands in QuestOrder.h.
+order	take	任せる|任せた|頼む|頼んだ|引き受けて|引き受けろ|片付けて|片付けろ|片づけて|片づけろ|担当して|当たって|やって|やれ|お願い|お願いします
+order	finish	やり遂げて|やり遂げろ|成し遂げて|成し遂げろ|終わらせて|終わらせろ|完了して|完了させて|完遂して|片をつけて|片を付けて|見届けて|見届けろ|仕上げて|仕上げろ
+order	close	最後まで|終わりまで|始めから終わりまで
+order	ask	くれないか|くれないかな|くれませんか|くれる|くれるか|くれるかい|もらえる|もらえるか|もらえないか|もらえますか|ほしい|欲しい|ちょうだい|くれ|ください|下さい|いただけますか
+order	all	全部|すべて|全て|丸ごと|まるごと|徹底的に|完全に
+order	step	次の段階|次の一歩|この段階|次の部分|一歩だけ|この段階だけ|次の段階だけ
+order	it	それ|これ|その件|この件|あの件|その仕事|この仕事|件|依頼|この依頼|その依頼
+order	not	ない|なく|ません|するな|なら|たら|れば|もし|いつか|たぶん|多分|かもしれ|なぜ|誰|何|どう|言った|言って|と言|聞いた|頼まれた|後で|あとで|明日|もう|やめ|以外|断る|または|想像|仮に
+order	tell	伝えて|伝えろ|伝えてくれ|知らせて|聞いてきて
+order	off	やめて|やっぱりいい|やっぱり|いや|いいえ|待って|待て|止まれ|まだ|今はいい|後で|あとで|明日|冗談|冗談だ|忘れて|取り消し|もし|気が変わった|考え直した|考えが変わった
+order	so	今|今すぐ|すぐに|すぐ|早く|急いで|今日|じゃあ|では|さあ|よし|いいか|行って|行け|私の代わりに|俺の代わりに|僕の代わりに|代わりに|一人で|ひとりで|自分で|俺抜きで|私抜きで|と|も|ちょっと|どうか|ねえ|おい|友よ|仕事だ|仕事にかかれ|お前|君|あなた|よ|ね
+order	plain	を|は|が|の|に|へ|で|から|だ|です|である|私|俺|僕|彼|彼女|という|について|ある|いる|いた|あった|って
 
 # ---- labels: what the player reads (label <TAB> the English sentence <TAB> the same in this language)
 # {1} {2} stand for a name or a number: they may change places, none may be added. Two holes never touch.
@@ -93,6 +115,21 @@ label	Men of the {1} and of the {2} have run into each other near {3}.	{3}の近
 label	Men of {1} and of {2} have run into each other near {3}.	{3}の近くで{1}と{2}の兵が鉢合わせした。
 label	Men of the {1} are coming for you.	{1}の兵がこちらを狙って来る。
 label	Men of {1} are coming for you.	{1}の兵がこちらを狙って来る。
+label	You are being hunted by {1}.	追われている：{1}。
+label	the Thalmor	サルモール
+label	the Alik'r	アリクルの戦士
+label	the Penitus Oculatus	ペニトゥス・オクラトゥス
+label	the Forsworn	フォースウォーン
+label	Miraak's cultists	ミラークの信者
+label	Harkon's court	ハルコンの宮廷
+label	the Dawnguard	ドーンガード
+label	They are looking for whoever got into their embassy.	大使館に忍び込んだ者を捜している。
+label	Kematu is dead, and his men want whoever stood by the woman he was after.	ケマツは死んだ。その部下たちは、彼が追っていた女をかばった者を狙っている。
+label	The Emperor was murdered, and his guard hunts the Dark Brotherhood for it.	皇帝が殺され、その護衛が闇の一党を追っている。
+label	Madanach was killed in Cidhna Mine, and the Forsworn want blood for it.	マダナックがシドナ鉱山で殺され、フォースウォーンは血の報いを求めている。
+label	Their master has marked whoever read the Black Book in his temple.	彼らの主人は、神殿で黒の書を読んだ者に目をつけた。
+label	Harkon's gift was refused, and his court forgets no insult.	ハルコンの贈り物は断られた。彼の宮廷は侮辱を忘れない。
+label	They hunt whoever took Harkon's gift and joined his court.	ハルコンの贈り物を受け、その宮廷に加わった者を狩っている。
 label	More soldiers of the {1} come up.	{1}の増援が到着した。
 label	More soldiers of {1} come up.	{1}の増援が到着した。
 label	Stand with the {1}	{1}に加勢する
@@ -221,6 +258,8 @@ label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks y
 label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	いさかい：{1}は人前で{2}の家族を侮辱した。{3}は、どんな形でもいいから{4}との件に片をつけてほしいと頼んでいる。報酬：{5}ゴールド。
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	いさかい：{1}は、{2}がサイコロでいかさまをしたと言っている。{3}は、どんな形でもいいから{4}との件に片をつけてほしいと頼んでいる。報酬：{5}ゴールド。
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1}は、{2}を殺した者を突き止め、証拠を添えて名指ししてほしいと頼んでいる。報酬：{3}ゴールド。
+label	Quests have a time limit again. Given more time: {1}.	クエストに再び期限があります。期限が延びた数：{1}。
+label	{1} There is no payment.	{1} 報酬はない。
 label	{1} Reward: {2} septims.	{1} 報酬：{2}ゴールド。
 label	{1} Reward: {2} septims and a lesson in their craft.	{1} 報酬：{2}ゴールドと、本職の手ほどき。
 label	{1} Reward: {2} septims and something of their trade.	{1} 報酬：{2}ゴールドと、商いの品。
@@ -335,6 +374,9 @@ label	{1}: {2} refused - was busy	{1}：{2}は断った - 手が離せないら�
 label	{1} wants to go fetch {2}.	{1}が{2}を呼びに行きたがっている。
 label	{1} wants to help search for {2}.	{1}が{2}の捜索を手伝いたがっている。
 label	{1} wants to escort {2} to {3}.	{1}が{2}を{3}まで護衛したがっている。
+label	{1} wants to find {2} and bring them to {3}, to meet you there.	{1}は{2}を探して{3}へ連れて行き、そこであなたと落ち合うつもりだ。
+label	{1} wants to take {2} to {3}, then meet you at {4}.	{1}は{2}を{3}まで送り、その後{4}であなたと落ち合うつもりだ。
+label	{1} could not go on to {2}.	{1}は{2}へ先に進めなかった。
 label	{1} wants to travel to {2}.	{1}が{2}へ向かいたがっている。
 label	{1} wants to deliver a message to {2}.	{1}が伝言を届けたがっている。相手：{2}。
 label	{1} wants to deliver a message to {2} tomorrow {3}.	{1}が明日{3}に{2}へ伝言を届けたがっている。
@@ -525,8 +567,32 @@ label	Could not change pace. Check the current travel task.	歩く速さを変�
 label	Follow manually	自分でついて行く
 label	Keep following	このままついて行く
 label	Meeting from the letter cancelled.	手紙にあった待ち合わせは取り消された。
-label	Quest designer: check the draft or wait for the writer to finish.	クエスト作成：下書きを確認するか、執筆が終わるのを待つこと。
 label	Quest designer: checking the story with the local cast.	クエスト作成：物語が土地の人々に合うか確認中。
+label	Quest designer: this story cannot begin right now. Your draft is unchanged.	クエスト作成：この物語は今は始められない。下書きはそのまま残っている。
+label	Quest designer: another story is being written. Try again in a minute. Your draft is unchanged.	クエスト作成：別の物語を執筆中。一分ほどしてからもう一度試すこと。下書きはそのまま残っている。
+label	Quest designer: {1} is taken up with something else. Choose somebody else or try again later. Your draft is unchanged.	クエスト作成：{1}は今、ほかの用事がある。別の人を選ぶか、後でもう一度試すこと。下書きはそのまま残っている。
+label	Quest designer: {1} is in a fight or hostile to you. Your draft is unchanged.	クエスト作成：{1}は戦闘中か、あなたに敵対している。下書きはそのまま残っている。
+label	Quest designer: {1} is on an errand already. Your draft is unchanged.	クエスト作成：{1}はすでに用事に出ている。下書きはそのまま残っている。
+label	Quest designer: {1} is needed by a quest of the game. Your draft is unchanged.	クエスト作成：{1}はゲームのクエストに必要だ。下書きはそのまま残っている。
+label	Quest designer: your settings keep {1} out of stories. Your draft is unchanged.	クエスト作成：設定により、{1}は物語に加わらない。下書きはそのまま残っている。
+label	Quest designer: {1} travels with you. Choose somebody who lives here. Your draft is unchanged.	クエスト作成：{1}はあなたと旅をしている。ここに住む人を選ぶこと。下書きはそのまま残っている。
+label	Quest designer: {1} is a child. Choose a grown-up. Your draft is unchanged.	クエスト作成：{1}は子供だ。大人を選ぶこと。下書きはそのまま残っている。
+label	Quest designer: {1} does not live in this town. Choose a local resident. Your draft is unchanged.	クエスト作成：{1}はこの街の住人ではない。地元の人を選ぶこと。下書きはそのまま残っている。
+label	Quest designer: {1} has asked you for something lately. Days until they ask again: {2}. Your draft is unchanged.	クエスト作成：{1}は最近あなたに頼み事をしたばかりだ。次の頼みまでの日数：{2}。下書きはそのまま残っている。
+label	Quest designer: your journal has no room for another story. Finish one first. Your draft is unchanged.	クエスト作成：日誌にはもう物語を加える余地がない。先に一つ終わらせること。下書きはそのまま残っている。
+label	Quest designer: another request is on its way to you. Your draft is unchanged.	クエスト作成：別の頼み事がすでにあなたのもとへ向かっている。下書きはそのまま残っている。
+label	Quest designer: another story is waiting in this town. Your draft is unchanged.	クエスト作成：この街ではすでに別の物語が待っている。下書きはそのまま残っている。
+label	Quest designer: the last story was only a short while ago. Hours until the next: {1}. Your draft is unchanged.	クエスト作成：前の物語からまだ間もない。次までの時間：{1}。下書きはそのまま残っている。
+label	Quest designer: too few people are free here for a story. Your draft is unchanged.	クエスト作成：ここには物語に加われる人が少なすぎる。下書きはそのまま残っている。
+label	Quest designer: the story model gave no answer. Your draft is unchanged.	クエスト作成：物語用のモデルから返答がなかった。下書きはそのまま残っている。
+label	Quest designer: the story model stopped before the story was finished. Give intel_story_dm more tokens to answer with in SkyrimNet. Your draft is unchanged.	クエスト作成：物語用のモデルが書き終える前に止まった。SkyrimNetでintel_story_dmの返答トークン数を増やすこと。下書きはそのまま残っている。
+label	Quest designer: the writer found no story that can be played with the people and places here. A brief that asks for less may work. Your draft is unchanged.	クエスト作成：ここの人と場所で遊べる物語が見つからなかった。条件の少ない下書きならうまくいくかもしれない。下書きはそのまま残っている。
+label	Quest designer: the story conflicts with recent events. Your draft is unchanged.	クエスト作成：物語が最近の出来事と食い違っている。下書きはそのまま残っている。
+label	Quest designer: somebody in the story is not free any more. Try again later. Your draft is unchanged.	クエスト作成：物語の登場人物の誰かが手を離せなくなった。後でもう一度試すこと。下書きはそのまま残っている。
+label	Quest designer: you left the town while the story was written. Your draft is unchanged.	クエスト作成：物語の執筆中にあなたが街を離れた。下書きはそのまま残っている。
+label	Quest designer: a new lead is on the World map.	クエスト作成：世界地図に新しい手がかりがある。
+label	Quest designer: the offer is ready.	クエスト作成：依頼の準備ができた。
+label	Quest designer: this draft cannot be read. Check the numbers, shorten long fields and remove brackets.	クエスト作成：この下書きは読み取れない。数字を確認し、長い欄を短くし、かっこを取り除くこと。
 label	Say nothing	何も言わない
 label	Stop following automatically and take control?	自動でついて行くのをやめて、自分で動く？
 label	Take control	自分で動く
@@ -563,3 +629,96 @@ label	These two cannot meet here. Choose people closer together.	ここでは二
 label	These two cannot speak to each other right now.	この二人は今は会話できません。
 label	This conversation cannot start while a participant is occupied.	どちらかが取り込み中のため、会話を始められない。
 label	This person has another task now.	この人物は今、別の依頼を受けている。
+label	{1} is held up and gives up the errand ({2})	{1}は足止めされ、頼まれた用事を断念した（{2}）
+label	{1} cannot come just now	{1}は今すぐには来られない
+label	{1} need not stay there any longer	{1}はもうそこに留まる必要がない
+label	{1} is back	{1}が戻ってきた
+label	{1} wants to travel to {2}, and stay there until you call for them.	{1}は{2}へ向かい、あなたが呼ぶまでそこに留まりたがっている。
+label	{1} wants to travel to {2}, then come back and tell you.	{1}は{2}へ向かい、その後戻ってあなたに報告したがっている。
+label	{1} has an errand of their own and does not come along with {2}	{1}は自分の用事があり、{2}とは一緒に行かない
+label	Coming along: {1}.	同行者：{1}。
+label	No more than three can come along on one trip.	一度の旅に同行できるのは三人までだ。
+label	No more companions fit this trip under the current task limit.	現在の任務数の上限では、この旅にこれ以上の同行者は加われない。
+label	Only the first sixteen names were checked for this trip.	この旅で確認したのは最初の十六人の名前だけだ。
+label	{1} cannot join this trip.	{1}はこの旅に加われない。
+label	No way to '{1}' was found.	「{1}」への道が見つからなかった。
+label	Which place is meant by '{1}'? {2}	「{1}」とはどの場所のことか？ {2}
+label	{1} does not come along.	{1}は同行しない。
+label	{1} has not got back to you in all this time, and gives the trip up.	{1}はこれだけ経ってもあなたのもとへ戻れず、旅を諦めた。
+label	{1} has not got to {2} in all this time, and gives the trip up.	{1}はこれだけ経っても{2}に着けず、旅を諦めた。
+label	{1} is already on the way there.	{1}はすでにそこへ向かっている。
+label	{1} is busy with something else and does not come along.	{1}は別の用事で手が離せず、同行しない。
+label	{1} is not here to come along.	{1}はここにいないので同行できない。
+label	{1} is not on that trip any more, or cannot be sent elsewhere right now.	{1}はもうその旅をしていないか、今は行き先を変えられない。
+label	{1} keeps going to {2}.	{1}はそのまま{2}へ向かう。
+label	{1} stays: the second stop could not be arranged.	{1}は出発しない：二つ目の行き先の手配ができなかった。
+label	{1} stays: there is no room in the calendar for the second stop.	{1}は出発しない：二つ目の行き先を入れる予定枠が空いていない。
+label	Still coming to {1}: {2}.	それでも{1}に来るのは：{2}。
+label	{1} went to invite people to {2}	{1}が{2}へ人を招きに出た
+label	Check the offer, the messenger and the meeting time. Nobody has been invited.	提案の内容、使者、待ち合わせの時刻を確認してください。まだ誰も招待していません。
+label	No invitation was sent. Check the messenger's availability and the settings for follower deliveries.	招待状は送られていません。使者が手を空けられるか、従者による配達の設定も含めて確認してください。
+label	A day has passed. Those who could not set out are free of the order.	1日が経過し、出発できなかった者への命令は解除されました。
+label	{1} could not join the departure list.	{1}を出発予定者の一覧に追加できませんでした。
+label	{1} could not set out with the others.	{1}は他の者と一緒に出発できませんでした。
+label	{1} waiting to set out. Review departures under Tasks.	出発待ちは{1}人です。「任務」で出発予定を確認してください。
+label	No new trade delegation. Check the offer and the messenger.	新しい交易使節団は出発していません。提案と使者を確認してください。
+label	{1} could not return to report. No trade was signed.	{1}は報告に戻れなかった。交易協定は締結されなかった。
+label	{1} brought this reply from {2}: {3}	{1}が{2}からの返事を持ち帰った：{3}
+label	{1} returned without terms from {2}. No agreement was made.	{1}が戻ったが、{2}からの条件提示はなかった。合意には至らなかった。
+label	{1} asks {2} for more time to pay the {3} septims. {4} grants a short reprieve without changing the debt.	{1}は{3}ゴールドの支払いを待ってほしいと{2}に頼む。{4}は短い猶予を認めるが、借りはそのまま残る。
+label	{1} disputes the reason for the debt in the note. {2} stands by the claim of {3} septims. No money is paid.	{1}は書き付けにある借りの理由に異を唱える。{2}は{3}ゴールドの請求を譲らない。金は支払われない。
+label	{1} offers a temporary truce. {2} agrees to leave the matter alone until they speak again.	{1}は一時の休戦を申し出る。{2}は、次に話す時までこの件に触れないことに同意する。
+label	{1} demands the same restraint in return. {2} offers to consider it without making a promise.	{1}は見返りに同じ自制を求める。{2}は考えてみると答えるが、約束はしない。
+label	{1} apologizes to {2} for the harsh words. They agree to hear each other out in private. The original wrong is unresolved.	{1}はきつい言葉を{2}に詫びる。二人は、内々に互いの話を聞くことにする。もともとの過ちは解決していない。
+label	{1} asks {2} what might make things right without admitting fault. {3} asks for an honest account before anything else.	{1}は非を認めないまま、どうすれば償えるかを{2}に尋ねる。{3}は、まず正直に話してほしいと求める。
+label	{1} tries to drive up the price. {2} refuses to go beyond the original {3} septims. The offer remains open.	{1}は値をつり上げようとする。{2}は元の{3}ゴールドを超える額を拒む。申し出はそのまま残る。
+label	{1} and {2} check their understanding of the written offer of {3} septims. They agree on its meaning, without signing or paying.	{1}と{2}は、{3}ゴールドの書面での申し出について、互いの理解を確かめる。意味については一致するが、署名も支払いもしない。
+label	{1} and {2} agree to use a discreet nod before handing over the letter. They keep its contents to themselves.	{1}と{2}は、手紙を渡す前に目立たない頷きで合図することに決める。中身は二人だけの秘密にする。
+label	{1} asks to wait for a safer moment to carry the letter on. {2} agrees. Neither speaks of the contents.	{1}は、手紙を運ぶのはもっと安全な折まで待ってほしいと頼む。{2}は同意する。中身についてはどちらも口にしない。
+label	{1} makes it clear to {2} that an evening together would imply no further obligation. They leave the invitation open.	{1}は{2}に、共に夕べを過ごしてもそれ以上の義理は生じないとはっきり伝える。誘いはそのままにしておく。
+label	{1} advises {2} to ask in person, just once, and leave the choice entirely to {3}. {4} agrees.	{1}は{2}に、直接、一度だけ尋ね、あとは{3}にすべて委ねるよう助言する。{4}は同意する。
+label	{1} examines the {2} that {3} has brought and considers whether it will suit. {4} keeps it for now.	{1}は{3}が持ってきた品（{2}）を確かめ、役に立つかどうか考える。品はひとまず{4}が持っておく。
+label	{1} and {2} go back over what is known, separating what was seen from what was guessed. They discover no culprit or new evidence.	{1}と{2}は分かっていることを振り返り、見たことと推測とを分ける。犯人も新たな証拠も見つからない。
+label	{1} urges {2} to keep the loss quiet and ask {3} in private. They agree not to name any suspect.	{1}は{2}に、紛失のことは伏せて{3}に内々に尋ねるよう強く勧める。二人は、疑わしい者の名を挙げないことにする。
+label	{1} made {2} with their own materials.	{1}は自分の材料で{2}を作った。
+label	What it is about: {1}	事の次第：{1}
+label	{1} asks whether {2} could use {3}, and {4} is willing to consider it.	{1}は{2}に{3}が要るかどうか尋ね、{4}は考えてみると答える。
+label	{1} asks {2} to make {3} for {4}, and {5} agrees to try.	{1}は{4}のために{3}を作ってほしいと{2}に頼み、{5}はやってみると答える。
+label	{1} asks {2} to make {3} for {4}, and {5} declines.	{1}は{4}のために{3}を作ってほしいと{2}に頼むが、{5}は断る。
+label	{1} gets {2} from {3}, and it is in the pack of {4} now.	{1}は{3}から{2}を受け取り、今は{4}が持っている。
+label	{1} tells {2} that they have come by {3} meanwhile, and that nothing is owed.	{1}は{2}に、{3}はその間に手に入ったので、もう何の借りもないと伝える。
+label	{1} hands {2} to {3}, and {4} takes it.	{1}は{2}を{3}に手渡し、{4}はそれを受け取る。
+label	{1} tells {2} they could not arrange {3}.	{1}は{2}に、{3}は用意できなかったと伝える。
+label	{1} offers {2} to {3}, who declines.	{1}は{3}に{2}を差し出すが、断られる。
+label	{1} offers {2} to {3}.	{1}は{3}に{2}を差し出す。
+label	{1} to supply {2} with {3} crates of {4} per day at {5} septims each ({6} per day) for {7} days	{1}が{2}に{4}を1日{3}箱、1箱{5}セプティム（1日{6}セプティム）で{7}日間供給する
+label	{1} to supply {2} with {3} crate of {4} per day at {5} septims each ({6} per day) for {7} days	{1}が{2}に{4}を1日{3}箱、1箱{5}セプティム（1日{6}セプティム）で{7}日間供給する
+label	Would you consider these terms? {1}. Please send your best terms back. Nothing is signed.	この条件を検討していただけませんか。{1}。そちらの最良の条件をお返しください。まだ何も署名されていません。
+label	I can accept those terms. {1}. We still need your signature.	その条件なら受け入れられます。{1}。あとはそちらの署名が必要です。
+label	My counteroffer is this. {1}. We still need your signature.	こちらの対案です。{1}。あとはそちらの署名が必要です。
+label	Trade draft ready for review in IntelEngine > Politics.	交易の草案が用意できました。IntelEngine > Politics で確認してください。
+label	{1} brought this reply from {2}: {3} Review the unsigned terms in Politics.	{1}が{2}からの返事を持ち帰った：{3} 未署名の条件を「Politics」で確認してください。
+label	{1} brought this reply from {2}: {3} Those terms are no longer confirmed.	{1}が{2}からの返事を持ち帰った：{3} その条件はもう確認できません。
+label	grain	穀物
+label	timber	木材
+label	iron ore	鉄の鉱石
+label	salt	塩
+label	cloth	布
+label	medicinal herbs	薬草
+label	leather	革
+label	An open objective in {1} points to this person. Sending them away could delay the quest.	{1}の進行中の目標がこの人物を指している。よそへ送り出すとクエストが遅れるおそれがある。
+label	Open objectives in {1} point to this person. Sending them away could delay your progress.	{1}で進行中の複数の目標がこの人物を指している。よそへ送り出すと進行が遅れるおそれがある。
+label	Cannot confirm which quest needs this person.	どのクエストがこの人物を必要としているのか確認できない。
+label	Quest objective	クエストの目標
+label	Send anyway	それでも送り出す
+label	The quest or task changed. Check the Director before sending this person again.	クエストか任務の状況が変わった。もう一度送り出す前に「Director」のタブを確認すること。
+label	{1} cannot be sent now. {2}	{1}は今は送り出せない。{2}
+label	{1} cannot leave their carriage or ferry.	{1}は馬車や渡し船を離れられない。
+label	{1} cannot be sent now. This person is unavailable.	{1}は今は送り出せない。この人物は今、応じられない。
+label	{1} cannot be sent now. They are held where they are, or cannot move.	{1}は今は送り出せない。囚われているか、身動きが取れない。
+label	{1} cannot be sent now. A wedding needs them right now.	{1}は今は送り出せない。今は婚礼に必要とされている。
+label	{1} cannot be sent now. They are in a quest scene.	{1}は今は送り出せない。クエストのシーンの最中である。
+label	{1} cannot be sent now. A quest is directing their movements.	{1}は今は送り出せない。クエストがその動きを決めている。
+label	{1} cannot be sent now. An IntelEngine task or story needs them.	{1}は今は送り出せない。IntelEngineの任務か物語に必要とされている。
+label	{1} cannot be sent now. Several open objectives need them.	{1}は今は送り出せない。進行中の複数の目標に必要とされている。
+label	{1} cannot be sent now. No single quest objective could be confirmed.	{1}は今は送り出せない。クエストの目標を一つに特定できなかった。

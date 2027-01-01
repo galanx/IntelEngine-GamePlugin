@@ -64,6 +64,14 @@ place	kitchen	厨房|廚房
 place	bath	浴室|澡堂|温泉|溫泉|洗澡
 place	river	河边|河邊|河
 place	lake	湖边|湖邊|湖
+# Words that go with a town's name and are no place of their own (town, gate, part), what a shop is called instead of its name
+# (shop), and what makes a name a section of another place (section).
+name	town	城|城市|城镇|城鎮|镇|鎮|村|村庄|村莊|领地|領地|市中心
+name	gate	城门|城門|大门|大門|门口|門口
+name	part	市场|市場|集市|广场|廣場|街道|街上|街|区|區|码头|碼頭|港口|桥|橋|水井|城墙|城牆|摊位|攤位|喷泉|噴泉|花园|花園|院子|磨坊|锯木厂|鋸木廠|马厩|馬廄|郊外|附近
+name	inn	旅店|酒馆|酒館|客栈|客棧|旅馆|旅館
+name	shop	旅店|酒馆|酒館|客栈|客棧|商店|店|铁匠铺|鐵匠鋪|商人
+name	section	监狱|監獄|地牢|兵营|兵營|地窖|地下室|阁楼|閣樓|塔楼|塔樓|地穴|下水道|矿井|礦井
 
 title	ruler	領主|领主
 title	steward	總管|总管
@@ -74,6 +82,19 @@ title	*	武衛|武卫|隊長|队长|船長|船长|指揮官|指挥官
 none	none	无|無|没有|沒有|没有人|沒有人|无人|無人|什么都没有|什麼都沒有|不适用|不適用
 
 free	*	的|去|到|在|往|向|从|從|把|客棧|客栈|旅店|旅館|旅馆|酒館|酒馆
+
+# How somebody is told to take a story on, by its title: what each key is stands in QuestOrder.h.
+order	take	去处理|去處理|处理|處理|接手|接下|负责|負責|去办|去辦|办|辦|去做|做|搞定|解决|解決|承担|承擔
+order	finish	完成|去完成|做完|办完|辦完|处理完|處理完|办妥|辦妥|做到底|跟到底|查到底|办到底|辦到底|进行到底|進行到底|了结|了結|解决掉|解決掉
+order	ask	你能|你能不能|你能否|能不能|可以|你可以|可不可以|能否|我要你|我想让你|我想讓你|我想请你|我想請你|请你|請你|麻烦你|麻煩你|帮我|幫我|替我|代我
+order	all	全部|整个|整個|整件|从头到尾|從頭到尾|彻底|徹底|自始至终|自始至終
+order	step	下一步|这一步|這一步|一步|只做下一步|只做这一步|只做這一步
+order	it	它|这件事|這件事|那件事|这事|這事|此事|这个任务|這個任務|这任务|這任務|任务|任務
+order	not	不|别|別|没|沒|如果|要是|假如|若|之后|之後|以后|以後|也许|也許|可能|或许|或許|为什么|為什麼|谁|誰|什么|什麼|说|說|问|問|听说|聽說|我自己|明天|稍后|稍後|晚点|晚點|已经|已經|除了|拒绝|拒絕|还是|還是|想象|想像|假设|假設
+order	tell	告诉|告訴|问问|問問|让|讓|转告|轉告|提醒|警告
+order	off	算了|不用了|别管了|別管了|等等|等一下|停|不|不是现在|不是現在|还没|還沒|明天|以后再说|以後再說|开玩笑的|開玩笑的|取消|如果|我改主意了|改主意了|我改变主意了|我改變主意了|改变主意了|改變主意了
+order	so	请|請|现在|現在|马上|馬上|立刻|快|快点|快點|今天|那么|那麼|那|好|好了|好吧|去|去吧|来|來|吧|了|吗|嗎|呢|为我|為我|代替我|独自|獨自|一个人|一個人|你自己|和|也|就|嘿|喂|朋友|我的朋友|开始干活|開始幹活|干活去|幹活去|一下|给我|給我|你
+order	plain	的|是|在|把|将|將|我|他|她|我们|我們|有|这|這|那个|那個|个|個|对|對|跟|与|與|给|給|或者|或
 
 # ---- labels: what the player reads (label <TAB> the English sentence <TAB> the same in this language)
 # {1} {2} stand for a name or a number: they may change places, none may be added. Two holes never touch.
@@ -93,6 +114,21 @@ label	Men of the {1} and of the {2} have run into each other near {3}.	{1}與{2}
 label	Men of {1} and of {2} have run into each other near {3}.	{1}與{2}的人馬在{3}附近遭遇了。
 label	Men of the {1} are coming for you.	{1}的人衝著你來了。
 label	Men of {1} are coming for you.	{1}的人衝著你來了。
+label	You are being hunted by {1}.	有人正在追殺你：{1}。
+label	the Thalmor	梭默
+label	the Alik'r	阿利克爾戰士
+label	the Penitus Oculatus	皇帝的親衛隊
+label	the Forsworn	棄誓者
+label	Miraak's cultists	米拉克的信徒
+label	Harkon's court	哈孔的宮廷
+label	the Dawnguard	黎明守衛
+label	They are looking for whoever got into their embassy.	他們在找潛入他們大使館的人。
+label	Kematu is dead, and his men want whoever stood by the woman he was after.	凱瑪圖死了，他的手下要找當初護著那個女人的人。
+label	The Emperor was murdered, and his guard hunts the Dark Brotherhood for it.	皇帝遇刺，他的親衛隊正為此追殺黑暗兄弟會。
+label	Madanach was killed in Cidhna Mine, and the Forsworn want blood for it.	馬達納赫死在席德納礦坑，棄誓者要血債血償。
+label	Their master has marked whoever read the Black Book in his temple.	他們的主人盯上了在他神廟裡讀過黑書的人。
+label	Harkon's gift was refused, and his court forgets no insult.	哈孔的恩賜遭到拒絕，而他的宮廷不會忘記任何羞辱。
+label	They hunt whoever took Harkon's gift and joined his court.	他們在追殺接受哈孔恩賜、加入他宮廷的人。
 label	More soldiers of the {1} come up.	{1}又有士兵趕到。
 label	More soldiers of {1} come up.	{1}又有士兵趕到。
 label	Stand with the {1}	加入{1}
@@ -221,6 +257,8 @@ label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks y
 label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	積怨：{1}當眾侮辱了{2}的家人。{3}請你無論如何把與{4}的事了結。報酬：{5}金幣。
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	積怨：{1}說{2}擲骰子時出老千。{3}請你無論如何把與{4}的事了結。報酬：{5}金幣。
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1}請你查明是誰殺了{2}，並拿出證據指認兇手。報酬：{3}金幣。
+label	Quests have a time limit again. Given more time: {1}.	任務重新有了時限。延長時限的任務數：{1}。
+label	{1} There is no payment.	{1} 沒有報酬。
 label	{1} Reward: {2} septims.	{1} 報酬：{2}金幣。
 label	{1} Reward: {2} septims and a lesson in their craft.	{1} 報酬：{2}金幣，外加一堂本行的指點。
 label	{1} Reward: {2} septims and something of their trade.	{1} 報酬：{2}金幣，外加一些本行的貨品。
@@ -335,6 +373,9 @@ label	{1}: {2} refused - was busy	{1}：{2}拒絕了 - 正忙著
 label	{1} wants to go fetch {2}.	{1}想去把{2}找來。
 label	{1} wants to help search for {2}.	{1}想幫忙尋找{2}。
 label	{1} wants to escort {2} to {3}.	{1}想護送{2}前往{3}。
+label	{1} wants to find {2} and bring them to {3}, to meet you there.	{1}想找到{2}並帶往{3}，在那裡與你會合。
+label	{1} wants to take {2} to {3}, then meet you at {4}.	{1}想把{2}送到{3}，然後在{4}與你會合。
+label	{1} could not go on to {2}.	{1}無法繼續前往{2}。
 label	{1} wants to travel to {2}.	{1}想前往{2}。
 label	{1} wants to deliver a message to {2}.	{1}想送個口信給{2}。
 label	{1} wants to deliver a message to {2} tomorrow {3}.	{1}想在明天{3}給{2}送個口信。
@@ -525,8 +566,32 @@ label	Could not change pace. Check the current travel task.	無法改變行進�
 label	Follow manually	手動跟隨
 label	Keep following	繼續跟隨
 label	Meeting from the letter cancelled.	信中約定的會面已取消。
-label	Quest designer: check the draft or wait for the writer to finish.	任務設計：請檢查草稿，或等待故事寫完。
 label	Quest designer: checking the story with the local cast.	任務設計：正在與當地人物核對故事。
+label	Quest designer: this story cannot begin right now. Your draft is unchanged.	任務設計：這個故事現在無法開始。你的草稿沒有變動。
+label	Quest designer: another story is being written. Try again in a minute. Your draft is unchanged.	任務設計：正在撰寫另一個故事。請一分鐘後再試。你的草稿沒有變動。
+label	Quest designer: {1} is taken up with something else. Choose somebody else or try again later. Your draft is unchanged.	任務設計：{1}現在有別的事要忙。請另選他人，或稍後再試。你的草稿沒有變動。
+label	Quest designer: {1} is in a fight or hostile to you. Your draft is unchanged.	任務設計：{1}正在戰鬥，或對你懷有敵意。你的草稿沒有變動。
+label	Quest designer: {1} is on an errand already. Your draft is unchanged.	任務設計：{1}已經有差事在身。你的草稿沒有變動。
+label	Quest designer: {1} is needed by a quest of the game. Your draft is unchanged.	任務設計：遊戲的任務需要{1}。你的草稿沒有變動。
+label	Quest designer: your settings keep {1} out of stories. Your draft is unchanged.	任務設計：依照你的設定，{1}不參與故事。你的草稿沒有變動。
+label	Quest designer: {1} travels with you. Choose somebody who lives here. Your draft is unchanged.	任務設計：{1}正與你同行。請選擇住在這裡的人。你的草稿沒有變動。
+label	Quest designer: {1} is a child. Choose a grown-up. Your draft is unchanged.	任務設計：{1}是孩子。請選擇成年人。你的草稿沒有變動。
+label	Quest designer: {1} does not live in this town. Choose a local resident. Your draft is unchanged.	任務設計：{1}不住在這個城鎮。請選擇當地居民。你的草稿沒有變動。
+label	Quest designer: {1} has asked you for something lately. Days until they ask again: {2}. Your draft is unchanged.	任務設計：{1}最近才向你提出過請求。距離下次請求的天數：{2}。你的草稿沒有變動。
+label	Quest designer: your journal has no room for another story. Finish one first. Your draft is unchanged.	任務設計：你的日誌已放不下另一個故事。請先完成一個。你的草稿沒有變動。
+label	Quest designer: another request is on its way to you. Your draft is unchanged.	任務設計：另一個請求已在前來找你的路上。你的草稿沒有變動。
+label	Quest designer: another story is waiting in this town. Your draft is unchanged.	任務設計：這個城鎮已有另一個故事在等候。你的草稿沒有變動。
+label	Quest designer: the last story was only a short while ago. Hours until the next: {1}. Your draft is unchanged.	任務設計：上一個故事才剛過去不久。距離下一個的小時數：{1}。你的草稿沒有變動。
+label	Quest designer: too few people are free here for a story. Your draft is unchanged.	任務設計：這裡有空的人太少，寫不成故事。你的草稿沒有變動。
+label	Quest designer: the story model gave no answer. Your draft is unchanged.	任務設計：故事模型沒有回應。你的草稿沒有變動。
+label	Quest designer: the story model stopped before the story was finished. Give intel_story_dm more tokens to answer with in SkyrimNet. Your draft is unchanged.	任務設計：故事模型在寫完之前就停了。請在 SkyrimNet 中給 intel_story_dm 更多回答用的 token。你的草稿沒有變動。
+label	Quest designer: the writer found no story that can be played with the people and places here. A brief that asks for less may work. Your draft is unchanged.	任務設計：以這裡的人物和地點，找不到能玩的故事。要求少一些的草稿也許可行。你的草稿沒有變動。
+label	Quest designer: the story conflicts with recent events. Your draft is unchanged.	任務設計：故事與最近發生的事相牴觸。你的草稿沒有變動。
+label	Quest designer: somebody in the story is not free any more. Try again later. Your draft is unchanged.	任務設計：故事中有人已抽不開身。請稍後再試。你的草稿沒有變動。
+label	Quest designer: you left the town while the story was written. Your draft is unchanged.	任務設計：故事撰寫期間你離開了城鎮。你的草稿沒有變動。
+label	Quest designer: a new lead is on the World map.	任務設計：世界地圖上有一條新線索。
+label	Quest designer: the offer is ready.	任務設計：委託已準備好。
+label	Quest designer: this draft cannot be read. Check the numbers, shorten long fields and remove brackets.	任務設計：無法讀取這份草稿。請檢查數字、縮短過長的欄位並移除括號。
 label	Say nothing	什麼都不說
 label	Stop following automatically and take control?	停止自動跟隨，改由自己操控？
 label	Take control	自己操控
@@ -563,3 +628,96 @@ label	These two cannot meet here. Choose people closer together.	這兩人無法
 label	These two cannot speak to each other right now.	这两人现在无法交谈。
 label	This conversation cannot start while a participant is occupied.	其中一人正忙，暫時無法開始交談。
 label	This person has another task now.	此人目前另有任務。
+label	{1} is held up and gives up the errand ({2})	{1}途中受阻，放棄了差事（{2}）
+label	{1} cannot come just now	{1}現在無法前來
+label	{1} need not stay there any longer	{1}不必再留在那裡了
+label	{1} is back	{1}回來了
+label	{1} wants to travel to {2}, and stay there until you call for them.	{1}想前往{2}，留在那裡直到你召喚為止。
+label	{1} wants to travel to {2}, then come back and tell you.	{1}想前往{2}，再回來向你報告。
+label	{1} has an errand of their own and does not come along with {2}	{1}有自己的事要辦，不與{2}同行
+label	Coming along: {1}.	同行者：{1}。
+label	No more than three can come along on one trip.	一趟旅程最多只能有三人同行。
+label	No more companions fit this trip under the current task limit.	依目前的任務上限，這趟旅程無法再增加同行者。
+label	Only the first sixteen names were checked for this trip.	這趟旅程只核對了前十六個名字。
+label	{1} cannot join this trip.	{1}無法加入這趟旅程。
+label	No way to '{1}' was found.	找不到前往「{1}」的路。
+label	Which place is meant by '{1}'? {2}	「{1}」指的是哪個地方？{2}
+label	{1} does not come along.	{1}不會同行。
+label	{1} has not got back to you in all this time, and gives the trip up.	{1}過了這麼久仍未回到你身邊，放棄了這趟旅程。
+label	{1} has not got to {2} in all this time, and gives the trip up.	{1}過了這麼久仍未抵達{2}，放棄了這趟旅程。
+label	{1} is already on the way there.	{1}已經在前往那裡的路上了。
+label	{1} is busy with something else and does not come along.	{1}正忙於其他事情，不會同行。
+label	{1} is not here to come along.	{1}不在這裡，無法同行。
+label	{1} is not on that trip any more, or cannot be sent elsewhere right now.	{1}已不在那趟旅程中，或目前無法改派他處。
+label	{1} keeps going to {2}.	{1}繼續前往{2}。
+label	{1} stays: the second stop could not be arranged.	{1}不動身：第二個目的地無法安排。
+label	{1} stays: there is no room in the calendar for the second stop.	{1}不動身：沒有空的排程欄位可安排第二個目的地。
+label	Still coming to {1}: {2}.	仍會前往{1}的有：{2}。
+label	{1} went to invite people to {2}	{1}去邀請大家到{2}了
+label	Check the offer, the messenger and the meeting time. Nobody has been invited.	請確認提議、信使及會面時間。尚未邀請任何人。
+label	No invitation was sent. Check the messenger's availability and the settings for follower deliveries.	未送出邀請。請確認信使是否有空，並檢查隨從送信的設定。
+label	A day has passed. Those who could not set out are free of the order.	已過了一天。未能出發的人已解除命令。
+label	{1} could not join the departure list.	無法將{1}加入出發名單。
+label	{1} could not set out with the others.	{1}未能與其他人一同出發。
+label	{1} waiting to set out. Review departures under Tasks.	有{1}人等待出發。請在「任務」中查看出發名單。
+label	No new trade delegation. Check the offer and the messenger.	沒有新的貿易使團出發。請檢查提議和信使。
+label	{1} could not return to report. No trade was signed.	{1}未能返回覆命。雙方沒有簽署貿易協議。
+label	{1} brought this reply from {2}: {3}	{1}帶回了{2}的答覆：{3}
+label	{1} returned without terms from {2}. No agreement was made.	{1}回來了，但{2}沒有提出條件。雙方未達成協議。
+label	{1} asks {2} for more time to pay the {3} septims. {4} grants a short reprieve without changing the debt.	{1}請{2}寬限些時日，好償還{3}金幣。{4}答應短暫延期，但債務不變。
+label	{1} disputes the reason for the debt in the note. {2} stands by the claim of {3} septims. No money is paid.	{1}對字條上寫的欠債緣由提出異議。{2}堅持索要{3}金幣。沒有付錢。
+label	{1} offers a temporary truce. {2} agrees to leave the matter alone until they speak again.	{1}提議暫時休戰。{2}同意在下次談話之前不再提此事。
+label	{1} demands the same restraint in return. {2} offers to consider it without making a promise.	{1}要求對方同樣克制。{2}表示會考慮，但不作承諾。
+label	{1} apologizes to {2} for the harsh words. They agree to hear each other out in private. The original wrong is unresolved.	{1}為那些重話向{2}道歉。兩人同意私下聽對方把話說完。最初的過節仍未解決。
+label	{1} asks {2} what might make things right without admitting fault. {3} asks for an honest account before anything else.	{1}沒有認錯，只問{2}怎樣才能彌補。{3}要求先聽到一番實話。
+label	{1} tries to drive up the price. {2} refuses to go beyond the original {3} septims. The offer remains open.	{1}想抬高價錢。{2}不肯超出原先的{3}金幣。這個提議仍然有效。
+label	{1} and {2} check their understanding of the written offer of {3} septims. They agree on its meaning, without signing or paying.	{1}與{2}核對彼此對那份{3}金幣書面提議的理解。兩人對含義看法一致，但沒有簽字，也沒有付錢。
+label	{1} and {2} agree to use a discreet nod before handing over the letter. They keep its contents to themselves.	{1}與{2}約定在交信之前以不顯眼的點頭為號。兩人對信的內容守口如瓶。
+label	{1} asks to wait for a safer moment to carry the letter on. {2} agrees. Neither speaks of the contents.	{1}請求等到更安全的時機再把信送走。{2}同意。兩人都沒有提起信的內容。
+label	{1} makes it clear to {2} that an evening together would imply no further obligation. They leave the invitation open.	{1}向{2}說明，共度一晚並不意味著任何其他義務。兩人讓這份邀約保留著。
+label	{1} advises {2} to ask in person, just once, and leave the choice entirely to {3}. {4} agrees.	{1}勸{2}親自去問，只問一次，並把選擇完全交給{3}。{4}同意。
+label	{1} examines the {2} that {3} has brought and considers whether it will suit. {4} keeps it for now.	{1}查看{3}帶來的{2}，考慮是否合用。東西暫時仍由{4}保管。
+label	{1} and {2} go back over what is known, separating what was seen from what was guessed. They discover no culprit or new evidence.	{1}與{2}重新梳理已知的事，把親眼所見與猜測分開。沒有找出元凶，也沒有新的證據。
+label	{1} urges {2} to keep the loss quiet and ask {3} in private. They agree not to name any suspect.	{1}力勸{2}不要聲張失物之事，私下去問{3}。兩人約定不指名任何嫌疑人。
+label	{1} made {2} with their own materials.	{1}用自己的材料製作了{2}。
+label	What it is about: {1}	事情是這樣的：{1}
+label	{1} asks whether {2} could use {3}, and {4} is willing to consider it.	{1}問{2}是否用得上{3}，{4}願意考慮。
+label	{1} asks {2} to make {3} for {4}, and {5} agrees to try.	{1}請{2}為{4}製作{3}，{5}答應試試。
+label	{1} asks {2} to make {3} for {4}, and {5} declines.	{1}請{2}為{4}製作{3}，{5}拒絕了。
+label	{1} gets {2} from {3}, and it is in the pack of {4} now.	{1}從{3}那裡拿到{2}，現在由{4}帶在身上。
+label	{1} tells {2} that they have come by {3} meanwhile, and that nothing is owed.	{1}告訴{2}，{3}在此期間已經有了，不欠什麼。
+label	{1} hands {2} to {3}, and {4} takes it.	{1}把{2}交給{3}，{4}收下了。
+label	{1} tells {2} they could not arrange {3}.	{1}告訴{2}，沒能弄到{3}。
+label	{1} offers {2} to {3}, who declines.	{1}要把{2}送給{3}，但{3}謝絕了。
+label	{1} offers {2} to {3}.	{1}要把{2}送給{3}。
+label	{1} to supply {2} with {3} crates of {4} per day at {5} septims each ({6} per day) for {7} days	{1}向{2}供應{4}，每日{3}箱，每箱{5}金幣（每日{6}金幣），為期{7}天
+label	{1} to supply {2} with {3} crate of {4} per day at {5} septims each ({6} per day) for {7} days	{1}向{2}供應{4}，每日{3}箱，每箱{5}金幣（每日{6}金幣），為期{7}天
+label	Would you consider these terms? {1}. Please send your best terms back. Nothing is signed.	您願意考慮這些條件嗎？{1}。請回覆您最好的條件。目前尚未簽署任何協議。
+label	I can accept those terms. {1}. We still need your signature.	我可以接受這些條件。{1}。仍需要您的簽字。
+label	My counteroffer is this. {1}. We still need your signature.	這是我的還價。{1}。仍需要您的簽字。
+label	Trade draft ready for review in IntelEngine > Politics.	貿易草案已備好，請在 IntelEngine > Politics 查看。
+label	{1} brought this reply from {2}: {3} Review the unsigned terms in Politics.	{1}帶回了{2}的答覆：{3} 請在「Politics」頁查看尚未簽署的條件。
+label	{1} brought this reply from {2}: {3} Those terms are no longer confirmed.	{1}帶回了{2}的答覆：{3} 這些條件已不再得到確認。
+label	grain	穀物
+label	timber	木材
+label	iron ore	鐵礦石
+label	salt	鹽
+label	cloth	布料
+label	medicinal herbs	草藥
+label	leather	皮革
+label	An open objective in {1} points to this person. Sending them away could delay the quest.	{1}中一個進行中的目標指向此人。把對方派走可能會耽誤任務。
+label	Open objectives in {1} point to this person. Sending them away could delay your progress.	{1}中有多個進行中的目標指向此人。把對方派走可能會耽誤你的進度。
+label	Cannot confirm which quest needs this person.	無法確認是哪個任務需要此人。
+label	Quest objective	任務目標
+label	Send anyway	仍要派遣
+label	The quest or task changed. Check the Director before sending this person again.	任務或工作已變更。再次派遣此人之前，請先查看「Director」分頁。
+label	{1} cannot be sent now. {2}	現在無法派遣{1}。{2}
+label	{1} cannot leave their carriage or ferry.	{1}不能離開自己的馬車或渡船。
+label	{1} cannot be sent now. This person is unavailable.	現在無法派遣{1}。此人目前無法派遣。
+label	{1} cannot be sent now. They are held where they are, or cannot move.	現在無法派遣{1}。此人遭到拘禁或無法行動。
+label	{1} cannot be sent now. A wedding needs them right now.	現在無法派遣{1}。一場婚禮此刻需要此人。
+label	{1} cannot be sent now. They are in a quest scene.	現在無法派遣{1}。此人正在任務場景之中。
+label	{1} cannot be sent now. A quest is directing their movements.	現在無法派遣{1}。有任務正在引導此人的行動。
+label	{1} cannot be sent now. An IntelEngine task or story needs them.	現在無法派遣{1}。IntelEngine 的工作或故事需要此人。
+label	{1} cannot be sent now. Several open objectives need them.	現在無法派遣{1}。有數個進行中的目標需要此人。
+label	{1} cannot be sent now. No single quest objective could be confirmed.	現在無法派遣{1}。無法確認唯一的任務目標。

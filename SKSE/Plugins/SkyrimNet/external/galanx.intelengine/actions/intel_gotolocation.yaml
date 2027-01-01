@@ -32,7 +32,7 @@ exclusive: true
 
 questEditorId: IntelEngine
 scriptName: IntelEngine_Travel
-executionFunctionName: GoWhereTold
+executionFunctionName: GoAndThen
 
 enabled: true
 defaultPriority: 5
@@ -108,7 +108,7 @@ parameterMapping:
     default: "none"
     description: >
       Others here with you who were told to go there too, by name and separated by commas ("Uthgerd the
-      Unbroken, Lydia"): they come along at your pace and you arrive together. "none" when you go alone; write
+      Unbroken, Lydia"): they travel at your pace in groups as space allows. "none" when you go alone; write
       "none" in English whatever language is spoken. Each name exactly as it stands in the game and the
       conversation, in the game's language and in its plain form: no case ending, no article, never translated.
   - type: dynamic
@@ -128,9 +128,24 @@ parameterMapping:
     optional: true
     default: "none"
     description: >
-      Only with a second place: when to be there, in English in one of these forms whatever language is spoken:
-      "today 18:00", "tomorrow 08:00", "in 2 hours", or a part of the day ("at dawn", "tonight", "tomorrow
-      morning"). "none" (in English) when no time was said.
+      With a second destination, when to be there. Otherwise only a stated length or end of a stay at the first
+      destination. In English, use "in 2 hours" for a duration, "today 18:00", "tomorrow 08:00" or "at dawn" for a
+      deadline. Use "none" if no time is given. Never invent an end time for "until I call you".
+  - type: dynamic
+    name: afterwards
+    slot: afterwards
+    kind: choice
+    choices:
+      wait: "Ordinary trip, wait for me, timed wait or onward travel."
+      stay: "Explicitly told to stay indefinitely or until called."
+      report: "Explicitly told to come back to the player after going there."
+    optional: true
+    default: "wait"
+    description: >
+      Use only the player's explicit instructions, including negation. "wait" for an ordinary trip, "wait for me",
+      a timed wait or another stop. "stay" only for an open-ended stay such as "settle there until I call".
+      "report" for "then come back to me" or "report back", including after a stated wait. Never infer a permanent
+      stay or a return from assent or your own suggestion. If instructions conflict, ask before setting off.
 
 eligibilityRules:
   - conditions:

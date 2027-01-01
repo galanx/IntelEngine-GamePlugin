@@ -1,0 +1,15 @@
+# UTF-8. Six tab-separated fields: origin, source, destination, audience, minimum game hours (6-96), reach percent (1-100).
+# A one-way route for public town observations. Both places must be actual, distinct parent settlement or roadside inn BGSLocation records.
+# A group is folk, trade, temple, guild, court, garrison or @name from your circles/*.tsv. Never an underworld group.
+# The source must have been represented at the event, and the listener must be at the destination and in the receiving group.
+# Add a separate line to allow the other direction. No onward route is inferred, even for two matching links.
+# MyPorts.esp|1234	@pilots	MyMarkets.esl|30F	trade	18	65
+# MyUniversity.esm|31A	temple	MyPorts.esp|1234	@scribes	36	40
+#
+# Optional two-leg example. Uncomment all three lines in a file with your real public location IDs.
+# First link, second link, then relay + origin + source + intermediate location + matching group + destination + audience.
+# MyPorts.esp|1234	trade	MyMarkets.esl|30F	@pilots	12	75
+# MyMarkets.esl|30F	@pilots	MyUniversity.esm|31A	guild	20	60
+# relay	MyPorts.esp|1234	trade	MyMarkets.esl|30F	@pilots	MyUniversity.esm|31A	guild
+# Both chances apply, each leg adds 0-4 game hours of variation. The public report expires on its original clock.
+# A relay can never serve as another link or generate a new report.

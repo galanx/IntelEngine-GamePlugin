@@ -6,6 +6,15 @@
 {% set renderedFacts = replace(replace(replace(replace(replace(replace(replace(renderedFacts, "%07", "\u0007"), "%09", "\t"), "%0A", "\n"), "%0B", "\u000b"), "%0C", "\f"), "%0D", "\r"), "%1B", "\u001b") %}
 {% set renderedFacts = replace(renderedFacts, "%25", "%") %}
 {% if renderedFacts != "" %}
+{# Display older invitation facts without a first-visit implication. Match the complete generated
+   line before its age, never a phrase in a quote or an unrelated memory. Keep the save intact. #}
+{% if replace(renderedFacts, "a friendly visit, nothing pressing", "") != renderedFacts %}
+{% set oldStart = "\n- " + decnpc(actorUUID).name + " remembers that " + player.name %}
+{% set oldHome = oldStart + " asked them to come by " + player.name + "'s home some time, and has come to take " + player.name + " up on it: a friendly visit, nothing pressing, to see where they live. (" %}
+{% set oldMeet = oldStart + " said they should meet again some time, and has come to look " + player.name + " up: a friendly visit, nothing pressing. (" %}
+{% set renderedFacts = replace(renderedFacts, oldHome, "\n- set out to visit " + player.name + " at home by invitation (") %}
+{% set renderedFacts = replace(renderedFacts, oldMeet, "\n- set out to visit " + player.name + " by invitation (") %}
+{% endif %}
 {# The sheet is written when something is added to it, with how long ago each line was on that day, and those words stood
    there for good: on day 90 of a save all 148 sheets ended in "just now", half of them a month old (2026-12-25). So a word
    that is younger than the sheet itself gives way to the one for the sheet's own age. No line is said to be older than it
@@ -30,6 +39,11 @@
 ## Known Facts
 
 {% for _entry in facts %}{% set idx = loop.index1 - 1 %}{% set fact = at(facts, idx) %}{% set hoursPassed = (currentTime - at(factTimes, idx)) * 24.0 %}
+{% if replace(fact, "a friendly visit, nothing pressing", "") != fact %}
+{% set oldStart = decnpc(actorUUID).name + " remembers that " + player.name %}
+{% if fact == oldStart + " asked them to come by " + player.name + "'s home some time, and has come to take " + player.name + " up on it: a friendly visit, nothing pressing, to see where they live." %}{% set fact = "set out to visit " + player.name + " at home by invitation" %}
+{% elif fact == oldStart + " said they should meet again some time, and has come to look " + player.name + " up: a friendly visit, nothing pressing." %}{% set fact = "set out to visit " + player.name + " by invitation" %}{% endif %}
+{% endif %}
 - {{ decnpc(actorUUID).name }} {{ fact }} ({% if hoursPassed < 1.0 %}just now{% elif hoursPassed < 3.0 %}a short while ago{% elif hoursPassed < 12.0 %}earlier today{% elif hoursPassed < 24.0 %}yesterday{% elif hoursPassed < 48.0 %}a day ago{% elif hoursPassed < 72.0 %}a couple of days ago{% elif hoursPassed < 120.0 %}a few days ago{% elif hoursPassed < 168.0 %}several days ago{% else %}some time ago{% endif %})
 {% endfor %}
 {% endif %}

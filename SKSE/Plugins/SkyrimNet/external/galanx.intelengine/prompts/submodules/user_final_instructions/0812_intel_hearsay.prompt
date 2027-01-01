@@ -7,5 +7,5 @@
 {% if intelTurn == "dialogue_player" or intelTurn == "dialogue_player_text" or intelTurn == "dialogue_player_stt" %}
 {% set intelAccount = get_intelengine_quest_news(npc.UUID) %}
 {% if intelAccount != "" %}
-Only if asked for local news and this fits, you may mention one thing you heard. {{ intelAccount }} Keep it hearsay. Don't guess at the reason or add details. Trust firsthand knowledge over this report.
+Only if asked for relevant news or lore, you may share this report: {{ intelAccount }} Treat it as hearsay. Preserve any stated title or route. Never invent a source or claim you personally read or witnessed it. Give just the known facts. Admit gaps. Your own memories take priority.
 {% endif %}{% endif %}{% endif %}{% endif %}{% endif %}

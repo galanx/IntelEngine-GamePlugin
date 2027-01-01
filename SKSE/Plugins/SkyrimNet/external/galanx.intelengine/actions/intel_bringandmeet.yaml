@@ -1,0 +1,130 @@
+version: 2
+name: Intel_BringAndMeet
+label: bring people then meet
+summary: "Bring other people somewhere yourself, and wait for {{ player.name }} there or at a second place."
+description: >
+  Set off now on one order with two halves: bring other people somewhere yourself, AND meet {{ player.name }}
+  afterwards. Either find somebody and wait with them at a place where {{ player.name }} will come ("find Maren in
+  Falkreath, then meet me with her at the docks"), or take others to a place, leave them there and go on alone to
+  meet {{ player.name }} at another one ("take these two to the mill, then meet me at the inn").
+
+  Do NOT use this when:
+  - the person is to be brought HERE, to where {{ player.name }} is now (that is fetching a person);
+  - they are only taken somewhere, and nothing is said about meeting {{ player.name }} (escorting another person);
+  - you only go somewhere yourself, or together with others, and wait there (going to a place);
+  - {{ player.name }} comes along on the way (leading the way).
+category: movement
+risk: medium
+group: intel_task
+exclusive: true
+
+questEditorId: IntelEngine
+scriptName: IntelEngine_NPCTasks
+executionFunctionName: BringAndMeet
+
+enabled: true
+defaultPriority: 6
+availableForVirtualNpc: false
+useConfirmationWindow: false
+tags: []
+
+parameterMapping:
+  - type: speaker
+    name: akAgent
+    description: You (the NPC who sets out)
+  - type: dynamic
+    name: people
+    slot: brought
+    kind: text
+    description: >
+      Whom you bring, by name, separated by commas; three at the most, never {{ player.name }} and never yourself. Each
+      name exactly as it stands in the game and the conversation, in the game's language and in its plain form: no case
+      ending, no article, never translated. "These people" are the ones the talk is about: write their names. If nobody
+      can be named, leave it unstated.
+  - type: dynamic
+    name: lookIn
+    slot: last_known_place
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      Where they were said to be, only when that was said ("find Maren in Falkreath": that town): a named place exactly
+      as it stands in the game and the conversation, never translated. Otherwise "none" (in English).
+  - type: dynamic
+    name: destination
+    slot: destination
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      Where you bring them: a named place exactly as it stands in the game and the conversation, in the game's language,
+      never translated; "home" (in English) for their own home. "none" (in English) only when no such place was said.
+  - type: dynamic
+    name: meetAt
+    slot: meeting_place
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      Where you meet {{ player.name }} afterwards, only when that is a DIFFERENT place from the one you bring them to:
+      exactly as it stands in the game and the conversation, never translated. "none" (in English) when you wait where
+      you bring them.
+  - type: dynamic
+    name: meetTime
+    slot: when
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      When {{ player.name }} means to be there, only when that was said: in English, "in 2 hours", "today 18:00",
+      "tomorrow 08:00" or "at dawn". Otherwise "none".
+  - type: dynamic
+    name: theyWait
+    slot: waits_there
+    kind: number
+    min: 0
+    max: 1
+    optional: true
+    default: 0
+    buckets:
+      - key: waits
+        min: 1
+        max: 1
+        representative: 1
+        criterion: "The player explicitly told the passengers to wait at the drop-off."
+      - key: stays
+        min: 0
+        max: 0
+        representative: 0
+        criterion: "Default. The passengers are released at the drop-off, even when the escort must meet or wait for the player somewhere else."
+    description: >
+      Default to 0. Use 1 only if the player explicitly told the passengers to wait at the first stop.
+      The escort meeting the player later never implies a passenger wait.
+      "Take them to A, then meet me at B" means 0. "Have them wait at A, then meet me at B" means 1.
+  - type: static
+    value: "SkyrimNet dialogue action"
+    name: taskOrigin
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_not_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

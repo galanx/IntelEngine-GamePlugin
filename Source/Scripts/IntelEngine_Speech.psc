@@ -9,9 +9,32 @@ happened in a test build on 2026-12-03, when IntelEngine.psc went from 510 to 51
 below (SKSE/tests/RunStaticCountCheck.py holds every script to it).}
 
 String Function GrievanceAnswer(String response) Global Native
+
+; 4.4. A waiting companion still has their own packages. Only StartTrip gives them an actual order.
+String Function ParleyLine(Int offer, Actor representative, Int terms, Int phase, String asked, String reply) Global Native
+Actor Function TradeGuest(Actor messenger, Int epoch, Int offer, String ledger, Int leaderID, Float day) Global Native
+Int Function ColumnPass(Int operation, Int owner) Global Native
+Int Function JoinColumn(Actor who, ObjectReference target, String goal, String plan, Int speed, Float day, Int epoch, Int batch, Int owner) Global Native
+Int Function ColumnStep(Actor who, Int ticket, ObjectReference target, ObjectReference via, Bool usingVia, Float day, Int owner, Bool inDialogue) Global Native
+Function LeaveColumn(Actor who, Int ticket, Int owner) Global Native
+Int Function DepartureBatch() Global Native
+Bool Function CanTravelInCompany(Actor who) Global Native
+Function PostponeDeparture(Int ticket) Global Native
+Bool Function JoinDepartures(Actor who, String goal, String plan, Int speed, Float day, Int epoch, ObjectReference expected, Int batch) Global Native
+Int Function NextDeparture(Float day) Global Native
+Actor Function WaitingTraveller(Int ticket) Global Native
+String Function DepartureGoal(Int ticket) Global Native
+String[] Function TakeDeparture(Int ticket, Actor who, ObjectReference actual) Global Native
+Function CancelDepartures() Global Native
+ObjectReference Function ViaRoad(Actor who, ObjectReference goal) Global Native
+Bool Function RoadBlocked(Actor who) Global Native
+Float[] Function LocalRoadStep(Actor who, ObjectReference goal) Global Native
 ; 0 unavailable, 1 door, 2 inn, 3 request a blank courier page, 4 page sealed
 Int Function PostStoryLetter(Actor author, String words, String venue, String hour, Bool urgent, ObjectReference sheet) Global Native
 Bool Function CollectInnPost(Actor keeper) Global Native
+; Next release: the letter PostStoryLetter has just taken from this person is asked for once more, in full (LetterPen.h). why: what the
+; story engine said of it. False: it stays as it is.
+Bool Function WriteLetterInFull(Actor writer, String why) Global Native
 ; Somebody of the household opened to a caller while the player was out (the DLL's HouseholdRuntime.inl): what they have to tell the
 ; player now ("" when it is no moment for it), and once their line was heard the fact for their own record ("" before that).
 String Function CallerToTell(Actor teller) Global Native
@@ -63,6 +86,20 @@ Bool Function FloorBusy(Actor akExcept) Global Native
 ; ("NPC Interaction", "NPC Gossip"), told before every request: a kind that is off is never asked of the model. It
 ; used to be asked for all the same, and the answer was thrown away after it had been paid for.
 Function SocialSceneKinds(Bool scenes, Bool rumors) Global Native
+
+; 4.4: the everyday talk of the towns (TalkBridge.cpp). The two switches, told with the living world's settings. An exchange in
+; passing, handed over by the event IntelEngine_TalkInPassing: who the other one is and what is said (None and "" once it is no longer
+; theirs), and whether it was said. TownTalkDebug is a test hook: "look" looks through the towns now, "speak" has two people speak as
+; soon as they can; both say how things stand.
+Function TownTalkSwitches(Bool abEveryday, Bool abPassing) Global Native
+
+; "Accepted quests have no time limit" (QuestTime.h), told at every load and every change. Taken back, whatever is open and past its day,
+; or close to it, gets some days more.
+Function QuestLimit(Bool abNone) Global Native
+Actor Function PassingWith(Actor akTeller) Global Native
+String Function PassingWords(Actor akTeller) Global Native
+Function PassingDone(Actor akTeller, Bool abSaid) Global Native
+String Function TownTalkDebug(String asWhat) Global Native
 
 ; What became of an answer for a scene between two NPCs, written into IntelEngine.log (the log players post): kept,
 ; or left out and why. An answer that was paid for and left out is a defect to be found there.
@@ -156,6 +193,9 @@ Function RememberOuting(Actor akWho, String asText, String asPlace) Global Nativ
 ; moving them right now (their current package is its own). IntelEngine's own journal ties do not count.
 Bool Function QuestMovesNow(Actor akWho) Global Native
 
+; An existing journey may continue past idle background dialogue once speech has ended.
+Bool Function TravelSceneHolds(Actor akWho) Global Native
+
 ; A6 (2026-12-09): how many a side brings up in this wave, as the setting "Soldiers per side at most" makes it
 ; (8, 5, 4, 3, 2 at 22, the default; 0 past the fifth).
 Int Function BattleWaveSize(Int aiWave) Global Native
@@ -191,6 +231,14 @@ Bool Function MessageAnswered(Actor akMessenger, String asAnswer) Global Native
 Bool Function NamedIn(Actor akWho, String asText) Global Native
 ; The unique cell named by an explicit inside qualifier, never a nearby or fuzzy match.
 Cell Function QualifiedRoom(String asName) Global Native
+; After a destination was refused: the places it could have meant, "A; B, its hold; C", at most four, each of them a name
+; that leads somewhere. "" when it was not ambiguous.
+String Function TravelChoices(String asPlace) Global Native
+; 4.4: a stay whose end could not be read as a time: -1 a figure in it, 1 until the one who said it comes back or calls, 0 some other end.
+Int Function StayMeant(Int aiAfter, String asSaid, String asPlayer) Global Native
+; 4.4: SkyrimNet's own groups in the lists of who is left out of the talk (Core.OnAskGroups): the next question, and what came back.
+String Function NewsGroupToAsk() Global Native
+Function NewsGroupAnswer(String asQuestion, String asAnswer) Global Native
 ; Consent depends on what was proposed even if the room cannot be found.
 Bool Function QualifiedEntry(String asName) Global Native
 ; C23: whether a trip that was their own idea stays talk (they are with the player, or it is a dungeon). akGoal None: no
@@ -208,6 +256,32 @@ Bool Function ChoicePauses() Global Native
 Bool Function OnceFollowed(Actor akActor) Global Native
 ; The home the player gave them (SeverActions), None when they were given none.
 ObjectReference Function GivenHome(Actor akActor) Global Native
+; 4.3+: how a trip ends that the player sent them on (OpenStay.h of the DLL): 0 they wait there, 1 they stay until called for,
+; 2 they come back and tell. asUntil: how long or until when, in English as ParseTimeCondition has it, "" for not said.
+; TripSpan: "three hours" in game hours; TripUntil: "until eight" as a game day; both below 0 for the other kind and for none.
+Bool Function MarkerHere(Actor who, ObjectReference goal) Global Native
+Bool Function OutsideDoor(ObjectReference doorRef, String destination) Global Native
+Float[] Function TripPlan(String asWord, String asUntil) Global Native
+Int Function TripEnds(String asWord, String asUntil, Bool abTold, Bool abElsewhere) Global Native
+Float Function TripSpan(String asUntil) Global Native
+Float Function TripUntil(String asUntil) Global Native
+; Who stays where the player asked them to until called for (IntelEngine_Stay). afUntil: the day it ends, below 0 for none.
+Bool Function StayBegin(Actor akWho, ObjectReference akMarker, String asPlace, Float afUntil, Bool abFollows) Global Native
+Bool Function StayEnd(Actor akWho) Global Native
+; Runtime identity of an open stay, or zero while a slot holds them as agent or target. Claimed once.
+Int Function StayTicket(Actor akWho, Int[] aiStates) Global Native
+Bool Function ClaimStay(Actor akWho, Int aiTicket) Global Native
+Bool Function StayOpen(Actor akWho) Global Native
+Bool Function StayMayHold(Actor akWho) Global Native
+Float Function StaySince(Actor akWho) Global Native
+Float Function StayUntil(Actor akWho) Global Native
+ObjectReference Function StayMarker(Actor akWho) Global Native
+String Function StayPlace(Actor akWho) Global Native
+Actor[] Function StayPeople() Global Native
+; What people say where they are now, gathered to be told to the player (a trip with a report): False for nothing new.
+Bool Function TripListens(Actor akWho) Global Native
+; What they heard there ("" for nothing), once: from here on it has been told.
+String Function TripHeard(Actor akWho) Global Native
 ; Left somewhere by the player, they have walked home since: the living world's "left at" is where they are now.
 Function HomeReached(Actor akActor) Global Native
 ; A story's offer was made and got no answer (or two stories were open): it waits and is not made again for some hours.
@@ -224,6 +298,9 @@ Function ArcKnockedInVain(Int aiArc) Global Native
 ; The setting "Title stories come" (4.3): 0 now and then, 1 often, 2 always. It counts only with "Stories that come with
 ; your titles" on (IntelEngine.ArcTitleStories; this one is here because of the limit above).
 Function ArcTitleShare(Int choice) Global Native
+; The two settings for the shape of the story, 0..2 each: how strong a run of demanding moments may get, and how long each
+; turn of the story lasts. Neither changes how often something happens. Anything else counts as the usual 1.
+Function DirectorShape(Int aiIntensity, Int aiPhaseLength) Global Native
 ; Test hook, as the dashboard's "End quietly" asks for it: the story closes at its next look as if it had never happened.
 Bool Function ArcEndQuietly(Int aiArc) Global Native
 
@@ -333,8 +410,9 @@ Bool Function InRoomOf(Actor akWho, ObjectReference akDoor) Global Native
 ; to where they are.
 ObjectReference Function DoorAhead(Actor akAhead, Actor akPlayer) Global Native
 
-; The far side of a load door somebody has just used and still stands before; None otherwise (Core.GoesThroughDoor).
-ObjectReference Function DoorTheyUse(Actor akWho) Global Native
+; The far side of a load door somebody has just used and still stands before; None otherwise (Core.GoesThroughDoor). 4.4: nor when it is no
+; part of the way they are on: akGoal is on this side of it, or they used it before afSince (the game day this way began).
+ObjectReference Function DoorTheyUse(Actor akWho, ObjectReference akGoal = None, Float afSince = 0.0) Global Native
 ; Somebody who stands where nobody can walk: the way from there to the nearest spot of the ground people walk on, as three
 ; offsets. Empty when they stand on it, or when none is near (Core.StepsOntoGround).
 Float[] Function StepToGround(Actor akWho) Global Native
@@ -387,6 +465,10 @@ Int Function ErrandPurse(Actor akCourier, Int aiTicket) Global Native
 Int Function ErrandThanks(Actor akCourier, Int aiTicket) Global Native
 Actor Function ErrandOwner(Int aiTicket) Global Native
 Int Function StrandedThanks() Global Native
+; 4.4: one order, one choice. Something SkyrimNet's model starts for akWho (akTarget and asName: to whom, or where to; asContent: what
+; they are to say): does it come of the player's order that an errand of a story is offered or under way for? 0 no, 1 yes, 2 their
+; answer is not in yet. abLast: nobody waits any longer, and an answer still to come counts no more. See Core.ComesOfOrder.
+Int Function ErrandCovers(Actor akWho, Form akTarget, String asName, String asContent, Bool abLast) Global Native
 
 ; 4.3: a companion sees a whole story through, step by step, as far as they can without the player (the DLL's Journeys.cpp).
 ; Sent as from the dashboard. False: that story is not open.
@@ -400,11 +482,13 @@ Bool Function JourneyTake(Int aiStory, Int aiProp, Actor akTaker) Global Native
 ; 4.3: for the dashboard alone, never for a model (Reasons.h). How a task ended, cancelled ones as well; and what went
 ; wrong: "call" a prompt without an answer (asWhat: its name), "travel" a journey that came to nothing, "clean" something
 ; put back in order. abSecret: it tells of somebody on their way who has not shown themselves.
-Function TaskEnded(Actor akWho, String asType, String asTarget, String asResult, String asOrigin, String asReason, Float afBegan) Global Native
+Function TaskEnded(Actor akWho, String asType, String asTarget, String asResult, String asOrigin, String asReason, Float afBegan, Bool abReckoned) Global Native
 Function NoteTrouble(Actor akWho, String asKind, String asWhat, Bool abSecret = false) Global Native
 ; The dashboard's key as the player reads it ("Shift+7"), for the menu's first page. "": nothing shows the dashboard here, or its
 ; key is off.
 String Function DashboardKey() Global Native
+; Check one manual Director order. One warning covers all eligible open journal objectives for this actor.
+String Function DirectorObjective(Actor npc, Bool asking) Global Native
 ; Test hook (Core.DebugStoryModel): "silent" (the stories' model has given no answer twice), "cut" (its answers end halfway), "answer" (a
 ; whole one came), "again" (what is said once a session or a save may be said once more). "" only says how things stand.
 String Function DebugStoryModel(String asWhat) Global Native
@@ -421,3 +505,62 @@ Int Function RumorDebugFresh(String asText) Global Native
 ; A nearby authored conversation or the player's own dialogue. Retry optional speech later.
 ; Never use this to stop a package, cancel a player command or infer an NPC is unavailable.
 Bool Function ScriptedDialogueBusy() Global Native
+
+; Next release: a leader's letters (RulerMail.h). Once a political turn; abMay: letters are switched on. DebugRulerLetter is a test
+; hook: the leader of asFaction writes now, about asWhy ("risen", "left", "foe", "war", "peace") and the other side asOther.
+Function RulersWrite(Bool abMay) Global Native
+String Function DebugRulerLetter(String asFaction, String asWhy, String asOther = "") Global Native
+
+; 4.4: people with an aim of their own (OwnAimsBridge.cpp). AimMet: these two have had their scene. AimWhispered: what they are having is
+; between them, and goes on no list. AimPaperPut: the sheet the DLL
+; asked for is in the pack, or not. AimLooksAt: whom somebody keeps an eye on just now (event IntelEngine_AimLook, whose number aiLook is),
+; once. AimLookOver: they still look there because of that one, and may look elsewhere again. WritingKinds: two switches of the settings. AimsNow, AimMakes and DebugAim are test hooks: who has what in
+; hand, what akWho could make where they stand, and the next step of akWho's (or of everybody's) due at once.
+Function AimMet(Actor akOne, Actor akTwo) Global Native
+Bool Function AimWhispered(Actor akOne, Actor akTwo) Global Native
+Function AimPaperPut(String asTitle, Bool abThere) Global Native
+Actor Function AimLooksAt(Actor akWho, Int aiLook) Global Native
+Bool Function AimLookOver(Actor akWho, Actor akAt, Int aiLook) Global Native
+Function WritingKinds(Bool abLettersInFull, Bool abOwnAims) Global Native
+String Function AimsNow() Global Native
+String Function AimMakes(Actor akWho) Global Native
+Function DebugAim(Actor akWho = None) Global Native
+
+; 4.4: the look at somebody on an errand (the DLL's JourneyWatch; Travel.CheckErrand asks). ErrandLeg: a leg begins (afReckoned: the day they
+; should be there by the length of the way). ErrandLook, before anything is done (afSince: the day this leg began): 0 on as ever, 1 whom they go to is nowhere just now, 2 gone
+; for good, 3 there and too late for it. ErrandStands, when nothing came of it: 0 they wait for something or are out of sight, 1 they should be walking, 2 the leg's time
+; is up, 3 as 1, and their walk is not on them. ErrandHeld: what keeps them that only the script knows (3 talk, 4 a scene or another order, 5 a locked door, 0 neither of the first
+; two). ErrandAgain: may their walk be given to them again? ErrandFree, once the old one is off (abBusy: the script
+; knows of a talk or another order): may it go on now? ErrandWalks: it did. ErrandBack: they turn back with what there is to tell; false on the way back.
+Function ErrandLeg(Actor akCourier, Int aiTicket, Float afReckoned, Float afHours) Global Native
+Int Function ErrandLook(Actor akCourier, Int aiTicket, ObjectReference akGoal, Float afSince, Float afReckoned) Global Native
+Int Function ErrandStands(Actor akCourier, Int aiTicket, ObjectReference akGoal) Global Native
+Function ErrandHeld(Actor akCourier, Int aiTicket, Int aiWhy) Global Native
+Bool Function ErrandAgain(Actor akCourier, Int aiTicket, ObjectReference akGoal) Global Native
+Bool Function ErrandFree(Actor akCourier, Int aiTicket, ObjectReference akGoal, Bool abBusy) Global Native
+Function ErrandWalks(Actor akCourier, Int aiTicket, ObjectReference akGoal) Global Native
+Bool Function ErrandBack(Actor akCourier, Int aiTicket, Bool abGone) Global Native
+
+; 4.4: a trip on horseback (the DLL's Rides). RideLook, one look at whoever travels. aiState: 0 not decided on this leg, 1 they came on
+; horseback, 2 on foot, 3 the trip had them get on. aiLooks: since they were told to. abMay: the setting is on, and nobody goes with them on
+; foot. Answer: 0 nothing to do, 1 get on (or stay on), 2 into the saddle, the horse is beside them, 3 off and on foot, 4 off for now.
+; HorseOf: the one they sit on, or one of their own close by. HorseIsHome: it stands about where it belongs. HorseMayGo: nobody sees it or
+; sits on it.
+Int Function RideLook(Actor akWho, ObjectReference akGoal, Int aiState, Int aiLooks, Bool abMay) Global Native
+Actor Function HorseOf(Actor akWho) Global Native
+; 4.4: the horse they sit on at this moment; none while that is not certain, and never the player's.
+Actor Function HorseUnder(Actor akWho) Global Native
+; 4.4: right before anything is taken from a rider. -1 on foot, 0 out of the
+; game's hands (it is all done in one step there), 1 they are getting on or off, or the game is letting go of them or taking them up: leave them be, 2 there.
+Int Function RiderStands(Actor akWho) Global Native
+; 4.4: the way of a ride that is to come off ends where the rider is: akLink leads to themselves, if it still leads to akGoal (else another
+; order has given them its own by now) and they sit there firmly. WayGoesOn: on foot, with the trip going on, to akGoal again, if nobody
+; has given them another one since.
+Bool Function RideEndsHere(Actor akWho, ObjectReference akGoal, Keyword akLink) Global Native
+Bool Function WayGoesOn(Actor akWho, ObjectReference akGoal, Keyword akLink) Global Native
+; 4.4: does the horse under them stand still, on the ground? True for whoever sits on none.
+Bool Function HorseStandsStill(Actor akWho) Global Native
+; 4.4: does anything carry the horse under them, or does it hang in the air? Asked right before they are told to get off.
+Bool Function HorseOnGround(Actor akWho) Global Native
+Bool Function HorseIsHome(Actor akHorse) Global Native
+Bool Function HorseMayGo(Actor akHorse) Global Native

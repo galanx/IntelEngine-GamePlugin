@@ -1,0 +1,84 @@
+customCategory: intel_communication
+name: InviteOthers
+description: >
+  Go round and ASK SEVERAL PEOPLE, one after the other, whether they will come to a place where {{ player.name }} will be, and bring their answers back.
+
+  Use it when {{ player.name }} asks you to invite people to a meeting:
+  - "ask Maren, Orvald and Sigra to meet me at the old mill tomorrow evening"
+  - "invite the steward of Riften and the steward of Whiterun to the inn in three days"
+
+  Each of them answers for themselves, and may say no. You do not promise that anybody will come.
+
+  DECISION RULES:
+  - Only ONE person is to be told or asked something = DeliverMessage
+  - People are to be BROUGHT, whether or not they were asked = FetchPerson, EscortTarget or BringAndMeet
+  - You yourself are to be somewhere at a later time = ScheduleMeeting
+  - They only talk about whom one could invite, or have not decided yet = no action, that is talk
+
+questEditorId: IntelEngine
+scriptName: IntelEngine_NPCTasks
+executionFunctionName: InviteOthers
+
+parameterMapping:
+  - type: speaker
+    name: akAgent
+    description: You (the one who goes round and asks)
+  - type: dynamic
+    name: people
+    description: >
+      Whom you ask, separated by commas; ten at the most, never the player and never yourself. Each name exactly as it
+      stands in the game and the conversation, in the game's language and in its plain form: no case ending, no article,
+      never translated. Holders of an office are said by office and hold, each one by itself ("the jarl of Riften, the
+      jarl of Whiterun"; also when "all the jarls" was said), never by a guessed name. If nobody can be named, leave it unstated.
+  - type: dynamic
+    name: place
+    optional: true
+    default: "none"
+    description: >
+      Where they are to come: the named place exactly as it stands in the game and the conversation, in the game's language,
+      never translated. "none" (in English) only when no place was said.
+  - type: dynamic
+    name: meetTime
+    optional: true
+    default: "none"
+    description: >
+      When they are to be there, in English whatever language is spoken: "today 18:00", "tomorrow 08:00", "in 3 days 12:00",
+      or a part of the day ("tonight", "tomorrow morning"). "none" (in English) only when no time was said.
+  - type: dynamic
+    name: occasion
+    optional: true
+    default: "none"
+    description: >
+      What the meeting is for, in a few words of the language spoken, only when the player said it ("to talk about the
+      bridge"). Otherwise "none" (in English).
+  - type: static
+    value: "SkyrimNet dialogue action"
+    name: taskOrigin
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true
+
+enabled: true
+defaultPriority: 5
+tags: []

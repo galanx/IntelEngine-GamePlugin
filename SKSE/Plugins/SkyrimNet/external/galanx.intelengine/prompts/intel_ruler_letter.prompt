@@ -1,0 +1,33 @@
+{# IntelEngine politics: a faction's leader writes to the player, once for each thing that has happened between them (RulerMail.h, RulerMailBridge::Ask). Asked in the
+   background, at most every few days. Context: npc_name, player_name, faction, bio, memories ("" where none was found, which says nothing about whether the two have met), player_sex ("man", "woman"; not there: unknown), known_as (how the
+   player's name stands with this faction; "" for the other side's leader, who has the rank from cause and what was seen on the field from happened), cause, happened (the political ledger's account of it, ""), only_heard (what the other side's leader is told beside that,
+   RulerMail::Unseen; not there for anybody else), text_language.
+   The greeting and the name beneath are put there by AfterVisit::Write. Read by RulerMail::Read, which looks
+   up the "above" of every event in what stands here and lets no letter out that tells of something else, bids the player
+   come, or takes for certain what was "only_heard" (RulerMail::Ungrounded). #}
+[ system ]
+You write one private letter for one person of this world, in that person's own voice. Answer with ONLY one raw JSON object.
+
+[ user ]
+Who writes: {{ npc_name }}, who leads {{ faction }}.
+{{ bio }}
+
+{% if length(memories) > 0 %}What {{ npc_name }} remembers of {{ player_name }}:
+{{ memories }}
+{% else %}What {{ npc_name }} goes by is what stands here; how well the two know each other is not written down, and the letter leaves that open.
+{% endif %}{% if length(known_as) > 0 %}
+What is said of {{ player_name }}: {{ known_as }}.
+{% endif %}
+Why {{ npc_name }} takes up the pen now: {{ cause }}
+{% if length(happened) > 0 %}As it is told: {{ happened }}
+{% endif %}{% if exists("only_heard") %}{{ only_heard }}
+{% endif %}
+"mind": what {{ npc_name }} feels about this, being who they are, and what they want {{ player_name }} to understand. A few words.
+"letter": the words of the letter, thirty to fifty, to {{ player_name }}{% if exists("player_sex") %}, a {{ player_sex }},{% endif %} as "you". {{ player_name }} knows what has happened, so the letter doesn't report it: it touches on it{% if length(memories) > 0 %}, and on one thing {{ npc_name }} remembers,{% endif %} the way {{ npc_name }} would say it to someone who was there, in words that stand nowhere above. What it is full of is {{ npc_name }}: how they take it, what it stirs in them, what they think of {{ player_name }} now. Its last sentence belongs to this one letter: it is about {{ player_name }} or about what has happened, and no saying that could end any letter. It sounds like {{ npc_name }} and like nobody else: blunt or courtly, warm or cold, as they are.
+Nothing is told in it that has not been told above: no other fight, place, loss or name, and no deed of {{ player_name }}'s that stands nowhere.{% if exists("only_heard") %} That {{ player_name }} may have been there is hearsay, and the letter gives it as that: what {{ npc_name }} was told, or takes for likely, or asks.{% endif %} The letter says what {{ npc_name }} thinks of it, and that is all it is for: where {{ player_name }} goes from here and what {{ player_name }} does stays {{ player_name }}'s own choice. It begins with its first sentence, since the greeting and the name beneath are added later.
+"told": the letter once more, sentence by sentence, each with three things. "letter": its words. "is": "event", where any part of it says that somebody did, saw, said, lost, had or was something, or that something has happened, {{ player_name }}'s deeds before all; "thought", where all of it is only what {{ npc_name }} feels, thinks, hopes, wishes or holds to be true. "above": for an event the words above that say this very thing, copied exactly as they stand, or "" where nothing above says it, or where the sentence has a place, a deed or a name in it that stands nowhere above; for a thought "".
+"asks": what the letter wants of {{ player_name }}: "nothing"; "come", where it calls them, bids them come or meet somebody; "do", where it gives them anything else to do.
+{% if exists("only_heard") %}"there": how the letter puts it that {{ player_name }} was in that fight: "certain", where it says so outright, or that {{ npc_name }} saw it; "hearsay", where it is only told, thought or asked; "nothing", where it does not speak of it.
+{% endif %}Answer exactly like {"mind":"...","letter":"...","told":[{"letter":"...","is":"event","above":"..."},{"letter":"...","is":"thought","above":""}],"asks":"nothing"{% if exists("only_heard") %},"there":"hearsay"{% endif %}}
+{% if length(text_language) > 0 %}Write "letter" in {{ text_language }}.
+{% endif %}

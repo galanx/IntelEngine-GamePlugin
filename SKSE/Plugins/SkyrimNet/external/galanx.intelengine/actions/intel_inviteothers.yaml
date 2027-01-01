@@ -1,0 +1,98 @@
+version: 2
+name: Intel_InviteOthers
+label: invite several people
+summary: "Go round and ask several people whether they will meet {{ player.name }} at a place, and bring back their answers."
+description: >
+  Set off now, go to several people one after the other, and ask each whether they will come to a place where
+  {{ player.name }} will be ("ask Maren, Orvald and Sigra to meet me at the old mill tomorrow evening", "invite the
+  steward of Riften and the steward of Whiterun to the inn in three days"). Each of them answers for themselves and may
+  say no: you bring back their answers, and you do not promise that anybody will come.
+
+  Do NOT use this when:
+  - only one person is to be told or asked something (that is going to speak to someone);
+  - people are to be brought, whether or not they were asked (fetching or escorting a person, bringing people then
+    meeting);
+  - you yourself are to be somewhere at a later time (arranging a meeting);
+  - you only talk about whom one could invite, or nothing has been decided yet.
+category: movement
+risk: medium
+group: intel_task
+exclusive: true
+
+questEditorId: IntelEngine
+scriptName: IntelEngine_NPCTasks
+executionFunctionName: InviteOthers
+
+enabled: true
+defaultPriority: 5
+availableForVirtualNpc: false
+useConfirmationWindow: false
+tags: []
+
+parameterMapping:
+  - type: speaker
+    name: akAgent
+    description: You (the one who goes round and asks)
+  - type: dynamic
+    name: people
+    slot: invited
+    kind: text
+    description: >
+      Whom you ask, separated by commas; ten at the most, never {{ player.name }} and never yourself. Each name exactly as it
+      stands in the game and the conversation, in the game's language and in its plain form: no case ending, no article,
+      never translated. Holders of an office are said by office and hold, each one by itself ("the jarl of Riften, the
+      jarl of Whiterun"; also when "all the jarls" was said), never by a guessed name. If nobody can be named, leave it unstated.
+  - type: dynamic
+    name: place
+    slot: meeting_place
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      Where they are to come: the named place exactly as it stands in the game and the conversation, in the game's language,
+      never translated. "none" (in English) only when no place was said.
+  - type: dynamic
+    name: meetTime
+    slot: meeting_time
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      When they are to be there, in English whatever language is spoken: "today 18:00", "tomorrow 08:00", "in 3 days 12:00",
+      or a part of the day ("tonight", "tomorrow morning"). "none" (in English) only when no time was said.
+  - type: dynamic
+    name: occasion
+    slot: occasion
+    kind: text
+    optional: true
+    default: "none"
+    description: >
+      What the meeting is for, in a few words of the language spoken, only when {{ player.name }} said it ("to talk about the
+      bridge"). Otherwise "none" (in English).
+  - type: static
+    value: "SkyrimNet dialogue action"
+    name: taskOrigin
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: get_intelengine_actions_v2
+        arguments: ["currentActor"]
+        comparisonOperator: "is_not_empty"
+        expectedValue: ""
+    logicalOperator: "AND"
+    required: true
+  - conditions:
+      - decoratorName: get_intelengine_opening
+        arguments: ["currentActor"]
+        comparisonOperator: "is_empty"
+        expectedValue: ""
+      - decoratorName: is_in_combat
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_busy
+        arguments: ["currentActor"]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: "AND"
+    required: true

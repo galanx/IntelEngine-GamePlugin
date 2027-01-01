@@ -63,6 +63,14 @@ place	kitchen	në kuzhinë|kuzhinë|kuzhina|kuzhine|mutfak|n'mutfak
 place	bath	në banjë|banjë|banjo|banja|hamam|n'hamam
 place	river	te lumi|lumi|lum|në lum
 place	lake	te liqeni|liqeni|liqen
+# Words that go with a town's name and are no place of their own (town, gate, part), what a shop is called instead of its name
+# (shop), and what makes a name a section of another place (section).
+name	town	qytet|qyteti|qytetit|fshat|fshati|vendbanim|kryeqytet|qendër|qendra
+name	gate	porta|portë|porte|portat|dera|dyert
+name	part	treg|tregu|tregun|pazar|pazari|shesh|sheshi|rrugë|rruga|rrugët|lagje|lagjja|port|porti|skelë|skela|urë|ura|pus|pusi|mur|muri|muret|tezgë|tezgat|shatërvan|kopsht|kopshti|oborr|mulli|mulliri|stallë|stalla|stallat|periferi|afër|vjetër
+name	inn	han|hani|bujtina|bujtinë|taverna|tavernë
+name	shop	han|hani|taverna|tavernë|dyqan|dyqani|shitore|farkë|farka|tregtar
+name	section	burg|burgu|birucë|kazermë|bodrum|bodrumi|qilar|papafingo|kullë|kulla|kriptë|minierë
 
 title	ruler	jarl
 title	steward	kujdestar|kujdestare
@@ -73,6 +81,24 @@ title	*	kapiten|komandant
 none	none	asnjë|asnje|asnji|asgjë|asgje|askush|askënd|kurrkush|kërkush|kurrgja|kurrgjë|hiç|hic|s'ka|ska|jo|bosh
 
 free	*	te|tek|në|ne|n|nga|prej|me|për|per|e|i|të|së|se|ke|kah|deri|drejt|mbi|ndër|te|ke|asaj|atij
+
+# How somebody is told to take a story on, by its title: what each key is stands in QuestOrder.h.
+order	take	merru me|merru|merre përsipër|merre|bëje|baje|bëj|rregulloje|zgjidhe|kujdesu për
+order	finish	përfundo|përfundoje|mbaro|mbaroje|kryej|kryeje|kryje
+order	open	çoje|çoji|ço|shtyje|shtyji|çosh|shpjere
+order	close	deri në fund|deri n'fund|deri në fund fare|në fund|n'fund|në krye|nga fillimi deri në fund|prej fillimit deri në fund|hap pas hapi
+order	ask	a mundesh|a mundesh me|a mund|a mund të|a mund ta|a mund t'i|mundesh me|a do|dua që|dua që ti|du që|a bën|a ban
+order	doing	merresh me|t'merresh me|të merresh me|me u marrë me|marrësh përsipër|me marrë përsipër|bësh|me ba|të bësh|rregullosh
+order	finishing	përfundosh|të përfundosh|me përfundu|me përfunduar|mbarosh|të mbarosh|me mbaru|kryesh|të kryesh|me krye|me e krye|me çu deri në fund|me e çu deri në fund|me i çu deri në fund
+order	all	gjithë|krejt|të gjithë|krejtësisht|plotësisht
+order	step	hapin tjetër|hapin e radhës|hapi tjetër|këtë hap|një hap|vetëm këtë hap|vetëm hapin tjetër
+order	it	këtë|këtë punë|kët punë|punën|çështjen|këtë çështje|këtë mision|misionin|atë|atë punë|këtë histori
+order	not	mos|nuk|s|jo|kurrë|asnjëherë|nëse|në qoftë se|po qe se|kur|pasi|derisa|ndoshta|mbase|pse|kush|çfarë|çka|si|tha|thashë|thotë|kërkoi|pyeti|dëgjova|më vonë|ma vonë|nesër|tashmë|në vend të|në vend që|ndal|anulo|përveç|refuzoj|imagjino|supozo
+order	tell	thuaj|thuaji|i thuaj|pyet|pyete|le|lëre|lajmëro|paralajmëro
+order	off	harroje|harro|lëre|lëre fare|prit|ndal|jo|jo ende|jo tash|jo tani|më vonë|ma vonë|nesër|më mirë jo|bëja shaka|po bëj shaka|anuloje|nëse|ndërrova mendje|kam ndërruar mendje|e ndërrova mendjen|ndrrova mendje
+order	so	të lutem|t'lutem|ju lutem|tash|tani|menjëherë|shpejt|sot|atëherë|pra|mirë|hajde|hajt|shko|ec|nisu|për mua|n'vend tem|në vendin tim|në emrin tim|vetëm|vetë|pa mua|pa mu|dhe|edhe|po|hej|shok|shoqe|miku im|mikja ime|në punë|puno
+order	article	një|nji
+order	plain	i|e|të|së|në|n|me|për|per|nga|prej|te|tek|ke|është|asht|janë|ishte|unë|ti|ai|ajo|ne|ju|ata|im|ime|em|jem|yt|jote|tij|saj|një|nji|ka|kam|që|qi|më|ma|ta|ose|apo
 
 # ---- labels: what the player reads (label <TAB> the English sentence <TAB> the same in this language)
 # Albanian here is Gheg as it is spoken in Kosovo (the words of the Gheg note: me + participle, kam me, asht, nji, flori).
@@ -93,6 +119,21 @@ label	Men of the {1} and of the {2} have run into each other near {3}.	Njerëz p
 label	Men of {1} and of {2} have run into each other near {3}.	Njerëz prej {1} e prej {2} janë ndeshë afër {3}.
 label	Men of the {1} are coming for you.	Njerëz prej {1} po vijnë për ty.
 label	Men of {1} are coming for you.	Njerëz prej {1} po vijnë për ty.
+label	You are being hunted by {1}.	Je tue u gjuejtë: {1}.
+label	the Thalmor	Thalmorët
+label	the Alik'r	Alik'rët
+label	the Penitus Oculatus	Penitus Oculatus
+label	the Forsworn	Forsworn-ët
+label	Miraak's cultists	besimtarët e Miraakut
+label	Harkon's court	oborri i Harkonit
+label	the Dawnguard	Dawnguard-i
+label	They are looking for whoever got into their embassy.	Po kërkojnë atë që hyni në ambasadën e tyne.
+label	Kematu is dead, and his men want whoever stood by the woman he was after.	Kematu ka vdekë, e njerëzit e tij e duen atë që i doli krah gruas që po e ndiqte.
+label	The Emperor was murdered, and his guard hunts the Dark Brotherhood for it.	Perandori u vra, e garda e tij po e gjuen Vëllaznimin e Errët për këtë.
+label	Madanach was killed in Cidhna Mine, and the Forsworn want blood for it.	Madanachi u vra në minierën Cidhna, e Forsworn-ët e duen gjakun e tij të marrë.
+label	Their master has marked whoever read the Black Book in his temple.	Zotnia i tyne e ka shenjue atë që e lexoi Librin e Zi në tempullin e tij.
+label	Harkon's gift was refused, and his court forgets no insult.	Dhurata e Harkonit u refuzue, e oborri i tij nuk e harron nji fyemje.
+label	They hunt whoever took Harkon's gift and joined his court.	Po e gjuejnë atë që e pranoi dhuratën e Harkonit e hyni në oborrin e tij.
 label	More soldiers of the {1} come up.	Po vijnë edhe ushtarë të tjerë prej {1}.
 label	More soldiers of {1} come up.	Po vijnë edhe ushtarë të tjerë prej {1}.
 label	Stand with the {1}	Bashkohu me {1}
@@ -221,6 +262,8 @@ label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks y
 label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Gjak i prishun: {1} e fyu familjen e {2} para botës. {3} të lut me e zgjidhë punën me {4}, në nji mënyrë a në tjetrën. Shpërblimi: {5} flori.
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Gjak i prishun: {1} thotë se {2} ka ba hile në zare. {3} të lut me e zgjidhë punën me {4}, në nji mënyrë a në tjetrën. Shpërblimi: {5} flori.
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1} të lut me zbulue kush e vrau {2} e me e qitë në shesh me prova. Shpërblimi: {3} flori.
+label	Quests have a time limit again. Given more time: {1}.	Detyrat kanë prap afat. Kanë marrë ma shumë kohë: {1}.
+label	{1} There is no payment.	{1} Nuk ka pagesë.
 label	{1} Reward: {2} septims.	{1} Shpërblimi: {2} flori.
 label	{1} Reward: {2} septims and a lesson in their craft.	{1} Shpërblimi: {2} flori dhe nji mësim në zanatin e vet.
 label	{1} Reward: {2} septims and something of their trade.	{1} Shpërblimi: {2} flori dhe diçka prej zanatit të vet.
@@ -335,6 +378,9 @@ label	{1}: {2} refused - was busy	{1}: {2} refuzoi - ka punë
 label	{1} wants to go fetch {2}.	{1} don me shku me e marrë {2}.
 label	{1} wants to help search for {2}.	{1} don me ndihmue në kërkimin e {2}.
 label	{1} wants to escort {2} to {3}.	{1} don me e përcjellë {2} deri te {3}.
+label	{1} wants to find {2} and bring them to {3}, to meet you there.	{1} don me e gjetë {2} e me e pru te {3}, me u takue atje me ty.
+label	{1} wants to take {2} to {3}, then meet you at {4}.	{1} don me e çue {2} te {3}, e mandej me u takue me ty te {4}.
+label	{1} could not go on to {2}.	{1} s'mujti me vazhdue deri te {2}.
 label	{1} wants to travel to {2}.	{1} don me shku në {2}.
 label	{1} wants to deliver a message to {2}.	{1} don me i çue nji porosi {2}.
 label	{1} wants to deliver a message to {2} tomorrow {3}.	{1} don me i çue nji porosi {2} nesër në orën {3}.
@@ -525,8 +571,32 @@ label	Could not change pace. Check the current travel task.	S'u mujt me ndërrue
 label	Follow manually	Ndiqe vetë
 label	Keep following	Vazhdo me ndjekë
 label	Meeting from the letter cancelled.	Takimi prej letrës u anulue.
-label	Quest designer: check the draft or wait for the writer to finish.	Krijimi i detyrave: kqyre skicën ose prit sa të shkruhet historia.
 label	Quest designer: checking the story with the local cast.	Krijimi i detyrave: po kqyret historia me njerëzit e vendit.
+label	Quest designer: this story cannot begin right now. Your draft is unchanged.	Krijimi i detyrave: kjo histori s'mund të nisë tash. Skica jote ka mbetë siç ishte.
+label	Quest designer: another story is being written. Try again in a minute. Your draft is unchanged.	Krijimi i detyrave: po shkruhet një histori tjetër. Provo prapë mbas një minute. Skica jote ka mbetë siç ishte.
+label	Quest designer: {1} is taken up with something else. Choose somebody else or try again later. Your draft is unchanged.	Krijimi i detyrave: {1} ka punë tjera tash. Zgjidh dikë tjetër ose provo ma vonë. Skica jote ka mbetë siç ishte.
+label	Quest designer: {1} is in a fight or hostile to you. Your draft is unchanged.	Krijimi i detyrave: {1} është në luftim ose të ka armik. Skica jote ka mbetë siç ishte.
+label	Quest designer: {1} is on an errand already. Your draft is unchanged.	Krijimi i detyrave: {1} ka tashma një punë për të krye. Skica jote ka mbetë siç ishte.
+label	Quest designer: {1} is needed by a quest of the game. Your draft is unchanged.	Krijimi i detyrave: {1} duhet për një detyrë të lojës. Skica jote ka mbetë siç ishte.
+label	Quest designer: your settings keep {1} out of stories. Your draft is unchanged.	Krijimi i detyrave: cilësimet e tua e mbajnë {1} jashtë historive. Skica jote ka mbetë siç ishte.
+label	Quest designer: {1} travels with you. Choose somebody who lives here. Your draft is unchanged.	Krijimi i detyrave: {1} po udhëton me ty. Zgjidh dikë që jeton këtu. Skica jote ka mbetë siç ishte.
+label	Quest designer: {1} is a child. Choose a grown-up. Your draft is unchanged.	Krijimi i detyrave: {1} është fëmijë. Zgjidh dikë të rritun. Skica jote ka mbetë siç ishte.
+label	Quest designer: {1} does not live in this town. Choose a local resident. Your draft is unchanged.	Krijimi i detyrave: {1} nuk jeton në këtë vend. Zgjidh dikë prej këndej. Skica jote ka mbetë siç ishte.
+label	Quest designer: {1} has asked you for something lately. Days until they ask again: {2}. Your draft is unchanged.	Krijimi i detyrave: {1} të ka kërkue diçka para pak kohe. Ditë deri te kërkesa tjetër: {2}. Skica jote ka mbetë siç ishte.
+label	Quest designer: your journal has no room for another story. Finish one first. Your draft is unchanged.	Krijimi i detyrave: në ditarin tand s'ka vend për një histori tjetër. Mbaroje njërën së pari. Skica jote ka mbetë siç ishte.
+label	Quest designer: another request is on its way to you. Your draft is unchanged.	Krijimi i detyrave: një kërkesë tjetër asht tashma rrugës për te ti. Skica jote ka mbetë siç ishte.
+label	Quest designer: another story is waiting in this town. Your draft is unchanged.	Krijimi i detyrave: në këtë vend po pret tashma një histori tjetër. Skica jote ka mbetë siç ishte.
+label	Quest designer: the last story was only a short while ago. Hours until the next: {1}. Your draft is unchanged.	Krijimi i detyrave: historia e fundit ka qenë para pak kohe. Orë deri te tjetra: {1}. Skica jote ka mbetë siç ishte.
+label	Quest designer: too few people are free here for a story. Your draft is unchanged.	Krijimi i detyrave: këtu ka tepër pak njerëz të lirë për një histori. Skica jote ka mbetë siç ishte.
+label	Quest designer: the story model gave no answer. Your draft is unchanged.	Krijimi i detyrave: modeli i historive nuk u përgjigj. Skica jote ka mbetë siç ishte.
+label	Quest designer: the story model stopped before the story was finished. Give intel_story_dm more tokens to answer with in SkyrimNet. Your draft is unchanged.	Krijimi i detyrave: modeli i historive u ndal para se ta mbaronte historinë. Jepi intel_story_dm ma shumë tokena për përgjigjen në SkyrimNet. Skica jote ka mbetë siç ishte.
+label	Quest designer: the writer found no story that can be played with the people and places here. A brief that asks for less may work. Your draft is unchanged.	Krijimi i detyrave: me njerëzit dhe vendet e këtushme nuk u gjet asnjë histori që mund të luhet. Një skicë që kërkon ma pak mund të dalë. Skica jote ka mbetë siç ishte.
+label	Quest designer: the story conflicts with recent events. Your draft is unchanged.	Krijimi i detyrave: historia nuk përputhet me ngjarjet e fundit. Skica jote ka mbetë siç ishte.
+label	Quest designer: somebody in the story is not free any more. Try again later. Your draft is unchanged.	Krijimi i detyrave: dikush prej historisë nuk asht ma i lirë. Provo ma vonë. Skica jote ka mbetë siç ishte.
+label	Quest designer: you left the town while the story was written. Your draft is unchanged.	Krijimi i detyrave: dole prej vendit derisa po shkruhej historia. Skica jote ka mbetë siç ishte.
+label	Quest designer: a new lead is on the World map.	Krijimi i detyrave: në hartën e botës ka një gjurmë të re.
+label	Quest designer: the offer is ready.	Krijimi i detyrave: oferta asht gati.
+label	Quest designer: this draft cannot be read. Check the numbers, shorten long fields and remove brackets.	Krijimi i detyrave: kjo skicë nuk lexohet. Kontrolloji numrat, shkurtoji fushat e gjata dhe hiqi kllapat.
 label	Say nothing	Mos thuej gja
 label	Stop following automatically and take control?	Me e lanë ndjekjen automatike e me drejtue vetë?
 label	Take control	Drejto vetë
@@ -563,3 +633,96 @@ label	These two cannot meet here. Choose people closer together.	Këta të dy s'
 label	These two cannot speak to each other right now.	Këta të dy nuk mund të flasin me njëri-tjetrin tani.
 label	This conversation cannot start while a participant is occupied.	Biseda s'mundet me nisë sa kohë njeni prej tyne asht i zanë.
 label	This person has another task now.	Ky person tash ka nji punë tjetër.
+label	{1} is held up and gives up the errand ({2})	{1} s'po mundet me vazhdue rrugën e po heq dorë prej detyrës ({2})
+label	{1} cannot come just now	{1} s'mundet me ardhë tash
+label	{1} need not stay there any longer	{1} s'ka ma nevojë me ndejtë aty
+label	{1} is back	{1} asht kthye
+label	{1} wants to travel to {2}, and stay there until you call for them.	{1} don me shku në {2} e me ndejtë aty derisa ta thirrësh.
+label	{1} wants to travel to {2}, then come back and tell you.	{1} don me shku në {2}, mandej me u kthye e me të tregue.
+label	{1} has an errand of their own and does not come along with {2}	{1} ka nji punë të veten e s'po shkon me {2}
+label	Coming along: {1}.	Bashkë në rrugë: {1}.
+label	No more than three can come along on one trip.	Në nji udhëtim s'munden me shku bashkë ma shumë se tre vetë.
+label	No more companions fit this trip under the current task limit.	Ma shumë shokë rruge s'ka vend për këtë udhëtim, me kufinin e tashëm të detyrave.
+label	Only the first sixteen names were checked for this trip.	Për këtë udhëtim u shikuan vetëm gjashtëmbëdhjetë emnat e parë.
+label	{1} cannot join this trip.	{1} s'mundet me iu bashkue këtij udhëtimi.
+label	No way to '{1}' was found.	S'u gjet rruga për te '{1}'.
+label	Which place is meant by '{1}'? {2}	Cili vend asht '{1}'? {2}
+label	{1} does not come along.	{1} s'po shkon bashkë me ta.
+label	{1} has not got back to you in all this time, and gives the trip up.	{1} s'mujti me u kthye te ti gjithë kësaj kohe e po heq dorë prej udhëtimit.
+label	{1} has not got to {2} in all this time, and gives the trip up.	{1} s'mujti me mbërrijtë te {2} gjithë kësaj kohe e po heq dorë prej udhëtimit.
+label	{1} is already on the way there.	{1} asht tashma në rrugë për aty.
+label	{1} is busy with something else and does not come along.	{1} ka punë tjetër e s'po shkon bashkë me ta.
+label	{1} is not here to come along.	{1} s'asht këtu e s'mundet me shku bashkë me ta.
+label	{1} is not on that trip any more, or cannot be sent elsewhere right now.	{1} s'asht ma në atë udhëtim, ose tash s'mundet me u çue diku tjetër.
+label	{1} keeps going to {2}.	{1} po vazhdon rrugën për në {2}.
+label	{1} stays: the second stop could not be arranged.	{1} po rri: ndalesa e dytë s'mujti me u caktue.
+label	{1} stays: there is no room in the calendar for the second stop.	{1} po rri: s'ka vend në orar për ndalesën e dytë.
+label	Still coming to {1}: {2}.	Prapë po vijnë në {1}: {2}.
+label	{1} went to invite people to {2}	{1} shkoi me ftue njerëz në {2}
+label	Check the offer, the messenger and the meeting time. Nobody has been invited.	Kontrollo ofertën, lajmëtarin dhe orën e takimit. S'asht ftue askush.
+label	No invitation was sent. Check the messenger's availability and the settings for follower deliveries.	S'asht dërgue asnji ftesë. Shih a asht i lirë lajmëtari dhe kontrollo cilësimet e dërgesave me shoqnues.
+label	A day has passed. Those who could not set out are free of the order.	Kaloi nji ditë. Ata që s'mujtën me u nisë janë lirue prej urdhrit.
+label	{1} could not join the departure list.	{1} s'mujti me u futë në listën e nisjes.
+label	{1} could not set out with the others.	{1} s'mujti me u nisë me të tjerët.
+label	{1} waiting to set out. Review departures under Tasks.	Në pritje për me u nisë: {1}. Shih nisjet te Punët.
+label	No new trade delegation. Check the offer and the messenger.	S’u nis asnji delegacion i ri tregtar. Kontrollo ofertën dhe lajmëtarin.
+label	{1} could not return to report. No trade was signed.	{1} nuk mundi me u kthye për me raportue. S’u nënshkrue asnji marrëveshje tregtare.
+label	{1} brought this reply from {2}: {3}	{1} solli këtë përgjigje prej {2}: {3}
+label	{1} returned without terms from {2}. No agreement was made.	{1} u kthye pa kushte prej {2}. S’u arrit marrëveshje.
+label	{1} asks {2} for more time to pay the {3} septims. {4} grants a short reprieve without changing the debt.	{1} i lyp {2} edhe pak kohë me i pague {3} flori. {4} i jep nji afat të shkurtë, po borxhi mbetet njisoj.
+label	{1} disputes the reason for the debt in the note. {2} stands by the claim of {3} septims. No money is paid.	{1} e kundërshton arsyen e borxhit që asht shkrue në letër. {2} ngul kambë te kërkesa për {3} flori. S'paguhet kurrgja.
+label	{1} offers a temporary truce. {2} agrees to leave the matter alone until they speak again.	{1} ofron nji armëpushim të përkohshëm. {2} pranon me e lanë punën rahat derisa të flasin prapë.
+label	{1} demands the same restraint in return. {2} offers to consider it without making a promise.	{1} kërkon në kthim të njajtën përmbajtje. {2} thotë se ka me e mendue, po s'premton kurrgja.
+label	{1} apologizes to {2} for the harsh words. They agree to hear each other out in private. The original wrong is unresolved.	{1} i kërkon falje {2} për fjalët e randa. Merren vesh me e ndigjue njani-tjetrin kokë më kokë. E keqja e parë mbetet e pazgjidhun.
+label	{1} asks {2} what might make things right without admitting fault. {3} asks for an honest account before anything else.	{1} e pyet {2} si mundet me u ndreqë puna, pa e pranue fajin. {3} lyp para së gjithash nji rrëfim të ndershëm.
+label	{1} tries to drive up the price. {2} refuses to go beyond the original {3} septims. The offer remains open.	{1} mundohet me e ngritë çmimin. {2} s'pranon me dhanë ma shumë se {3} flori, sa ishte në fillim. Oferta mbetet e hapun.
+label	{1} and {2} check their understanding of the written offer of {3} septims. They agree on its meaning, without signing or paying.	{1} dhe {2} kontrollojnë a e kuptojnë njisoj ofertën e shkrueme për {3} flori. Pajtohen për kuptimin, pa nënshkrue e pa pague.
+label	{1} and {2} agree to use a discreet nod before handing over the letter. They keep its contents to themselves.	{1} dhe {2} merren vesh me ba nji shenj të lehtë me krye para se me e dhanë letrën. Çka shkruen mbrenda e mbajnë për vete.
+label	{1} asks to wait for a safer moment to carry the letter on. {2} agrees. Neither speaks of the contents.	{1} lyp me pritë nji çast ma të sigurtë për me e çue letrën ma tutje. {2} pranon. Askush s'flet për çka shkruen mbrenda.
+label	{1} makes it clear to {2} that an evening together would imply no further obligation. They leave the invitation open.	{1} ia ban të qartë {2} se nji mbramje bashkë s'të lidh për kurrgja ma shumë. Ftesën e lanë të hapun.
+label	{1} advises {2} to ask in person, just once, and leave the choice entirely to {3}. {4} agrees.	{1} e këshillon {2} me pyetë vetë, veç nji herë, e me ia lanë krejt zgjedhjen {3}. {4} pranon.
+label	{1} examines the {2} that {3} has brought and considers whether it will suit. {4} keeps it for now.	{1} e shikon çka ka pru {3} ({2}) e mendohet a ban. Tash për tash e mban {4}.
+label	{1} and {2} go back over what is known, separating what was seen from what was guessed. They discover no culprit or new evidence.	{1} dhe {2} i kalojnë edhe nji herë ato që dihen, tue nda çka asht pa prej çka asht hamendësue. S'gjejnë as fajtor, as prova të reja.
+label	{1} urges {2} to keep the loss quiet and ask {3} in private. They agree not to name any suspect.	{1} i thotë {2} me heshtë për humbjen e me pyetë {3} kokë më kokë. Merren vesh me mos e përmendë askënd si të dyshimtë.
+label	{1} made {2} with their own materials.	{1} e bani me landën e vet: {2}.
+label	What it is about: {1}	Për çka asht puna: {1}
+label	{1} asks whether {2} could use {3}, and {4} is willing to consider it.	{1} pyet a i duhet kjo {2} ({3}), e {4} thotë se ka me e mendue.
+label	{1} asks {2} to make {3} for {4}, and {5} agrees to try.	{1} i lyp {2} me ba diçka për {4} ({3}), e {5} pranon me e provue.
+label	{1} asks {2} to make {3} for {4}, and {5} declines.	{1} i lyp {2} me ba diçka për {4} ({3}), po {5} s'pranon.
+label	{1} gets {2} from {3}, and it is in the pack of {4} now.	{1} e merr prej {3} çka ishte folë ({2}), e tash e mban {4}.
+label	{1} tells {2} that they have come by {3} meanwhile, and that nothing is owed.	{1} i thotë {2} se ndërkohë u gjet ({3}) e se s'ka kurrgja borxh.
+label	{1} hands {2} to {3}, and {4} takes it.	{1} i jep {3} nji dhuratë ({2}), e {4} e merr.
+label	{1} tells {2} they could not arrange {3}.	{1} i thotë {2} se s'u ba gja ({3}).
+label	{1} offers {2} to {3}, who declines.	{1} i ofron diçka {3} ({2}), po {3} s'pranon.
+label	{1} offers {2} to {3}.	{1} i ofron diçka {3}: {2}.
+label	{1} to supply {2} with {3} crates of {4} per day at {5} septims each ({6} per day) for {7} days	{1} furnizon {2} me {3} arka në ditë ({4}), nga {5} septima arka ({6} në ditë), për {7} ditë
+label	{1} to supply {2} with {3} crate of {4} per day at {5} septims each ({6} per day) for {7} days	{1} furnizon {2} me {3} arkë në ditë ({4}), nga {5} septima arka ({6} në ditë), për {7} ditë
+label	Would you consider these terms? {1}. Please send your best terms back. Nothing is signed.	A i merrni parasysh këto kushte? {1}. Na i çoni mbrapsht kushtet tueja ma të mira. S'asht nënshkrue kurrgja.
+label	I can accept those terms. {1}. We still need your signature.	Mundem me i pranue ato kushte. {1}. Na duhet ende nënshkrimi juej.
+label	My counteroffer is this. {1}. We still need your signature.	Kjo asht kundëroferta eme. {1}. Na duhet ende nënshkrimi juej.
+label	Trade draft ready for review in IntelEngine > Politics.	Nji draft tregtie asht gati për shqyrtim në IntelEngine > Politics.
+label	{1} brought this reply from {2}: {3} Review the unsigned terms in Politics.	{1} solli këtë përgjigje prej {2}: {3} Shikoji kushtet e panënshkrueme te "Politics".
+label	{1} brought this reply from {2}: {3} Those terms are no longer confirmed.	{1} solli këtë përgjigje prej {2}: {3} Ato kushte s'janë ma të konfirmueme.
+label	grain	drithë
+label	timber	landë druni
+label	iron ore	xeheror hekuri
+label	salt	kripë
+label	cloth	pëlhurë
+label	medicinal herbs	barna shëruese
+label	leather	lëkurë
+label	An open objective in {1} points to this person. Sending them away could delay the quest.	Nji objektiv i hapun te {1} tregon kah ky person. Me e çue diku tjetër mundet me e vonue kuestin.
+label	Open objectives in {1} point to this person. Sending them away could delay your progress.	Disa objektiva të hapun te {1} tregojnë kah ky person. Me e çue diku tjetër mundet me ta ngadalësue përparimin.
+label	Cannot confirm which quest needs this person.	S'po mundet me u marrë vesh cili kuest ka nevojë për këtë person.
+label	Quest objective	Objektivi i kuestit
+label	Send anyway	Çoje prapseprap
+label	The quest or task changed. Check the Director before sending this person again.	Kuesti ose puna ka ndryshue. Shiko te skeda "Director" para se me e çue prap këtë person.
+label	{1} cannot be sent now. {2}	{1} s'mundet me u nisë tash. {2}
+label	{1} cannot leave their carriage or ferry.	{1} s'mundet me e lanë karrocën a lundrën.
+label	{1} cannot be sent now. This person is unavailable.	{1} s'mundet me u nisë tash. Ky person s'asht në dispozicion.
+label	{1} cannot be sent now. They are held where they are, or cannot move.	{1} s'mundet me u nisë tash. Ky person po mbahet aty ku asht, ose s'mundet me lëvizë.
+label	{1} cannot be sent now. A wedding needs them right now.	{1} s'mundet me u nisë tash. Nji dasmë ka nevojë për të tash.
+label	{1} cannot be sent now. They are in a quest scene.	{1} s'mundet me u nisë tash. Asht në mes të nji skene të kuestit.
+label	{1} cannot be sent now. A quest is directing their movements.	{1} s'mundet me u nisë tash. Nji kuest po ia drejton hapat.
+label	{1} cannot be sent now. An IntelEngine task or story needs them.	{1} s'mundet me u nisë tash. Nji punë a histori e IntelEngine ka nevojë për të.
+label	{1} cannot be sent now. Several open objectives need them.	{1} s'mundet me u nisë tash. Disa objektiva të hapun kanë nevojë për të.
+label	{1} cannot be sent now. No single quest objective could be confirmed.	{1} s'mundet me u nisë tash. S'u gjet nji objektiv i vetëm i kuestit.

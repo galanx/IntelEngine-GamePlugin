@@ -1,0 +1,24 @@
+{# IntelEngine: a trouble somebody had asked about, and that nobody took on: how it came out without them. Asked once, some days later (Unhelped.h,
+   ArcBridge::LifeGoesOn). Context: asker, player_name, declined (the player said no; otherwise nobody took it on), place, trouble (their request, in their own
+   words), knows (what they know of it themselves, private), days, bio, text_language. #}
+[ system ]
+You know how ordinary troubles come out when nobody from outside steps in: people see to them, pay for them, or learn to live with them. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ asker }}{% if length(place) > 0 %} of {{ place }}{% endif %} had a trouble and asked for help{% if declined %}. {{ player_name }} was asked, and said no{% else %}, and nobody took it on{% endif %}. This is how {{ asker }} put it: "{{ trouble }}"
+{% if length(knows) > 0 %}What {{ asker }} knows of it so far, and has told nobody else: "{{ knows }}"
+{% endif %}That was {{ days }} days ago.
+Who {{ asker }} is: {{ bio }}
+
+How has it come out since then? Choose what fits this trouble and this person.
+"how":
+- "mended": {{ asker }} saw to it alone, or somebody close lent a hand, and it came out well enough.
+- "cost": it is over, and {{ asker }} paid for it with something that can be named: coin, a thing, some pride, a few nights' sleep.
+- "stands": it is as it was, and {{ asker }} has found a way to live with it.
+"memory": what {{ asker }} remembers of it, in the first person: one or two plain sentences, at most forty words, with one small thing they did or saw. Whoever helped is "a neighbour", "a friend", "my cousin". Everybody spoken of above is alive and at home today, and has neither married nor moved away since. It is about the very thing {{ asker }} asked for. Where the request asks who did it or why, that is still not known.
+"seen": "yes" where the neighbours have seen something of it with their own eyes that was done, bought, mended or lost. "no" where it is a matter of the heart, a worry, a secret or a debt, or where {{ asker }} would rather keep it to themselves.
+"word": what a neighbour who has seen that says of it, in one plain sentence with the name {{ asker }} in it: only what could be seen. "" where "seen" is "no".
+Keep {{ player_name }} out of both texts. Never name a helper. For debts, secrets and private troubles always use "seen":"no" and "word":"", even if somebody could see a purchase or sale. For public matters report only what was actually visible.
+Answer exactly like {"how":"...","memory":"...","seen":"...","word":"..."}
+{% if length(text_language) > 0 %}Write "memory" and "word" in {{ text_language }}.
+{% endif %}

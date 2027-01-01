@@ -1,0 +1,42 @@
+{# IntelEngine: somebody in a town who has something of their own in hand these days, whether or not the player ever hears of it (docs/OWN_AIMS.md,
+   OwnAimsBridge). Asked once for such a person; the steps and the end are the code's. Context: owner, place, player_name, bio,
+   memories (what they have lived through, newest first), people (n, name, tie, about, other, heart, friend), kinds (key, text), sum (what is offered, 0), coins (one of the kinds is about coins), rests (one of them has to rest on a line of memories), again (what did not hold in the last answer, "" the first time), text_language. #}
+[ system ]
+You know the small affairs of small towns: who owes whom, who wants what of whom, and how people go about it without making a noise. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ owner }}{% if length(place) > 0 %} of {{ place }}{% endif %} has something of their own in hand these days. It is between {{ owner }} and somebody else in town, and {{ player_name }} has nothing to do with it.
+
+Who {{ owner }} is: {{ bio }}
+{% if length(memories) > 0 %}What {{ owner }} has lived through:
+{% for m in memories %}M{{ loop.index1 }}: {{ m }}
+{% endfor %}{% endif %}
+Who lives near them:
+{% for p in people %}{{ p.n }}. {{ p.name }}{% if length(p.tie) > 0 %} ({{ p.tie }}){% endif %}{% if length(p.about) > 0 %}: {{ p.about }}{% endif %}{% if not p.other %} Only as "friend".{% endif %}{% if p.heart %} May be the one for "heart".{% endif %}
+
+{% endfor %}
+What it can be:
+{% for k in kinds %}- "{{ k.key }}": {{ k.text }}
+{% endfor %}- "none": nothing of this fits {{ owner }}.
+
+Choose the one that {{ owner }} would really have in hand, by who they are and by what they have lived through, and the person it concerns.
+- It is a small matter between two people. It is new: something above may have led to it, but nothing above is told anew or told otherwise.
+- Everybody above is alive, at home, and has the work, the house and the family they are said to have. Nobody has died, stolen from a shop, been hurt, married or gone away over it.
+- A memory reports exactly what it says. Preserve who did what. An unknown cause stays unknown. Nobody gains a suspect from rivalry, proximity, or hearsay. Never turn an unexplained or resolved loss into an accusation.
+- You can invent a NEW wish, worry or plan that fits their life now. Do not invent a past offense, history, injury or proof to justify it. For "wrong" the memories must explicitly name the doer of that still unresolved wrong. A witnessed act or an open debt can be pursued. Give "none" if nothing fits.
+- It turns on no god, shrine, prayer or offering, on no war and on no quest or adventure.
+- Only the people above have names in it. {{ player_name }} is not in it, and no child is, not by name and not as a messenger.
+{% if sum > 0 %}- Where coins are offered for something, it is {{ sum }} septims, no other sum. That is an offer. It says nothing of a loan.
+{% endif %}
+"kind": one of the words above.
+"other": the number of the person it concerns.{% for k in kinds %}{% if k.key == "promise" %} For "promise" it is the number of the person the promise was made to, never the thing promised. Whoever sells or makes the thing is "friend", never "other".{% endif %}{% endfor %}
+{% if coins %}"pays": "other" where that person would have to pay {{ owner }}; "owner" where {{ owner }} would pay that person; "nobody" where no coins change hands.
+{% endif %}{% if rests %}"from": the line above, out of what {{ owner }} has lived through, that it rests on, like "M1"; "" where it is a new wish and rests on none. "wrong", "debt" and "loss" always rest on one.
+{% endif %}"friend": the number of somebody else, whom {{ owner }} would tell of it or ask for a hand; 0 where the kind needs nobody.
+"aim": one sentence that says what {{ owner }} wants of that person, with both names in it, and with the thing itself: what was lent, what is to stop, what is wanted. A thing that has a name above keeps that name.
+"why": one sentence that says how it came to that, with a concrete detail from above. A motive or a fear stays the person’s own, never a new fact about someone else. What it says must go together with everything above.
+"likely": "yes" where that person, being who they are, would probably come round; "no" where they would hardly ever; else "open".
+Answer exactly like {"kind":"...","other":1,{% if coins %}"pays":"...",{% endif %}{% if rests %}"from":"...",{% endif %}"friend":2,"aim":"...","why":"...","likely":"open"}
+{% if length(text_language) > 0 %}Write "aim" and "why" in {{ text_language }}. "kind"{% if coins %}, "pays"{% endif %}{% if rests %}, "from"{% endif %} and "likely" stay as they are.
+{% endif %}{% if length(again) > 0 %}The last answer to this did not hold: {{ again }}. Give one that does.
+{% endif %}

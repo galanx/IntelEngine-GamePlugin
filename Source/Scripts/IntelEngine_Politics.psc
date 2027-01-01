@@ -105,6 +105,9 @@ Function RunPoliticalTick(Float currentGameTime)
     ; Process active wars first (morale decay, surrender checks) — fast, stays inline
     ProcessActiveWars(currentGameTime)
 
+    ; Next release: once a turn, whether one of the leaders has a letter to write to the player (RulerMail.h)
+    IntelEngine_Speech.RulersWrite(Core.StoryEngine.TypeMessageEnabled && Core.IsStoryEngineEnabled())
+
     ; Async path: snapshot leader/player state on main thread (fast),
     ; build the political DM context JSON on a worker thread, then fire
     ; OnPoliticsDMContextReady which dispatches the LLM call.

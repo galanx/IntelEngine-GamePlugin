@@ -40,10 +40,10 @@ drawn: {{ npc_name }} has shown it.
 [ end question ]
 
 [ question answer choice ]
-If {{ npc_name }} has shown it, how has {{ player_name }} answered?
+First find a clear romantic advance from {{ npc_name }}. Without one, always choose unanswered. Otherwise, how did {{ player_name }} respond to that advance? Returning kindness, accepting company and offering a visit are not romantic answers on their own.
 [ criteria ]
-unanswered: {{ player_name }} has not answered either way, or there was nothing to answer.
-welcomed: {{ player_name }} has returned it or plainly encouraged it.
+unanswered: No advance, only friendship, or no clear answer to an advance.
+welcomed: {{ player_name }} plainly returned or encouraged {{ npc_name }}'s romantic interest.
 declined: {{ player_name }} has turned it down, kindly or not.
 [ end criteria ]
 [ end question ]

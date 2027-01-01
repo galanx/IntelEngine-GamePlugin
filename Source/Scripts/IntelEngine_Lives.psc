@@ -176,6 +176,7 @@ Function Tick()
     LivesSceneMode(SkyrimNetApi.IsContinuousModeEnabled())
     IntelEngine.LivingWorldTrack()
     KeepInMemory()
+    IntelEngine_Stay.Look()
     ; At most a few changes a tick; the DLL plans the next one when the last is done.
     Int done = 0
     Actor npc = IntelEngine.LivingWorldTakeOrder()

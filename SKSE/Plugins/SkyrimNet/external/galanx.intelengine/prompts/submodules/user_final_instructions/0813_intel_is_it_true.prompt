@@ -1,0 +1,11 @@
+{# Something goes round about {{ player.name }}, and a friend of theirs who was not there has not asked them about it: a fact and an occasion, once (TalkBridge::Occasion).
+   Only on a direct reply, like 0812: no bio, warmup, diary or narration carries it. Empty for everybody else, and prints nothing then. #}
+{% if render_mode == "full" and exists("npc") and exists("responseTarget") and exists("triggeringEvent") %}
+{% if default(responseTarget.type, "") == "player" and default(responseTarget.UUID, 0) != 0 and default(npc.UUID, 0) != 0 %}
+{% if default(triggeringEvent.originatingActor, 0) == responseTarget.UUID and default(triggeringEvent.targetActor, 0) == npc.UUID and isValidActor(npc.UUID) %}
+{% set intelTurn = default(triggeringEvent.type, "") %}
+{% if intelTurn == "dialogue_player" or intelTurn == "dialogue_player_text" or intelTurn == "dialogue_player_stt" %}
+{% set intelAsk = get_intelengine_is_it_true(npc.UUID) %}
+{% if intelAsk != "" %}
+{{ intelAsk }} This is small talk. When {{ player.name }} needs help, brings a worry, bad news or a loss, or is in a hurry, say nothing about it this time. Otherwise answer what was said to you first, and then you may ask about it once, in your own way. Whether it is true is for {{ player.name }} to say.
+{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}

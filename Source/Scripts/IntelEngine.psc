@@ -291,7 +291,8 @@ Int Function GetDepartureRetries(Int slot) Global Native
 
 ; Check if an NPC is stuck in the given task slot
 ; Reads actor position natively and tracks movement between calls.
-; Returns: 0=moving, 1=soft recovery needed, 3=teleport needed
+; Returns: 0=moving, 1=soft recovery needed, 2=stuck on horseback out of the player's sight (set going again, never moved),
+; 3=teleport needed
 Int Function CheckStuckStatus(Actor akActor, Int slot, Float threshold) Global Native
 
 ; Reset stuck tracking for a slot (call when starting/restarting a task)
@@ -315,7 +316,7 @@ Int Function GetStuckRecoveryAttempts(Int slot) Global Native
 Function InitOffScreenTravel(Int slot, Float estimatedArrivalGameTime, Actor npc) Global Native
 
 ; Check off-screen progress. Returns 0=in transit, 1=should teleport.
-; Before estimated arrival: always 0. After: unloaded=1; loaded waits for stationary ticks.
+; Before estimated arrival: always 0. After: unloaded=1; loaded waits for stationary ticks. Always 0 for a rider.
 Int Function CheckOffScreenProgress(Int slot, Actor npc, Float currentGameTime) Global Native
 String Function DescribeDistance(ObjectReference a, ObjectReference b) Global Native
 

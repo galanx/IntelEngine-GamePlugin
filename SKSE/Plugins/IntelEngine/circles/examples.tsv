@@ -1,0 +1,26 @@
+# Optional local news groups. This example leaves all defaults unchanged.
+# Make your own UTF-8 file inside Data/SKSE/Plugins/IntelEngine/circles/
+# with a unique name ending in .tsv, for example MyTown.tsv. Restart Skyrim.
+# Each row uses four fields separated by real tabs, with no header.
+# Use the faction's originating plugin and its local hexadecimal FormID.
+# Omit the load order prefix. Use up to 6 digits for regular plugins and
+# up to 3 digits for light plugins. Use - for no job or no group.
+#
+# Fictional examples showing two factions that share a local circle
+# Harbour.esp	0x0347	market	dock.pilots
+# Boatmen.esl	0x817	-	dock.pilots
+# Stables.esp	0x12B4	horses	-
+#
+# The job must be one of these, or -
+# watch hall household magic tavern music market healing forge horses
+# craft carriage shrine fighters field
+# Group keys take 1 to 48 lowercase English letters, digits, dots, dashes
+# or underscores. Members keep up to two extra groups plus matching jobs.
+# Give a job or a group or both. Missing plugins and invalid rows are skipped.
+# At most 32 .tsv files including this example and 32 valid rules combined.
+# Exceeding either count disables the optional groups. Files over 16 KiB
+# and lines over 320 bytes are ignored.
+#
+# Mappings only help eligible local speakers pick up existing public news.
+# They cannot reveal private information, cause a meeting, or send news
+# directly to another town. They never make a character speak on demand.

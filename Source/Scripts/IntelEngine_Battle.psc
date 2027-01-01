@@ -513,7 +513,10 @@ Event OnUpdate()
             CeaseFire(true)         ; nobody of the battle is still at another's throat
             remaining = SweepSoldiers(false)
         EndIf
-        If remaining == 0 || elapsed >= 180.0
+        ; The next battle may have begun meanwhile (its field is being looked for, or it is drawn up: the lines above
+        ; wait). Its state is not to be reset: the old aftermath ends with its muster (ReleaseOldSoldiers), or here at
+        ; a later poll when nothing came of the search.
+        If DeferredCleanupActive && !FindingField() && (remaining == 0 || elapsed >= 180.0)
             IntelEngine.ForgetBattleSoldiers()
             RemovePlayerFromBattle()
             DeferredCleanupActive = false
@@ -664,6 +667,9 @@ Function RouseIdleHands()
         Actor hand = SoldierFromId(IntelEngine.GetJsonArrayInt(hands, "idle", i))
         Actor foe = SoldierFromId(IntelEngine.GetJsonArrayInt(hands, "foe", i))
         If hand != None && foe != None && !hand.IsDead() && !foe.IsDead()
+            ; The order to jog to the middle of the field has done its work. Kept, it sends them there again past the
+            ; enemy each time a fight of theirs ends. (The order to keep by the player is another one, and stays.)
+            ActorUtil.RemovePackageOverride(hand, Core.TravelPackage_Jog)
             hand.StartCombat(foe)
         EndIf
         i += 1
@@ -2062,6 +2068,10 @@ Function HandleBattleEnd(String result, String victor, String stateJson)
     ; behind the script's back while this function is still waiting below (it then sent everybody off a second time).
     BattleSpawned = false
     BattlePhase = 0
+    If IntelEngine.StoryResponseGetOptionalField(resultJson, "error") != ""
+        EndUndecided()
+        return
+    EndIf
     If BattleSkirmish
         IntelEngine.ManifestationDone()         ; the event that was held back for it is what was just recorded
     EndIf
@@ -2155,6 +2165,24 @@ Function HandleBattleEnd(String result, String victor, String stateJson)
         EndIf
         PostBattleSoldierMoment(speaker, alliesLeft, playerSideWas, otherSide, playerWon, drawn, reward, enemyKills)
     EndIf
+EndFunction
+
+Function EndUndecided()
+    {The DLL has closed the battle and nobody can say how it ended: it ends as one that a load cut short. Nobody won,
+    nothing is announced or paid. A skirmish that was held back to be seen is told as it was written, and the call the
+    player answered ends with nothing decided.}
+    Core.DebugMsg("Battle: closed with nothing decided")
+    If BattleSkirmish
+        IntelEngine.ManifestationFailed()
+    EndIf
+    If CallBattleId >= 0 && CallFought
+        EndCall(CALL_PARTED)
+    EndIf
+    DisperseSoldiers(0, false)
+    _allyNear = None
+    DeferredCleanupActive = true
+    DeferredCleanupStart = Utility.GetCurrentRealTime()
+    Core.RequestTick(PollInterval)
 EndFunction
 
 ; ApplyPlayerKillStanding, ApplyPostBattleStanding, ApplySpectatorConsequences,
@@ -3220,7 +3248,7 @@ Function HandleAssassinArrival(Actor assassin, String targetName)
             ni += 1
         EndWhile
         If witness != None
-            SkyrimNetApi.DirectNarration(witness.GetDisplayName() + " spotted a suspicious stranger lingering near " + targetName + " and grew uneasy", witness, player)
+            SkyrimNetApi.DirectNarration(witness.GetDisplayName() + " noticed someone lingering near " + targetName, witness, player)
         EndIf
     EndIf
 

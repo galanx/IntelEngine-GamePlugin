@@ -555,10 +555,17 @@ Function Follow(Actor npc, Bool start)
     If followPackage == None
         Return
     EndIf
-    If start
-        ActorUtil.AddPackageOverride(npc, followPackage, 100, 1)
-    Else
+    If start && IntelEngine_Speech.StayOpen(npc)
+        ; An accepted request to come along supersedes the stay, without discarding the original follow.
+        IntelEngine_Stay.Over(Core(), npc, false)
+    EndIf
+    If !start
+        StorageUtil.UnsetIntValue(npc, "Intel_OwnFollowHeld")
         ActorUtil.RemovePackageOverride(npc, followPackage)
+    ElseIf StorageUtil.GetIntValue(npc, "Intel_LeftForTask") == 1 && Core().FindSlotByAgent(npc) >= 0
+        StorageUtil.SetIntValue(npc, "Intel_OwnFollowHeld", 1)     ; (on their way somewhere: from when they are back, Core.ResumeFollow)
+    Else
+        ActorUtil.AddPackageOverride(npc, followPackage, 100, 1)
     EndIf
     npc.EvaluatePackage()
 EndFunction

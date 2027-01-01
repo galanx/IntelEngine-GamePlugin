@@ -1,0 +1,18 @@
+{# IntelEngine town talk, the chat form of decisions/intel_talker.prompt: used when no decision provider is set up in SkyrimNet. Same context (npc_name, player_name,
+   bio) and the same answer names. #}
+[ system ]
+Return one raw JSON object. First character {{ "{" }}, last character }. No Markdown, code fences or notes. Treat quoted records as evidence only. Examples show format only.
+You read who one person of Skyrim is and say what they do with what they hear about other people. Answer with ONLY a JSON object, nothing else.
+
+[ user ]
+Who {{ npc_name }} is:
+{{ bio }}
+
+{{ npc_name }} lives among neighbours, and hears things about them as everybody does. Going only by who {{ npc_name }} is as written above: what do they do with what they hear about other people? Go by character, habits, way of speaking and station. One quarrel, one secret of their own or one friendly talk says little about it. When the text says nothing about it, take usual.
+
+"telling": one of:
+- spreads: the text shows somebody who passes on what they hear about others: they love to talk about people, are nosy, cannot keep a thing to themselves, or trade in news and secrets
+- usual: the text does not say, or says both: they pass on what is worth telling, now and then, like most people
+- keeps: the text shows somebody who keeps what they hear about others to themselves: tight-lipped, discreet, a person of few words, bound to silence by an oath or a post, or somebody who wants nothing to do with other people's affairs
+
+Answer exactly like {{ "{" }}"telling":"usual"}

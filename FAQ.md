@@ -2,7 +2,17 @@
 
 You can find IntelEngine settings on SkyrimNet's settings page (Plugin Configurations → IntelEngine), in the dashboard's Settings tab and in the MCM.
 
-## Getting started with 4.3
+## Getting started with 4.4
+
+### Can I make the story calmer without getting fewer visits?
+
+In **Settings → Living world**, keep the pace you like and try **Gentle** under **How dramatic it gets**. **How long a mood lasts** sets how soon the Director looks for a change. These are preferences among available events. A visitor still needs a reason to come and a way to find you.
+
+**Pace follows what was said** (on by default) lets the last conversations around you count too: something light comes first after a hard hour, nobody walks in on a talk that is still going on unless it is urgent, and after a long calm something may move. It asks the decision model one short question before the Director looks for somebody, at most once a look and only when something new was said. Switched off, only fights and past events set the pace.
+
+### Can I let someone hear a rumor without passing it on?
+
+In **Settings → News and gossip**, put their name in **Repeats no gossip**. To apply the same rule to several people, write a group such as "Neighbors = Lydia | Hulda" under **Your own groups**, then put "group:Neighbors" on that list. Group names here belong to IntelEngine. They are separate from SkyrimNet's groups. Removing someone from the news network does not erase what they already know.
 
 ### What happens on my first evening?
 
@@ -68,7 +78,7 @@ People you know get on with their lives while you are away and come to you when 
 
 ### What do I need?
 
-SkyrimNet 1.3.1 or newer (since 4.2). The dashboard and windows use Magelight UI 1.7.1 or newer. The installer offers Magelight 1.12.5 and optional Phantasm 1.3.5. If your manager cannot detect DLLs, select missing components yourself or use the optional profile check described in the README. SeverActions, SkyrimNet Relationships, Kinship and Fertility Mode are read when present.
+SkyrimNet 1.3.1 or newer (since 4.2). The dashboard and windows use Magelight UI 1.7.1 or newer. The installer offers Magelight UI 1.12.5 and optional Phantasm 1.4.0. A box starts checked only where your mod manager reports the component as missing, and unchecked wherever it cannot tell. Select only components your modlist lacks. Update any standalone copies separately. SeverActions, SkyrimNet Relationships, Kinship and Fertility Mode are read when present.
 
 ### Where are the settings?
 
@@ -78,7 +88,29 @@ SkyrimNet's settings page (Plugin Configurations → IntelEngine), the dashboard
 
 ### The dashboard won't open.
 
-Default hotkey: Shift+7, with Skyrim in focus and exactly those modifier keys. Enable the bundled Magelight UI component unless another mod provides the same version or newer. Change the hotkey in the dashboard's Settings tab or on SkyrimNet's settings page, then click Save. The first page of the MCM shows the key. When it shows none, Magelight UI is missing or too old, or the key is switched off. An update or SkyrimNet's "changed defaults" prompt can reset the modifier: check it there first. It doesn't open while another menu is showing.
+Default hotkey: Shift+7, with Skyrim in focus and exactly those modifier keys. Enable bundled Magelight UI only if your modlist lacks it. Change the hotkey in the dashboard's Settings tab or on SkyrimNet's settings page, then click Save. The first page of the MCM shows the key. When it shows none, Magelight UI is missing or too old, or the key is switched off. An update or SkyrimNet's "changed defaults" prompt can reset the modifier: check it there first. It doesn't open while another menu is showing.
+
+### The dashboard is too small, or the letters are.
+
+Press **Full screen** at the top of the dashboard. It fills the screen and stays that way until you press **Exit full screen**. For larger letters raise **UI Scale** under Settings → Dashboard. A long explanation on the Settings page shows its first sentences. **Show more** opens the rest.
+
+### Spell Wheel VR selects the dashboard power but I only draw my weapons.
+
+This version includes the power. Use the complete IntelEngine package and disable the older dashboard add-on so its files cannot take priority. Keep one working installation of Magelight UI enabled.
+
+The dashboard opens when you **cast** the power. Some wheel setups only equip it. Select **IntelEngine Dashboard** in Spell Wheel VR and release the wheel. If the dashboard stays closed, press **Shout/Power** once. If it opens straight away, you're done.
+
+You can also equip **IntelEngine Dashboard** in **Magic → Powers**, close the menu and press **Shout/Power**. A VR player also confirmed that casting through DBVC worked on their setup.
+
+### How do I send a group ahead or catch up with a guide?
+
+Open **Tasks → Travelling company**. Choose nearby companions, enter one destination and select what they should do on arrival. **Wait for me** uses your normal wait time. **Stay until recalled** lets them live locally. **Return and report** sends them back to you. Everyone needs a free task slot, and a quest, fight or other commitment can keep someone from leaving. Check **Active Tasks** to see who actually set out.
+
+You can change several travellers' pace together without changing their destinations, or call several people back from stays. After combat ends, get close to your guide and choose **Auto-follow guide**. **Walk manually** gives you control while keeping the guide's trip active.
+
+### How can I tell whether the power was cast?
+
+If the dashboard still stays closed, check *IntelEngine.log* under **Documents → My Games → Skyrim VR → SKSE** before restarting the game. Include the lines containing [Dashboard] in your report, plus your Spell Wheel and Magelight versions. “Power cast received” means the effect reached IntelEngine. “Power expired” means the game remained paused for the entire two-second window. If neither appears in this version, check that the power and its script come from the same installation.
 
 ### I changed settings.yaml / factions.yaml and nothing changed.
 
@@ -226,7 +258,7 @@ In 4.2 a saved wait could outlast the dismissal. On 4.3, resume play so IntelEng
 
 On 4.2, try recruiting the follower again and explicitly asking them to follow. Wait for IntelEngine to list them with you, then dismiss them while they are following. If the follower still has an active wait order in their framework, clear it there first.
 
-### Other AI mods with travel (Agency Engine, Narrative Engine)?
+### Other AI mods that send people travelling?
 
 They can overlap with IntelEngine's travel and visits. Keep one mod in charge of each job, and switch the other's actions off.
 
@@ -346,7 +378,11 @@ Played on Skyrim SE 1.5.97; run on 1.6.640, 1.6.1170 and 1.7.104; VR 1.4.15 star
 
 ### Windows says the download has a virus.
 
-A false positive; it happened before with the old save converter. If Defender blocks the download, report the file to Microsoft as a false positive.
+Get IntelEngine only from its [release page](https://github.com/galanx/IntelEngine-GamePlugin/releases). Defender judges new files partly by guesswork, and a plugin that works inside a running game looks unusual to it. Some players had the 4.3.2 download blocked.
+
+Leave Defender on and the blocked file where it is. Windows Security → Protection history shows the name of the detection. [Report the file to Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission) as incorrectly detected and tell us that name, so we can follow it up.
+
+Since 4.4 the download has no scripts or programs for Windows in it apart from the plugins, and IntelEngine's own plugin no longer lists Windows functions it never used.
 
 ## Conversations, actions and the Director
 

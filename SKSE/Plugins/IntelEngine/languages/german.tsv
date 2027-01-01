@@ -64,6 +64,14 @@ place	kitchen	in die küche|küche|kueche
 place	bath	ins bad|bad|badehaus|ins badehaus|heiße quelle
 place	river	zum fluss|fluss|an den fluss
 place	lake	zum see|see|an den see
+# Words that go with a town's name and are no place of their own (town, gate, part), what a shop is called instead of its name
+# (shop), and what makes a name a section of another place (section).
+name	town	stadt|ort|dorf|siedlung|hauptstadt|fürstentum|festung|zentrum|innenstadt
+name	gate	tor|tore|stadttor|stadttore
+name	part	markt|marktplatz|marktviertel|platz|straße|straßen|viertel|bezirk|hafen|kai|docks|dock|brücke|brunnen|mauer|mauern|stadtmauer|stand|stände|garten|gärten|hof|mühle|sägewerk|stall|ställe|stallungen|stadtrand|nähe|alte|alter|altes|alten
+name	inn	gasthaus|gasthof|taverne|schenke|schänke|wirtshaus|herberge|kneipe
+name	shop	gasthaus|gasthof|taverne|schenke|wirtshaus|laden|geschäft|schmiede|händler
+name	section	gefängnis|kerker|verlies|kaserne|keller|dachboden|quartiere|turm|gruft|kanalisation|mine
 
 title	ruler	jarl
 title	steward	vogt|vogtin|vögtin
@@ -74,6 +82,24 @@ title	*	thane|hauptmann|kapitän|kommandant
 none	none	keine|keiner|keinen|kein|keines|niemand|nichts|nirgends|nirgendwo|ohne|entfällt
 
 free	*	der|die|das|den|dem|des|zu|zur|zum|in|im|ins|an|am|ans|auf|bei|beim|nach|von|vom|vor|aus|mit|bis|ein|eine|einen|einem|einer
+
+# How somebody is told to take a story on, by its title: what each key is stands in QuestOrder.h.
+order	take	übernimm|übernehmt|kümmere dich|kümmer dich|kümmert euch|erledige|erledigt|mach|mache|macht|nimm dich
+order	finish	vollende|vollendet|beende|beendet|zieh durch|bring zu ende|bringe zu ende|führ zu ende|führe zu ende
+order	open	bring|bringe|bringt|führ|führe|führt|zieh|ziehe|zieht|schließ|schließe|schließt
+order	close	zu ende|zum ende|bis zum ende|bis zum schluss|bis zum bitteren ende|von anfang bis ende|zum abschluss|durch|ab|fertig|schritt für schritt
+order	ask	kannst du|könntest du|würdest du|willst du|magst du|könnt ihr|könntet ihr|würdet ihr|können sie|könnten sie|würden sie|dass du|dass ihr
+order	doing	übernehmen|übernimmst|übernehmt|kümmern|kümmerst|kümmert|erledigen|erledigst|machen|machst
+order	finishing	zu ende bringen|zu ende führen|zu ende machen|zu ende bringst|zu ende führst|zu ende bringt|durchziehen|durchziehst|abschließen|abschließt|beenden|beendest|vollenden|vollendest|fertig machen|fertigmachen
+order	all	ganz|ganze|ganzen|komplett|vollständig|alles|alles an
+order	step	den nächsten schritt|nächsten schritt|nächste schritt|diesen schritt|einen schritt|nur diesen schritt|nur den nächsten schritt|den nächsten teil|nächsten teil
+order	it	es|das|die sache|diese sache|den auftrag|diesen auftrag|der auftrag|die aufgabe|diese aufgabe|die angelegenheit|diese angelegenheit|die geschichte
+order	not	nicht|nie|niemals|kein|keine|keinen|wenn|falls|sofern|ob|sobald|nachdem|bevor|bis|vielleicht|eventuell|möglicherweise|warum|wieso|weshalb|wer|wie|sagte|sagt|sagst|gesagt|fragte|fragt|gefragt|erzählte|erzählt|hörte|gehört|später|morgen|irgendwann|bereits|anstatt|statt|außer|stell dir vor|angenommen|versprochen|verspreche
+order	tell	sag|sage|sagt ihm|sagt ihr|frag|frage|lass|lasst|richte|warne|warn|erinnere
+order	off	vergiss es|vergesst es|schon gut|egal|warte|warte mal|halt|stopp|stop|nein|nee|noch nicht|nicht jetzt|später|morgen|lass es|lass gut sein|doch nicht|lieber nicht|nur ein scherz|war nur ein scherz|brich ab|wenn|falls|ich habe es mir anders überlegt|ich hab's mir anders überlegt|hab's mir anders überlegt|habe es mir anders überlegt
+order	so	bitte|jetzt|sofort|gleich|schnell|heute|dann|also|gut|na gut|nun|nun gut|los|na los|geh|geh schon|mach schon|nun mach schon|mach dich an die arbeit|an die arbeit|komm|komm schon|hey|he|für mich|an meiner stelle|allein|alleine|ohne mich|und|auch|einfach|mal|doch|schon|ja|mein freund|meine freundin|ich möchte|ich will|ich bitte dich|ich brauche dich|dich|euch|sei so gut|tu mir den gefallen
+order	article	der|die|das|den|dem|des|ein|eine|einen|einem|einer
+order	plain	der|die|den|dem|des|ein|eine|einen|einem|einer|ist|sind|war|waren|ich|mir|mich|du|dir|wir|uns|er|sie|ihr|ihm|um|in|im|an|am|auf|bei|von|vom|zu|zum|zur|mit|für|über|aus|nach|hat|habe|haben|mein|meine|meinen|dein|deine|oder
 
 # ---- labels: what the player reads (label <TAB> the English sentence <TAB> the same in this language)
 # {1} {2} stand for a name or a number: they may change places, none may be added. Two holes never touch.
@@ -93,6 +119,21 @@ label	Men of the {1} and of the {2} have run into each other near {3}.	Krieger v
 label	Men of {1} and of {2} have run into each other near {3}.	Krieger von {1} und {2} sind bei {3} aufeinandergestoßen.
 label	Men of the {1} are coming for you.	Krieger von {1} haben es auf Euch abgesehen.
 label	Men of {1} are coming for you.	Krieger von {1} haben es auf Euch abgesehen.
+label	You are being hunted by {1}.	Ihr werdet gejagt: {1}.
+label	the Thalmor	die Thalmor
+label	the Alik'r	die Alik'r
+label	the Penitus Oculatus	der Penitus Oculatus
+label	the Forsworn	die Abgeschworenen
+label	Miraak's cultists	Miraaks Kultisten
+label	Harkon's court	Harkons Hof
+label	the Dawnguard	die Dämmerwacht
+label	They are looking for whoever got into their embassy.	Sie suchen, wer in ihre Botschaft eingedrungen ist.
+label	Kematu is dead, and his men want whoever stood by the woman he was after.	Kematu ist tot, und seine Männer suchen, wer der Frau beigestanden hat, hinter der er her war.
+label	The Emperor was murdered, and his guard hunts the Dark Brotherhood for it.	Der Kaiser wurde ermordet, und seine Garde jagt dafür die Dunkle Bruderschaft.
+label	Madanach was killed in Cidhna Mine, and the Forsworn want blood for it.	Madanach wurde in der Cidhna-Mine getötet, und die Abgeschworenen wollen Blut dafür sehen.
+label	Their master has marked whoever read the Black Book in his temple.	Ihr Meister hat gezeichnet, wer das Schwarze Buch in seinem Tempel gelesen hat.
+label	Harkon's gift was refused, and his court forgets no insult.	Harkons Gabe wurde ausgeschlagen, und sein Hof vergisst keine Beleidigung.
+label	They hunt whoever took Harkon's gift and joined his court.	Sie jagen, wer Harkons Gabe angenommen und sich seinem Hof angeschlossen hat.
 label	More soldiers of the {1} come up.	Weitere Soldaten von {1} rücken nach.
 label	More soldiers of {1} come up.	Weitere Soldaten von {1} rücken nach.
 label	Stand with the {1}	Zu {1} stehen
@@ -221,6 +262,8 @@ label	Bad blood: {1} has been telling the inn that {2} cheats people. {3} asks y
 label	Bad blood: {1} insulted {2}'s family in public. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Böses Blut: {1} hat die Familie von {2} öffentlich beleidigt. {3} bittet Euch, die Sache mit {4} so oder so zu regeln. Belohnung: {5} Gold.
 label	Bad blood: {1} says {2} cheated at dice. {3} asks you to settle it with {4}, one way or another. Reward: {5} septims.	Böses Blut: {1} behauptet, {2} habe beim Würfeln betrogen. {3} bittet Euch, die Sache mit {4} so oder so zu regeln. Belohnung: {5} Gold.
 label	{1} asks you to find out who killed {2}, and name them with proof. Reward: {3} septims.	{1} bittet Euch herauszufinden, wer {2} getötet hat, und den Täter mit Beweisen zu benennen. Belohnung: {3} Gold.
+label	Quests have a time limit again. Given more time: {1}.	Aufträge haben wieder eine Frist. Mehr Zeit bekommen haben: {1}.
+label	{1} There is no payment.	{1} Es gibt keine Bezahlung.
 label	{1} Reward: {2} septims.	{1} Belohnung: {2} Gold.
 label	{1} Reward: {2} septims and a lesson in their craft.	{1} Belohnung: {2} Gold und eine Lektion im Handwerk.
 label	{1} Reward: {2} septims and something of their trade.	{1} Belohnung: {2} Gold und etwas aus dem Warenbestand.
@@ -335,6 +378,9 @@ label	{1}: {2} refused - was busy	{1}: {2} hat abgelehnt - keine Zeit
 label	{1} wants to go fetch {2}.	{1} möchte {2} holen gehen.
 label	{1} wants to help search for {2}.	{1} möchte bei der Suche nach {2} helfen.
 label	{1} wants to escort {2} to {3}.	{1} möchte {2} nach {3} begleiten.
+label	{1} wants to find {2} and bring them to {3}, to meet you there.	{1} möchte {2} suchen, nach {3} bringen und dort auf dich warten.
+label	{1} wants to take {2} to {3}, then meet you at {4}.	{1} möchte {2} nach {3} bringen und dich danach hier treffen: {4}.
+label	{1} could not go on to {2}.	{1} konnte nicht weiter nach {2} gehen.
 label	{1} wants to travel to {2}.	{1} möchte nach {2} reisen.
 label	{1} wants to deliver a message to {2}.	{1} möchte eine Nachricht überbringen. Empfänger: {2}.
 label	{1} wants to deliver a message to {2} tomorrow {3}.	{1} möchte {2} morgen um {3} eine Nachricht überbringen.
@@ -525,8 +571,32 @@ label	Could not change pace. Check the current travel task.	Das Tempo ließ sich
 label	Follow manually	Selbst folgen
 label	Keep following	Weiter folgen
 label	Meeting from the letter cancelled.	Das Treffen aus dem Brief ist abgesagt.
-label	Quest designer: check the draft or wait for the writer to finish.	Aufträge entwerfen: Prüft den Entwurf oder wartet, bis die Geschichte fertig geschrieben ist.
 label	Quest designer: checking the story with the local cast.	Aufträge entwerfen: Die Geschichte wird mit den Leuten vor Ort abgeglichen.
+label	Quest designer: this story cannot begin right now. Your draft is unchanged.	Aufträge entwerfen: Diese Geschichte kann gerade nicht beginnen. Der Entwurf bleibt, wie er ist.
+label	Quest designer: another story is being written. Try again in a minute. Your draft is unchanged.	Aufträge entwerfen: Gerade wird eine andere Geschichte geschrieben. Versucht es in einer Minute wieder. Der Entwurf bleibt, wie er ist.
+label	Quest designer: {1} is taken up with something else. Choose somebody else or try again later. Your draft is unchanged.	Aufträge entwerfen: {1} ist gerade anderweitig beschäftigt. Wählt jemand anderen oder versucht es später wieder. Der Entwurf bleibt, wie er ist.
+label	Quest designer: {1} is in a fight or hostile to you. Your draft is unchanged.	Aufträge entwerfen: {1} kämpft gerade oder ist Euch feindlich gesinnt. Der Entwurf bleibt, wie er ist.
+label	Quest designer: {1} is on an errand already. Your draft is unchanged.	Aufträge entwerfen: {1} ist schon mit einer Aufgabe unterwegs. Der Entwurf bleibt, wie er ist.
+label	Quest designer: {1} is needed by a quest of the game. Your draft is unchanged.	Aufträge entwerfen: {1} wird für eine Quest des Spiels gebraucht. Der Entwurf bleibt, wie er ist.
+label	Quest designer: your settings keep {1} out of stories. Your draft is unchanged.	Aufträge entwerfen: Eure Einstellungen halten {1} aus Geschichten heraus. Der Entwurf bleibt, wie er ist.
+label	Quest designer: {1} travels with you. Choose somebody who lives here. Your draft is unchanged.	Aufträge entwerfen: {1} reist mit Euch. Wählt jemanden, der hier wohnt. Der Entwurf bleibt, wie er ist.
+label	Quest designer: {1} is a child. Choose a grown-up. Your draft is unchanged.	Aufträge entwerfen: {1} ist ein Kind. Wählt einen Erwachsenen. Der Entwurf bleibt, wie er ist.
+label	Quest designer: {1} does not live in this town. Choose a local resident. Your draft is unchanged.	Aufträge entwerfen: {1} wohnt nicht in diesem Ort. Wählt jemanden von hier. Der Entwurf bleibt, wie er ist.
+label	Quest designer: {1} has asked you for something lately. Days until they ask again: {2}. Your draft is unchanged.	Aufträge entwerfen: {1} hat Euch erst kürzlich um etwas gebeten. Tage bis zur nächsten Bitte: {2}. Der Entwurf bleibt, wie er ist.
+label	Quest designer: your journal has no room for another story. Finish one first. Your draft is unchanged.	Aufträge entwerfen: Im Tagebuch ist kein Platz für eine weitere Geschichte. Bringt erst eine zu Ende. Der Entwurf bleibt, wie er ist.
+label	Quest designer: another request is on its way to you. Your draft is unchanged.	Aufträge entwerfen: Eine andere Bitte ist schon auf dem Weg zu Euch. Der Entwurf bleibt, wie er ist.
+label	Quest designer: another story is waiting in this town. Your draft is unchanged.	Aufträge entwerfen: In diesem Ort wartet schon eine andere Geschichte. Der Entwurf bleibt, wie er ist.
+label	Quest designer: the last story was only a short while ago. Hours until the next: {1}. Your draft is unchanged.	Aufträge entwerfen: Die letzte Geschichte ist erst kurze Zeit her. Stunden bis zur nächsten: {1}. Der Entwurf bleibt, wie er ist.
+label	Quest designer: too few people are free here for a story. Your draft is unchanged.	Aufträge entwerfen: Für eine Geschichte haben hier zu wenige Leute Zeit. Der Entwurf bleibt, wie er ist.
+label	Quest designer: the story model gave no answer. Your draft is unchanged.	Aufträge entwerfen: Das Modell für Geschichten hat nicht geantwortet. Der Entwurf bleibt, wie er ist.
+label	Quest designer: the story model stopped before the story was finished. Give intel_story_dm more tokens to answer with in SkyrimNet. Your draft is unchanged.	Aufträge entwerfen: Das Modell für Geschichten brach mitten in der Geschichte ab. Gebt intel_story_dm in SkyrimNet mehr Tokens für die Antwort. Der Entwurf bleibt, wie er ist.
+label	Quest designer: the writer found no story that can be played with the people and places here. A brief that asks for less may work. Your draft is unchanged.	Aufträge entwerfen: Mit den Leuten und Orten hier ließ sich keine spielbare Geschichte finden. Ein Entwurf, der weniger verlangt, kann gelingen. Der Entwurf bleibt, wie er ist.
+label	Quest designer: the story conflicts with recent events. Your draft is unchanged.	Aufträge entwerfen: Die Geschichte widerspricht dem, was in letzter Zeit geschehen ist. Der Entwurf bleibt, wie er ist.
+label	Quest designer: somebody in the story is not free any more. Try again later. Your draft is unchanged.	Aufträge entwerfen: Jemand aus der Geschichte ist nicht mehr frei. Versucht es später wieder. Der Entwurf bleibt, wie er ist.
+label	Quest designer: you left the town while the story was written. Your draft is unchanged.	Aufträge entwerfen: Ihr habt den Ort verlassen, während die Geschichte geschrieben wurde. Der Entwurf bleibt, wie er ist.
+label	Quest designer: a new lead is on the World map.	Aufträge entwerfen: Ein neuer Hinweis steht auf der Weltkarte.
+label	Quest designer: the offer is ready.	Aufträge entwerfen: Das Angebot ist bereit.
+label	Quest designer: this draft cannot be read. Check the numbers, shorten long fields and remove brackets.	Aufträge entwerfen: Dieser Entwurf ist nicht lesbar. Prüft die Zahlen, kürzt lange Felder und entfernt Klammern.
 label	Say nothing	Nichts sagen
 label	Stop following automatically and take control?	Nicht mehr automatisch folgen und selbst steuern?
 label	Take control	Selbst steuern
@@ -563,3 +633,96 @@ label	These two cannot meet here. Choose people closer together.	Die beiden kön
 label	These two cannot speak to each other right now.	Die beiden können gerade nicht miteinander sprechen.
 label	This conversation cannot start while a participant is occupied.	Solange eine der beiden Personen beschäftigt ist, kann das Gespräch nicht beginnen.
 label	This person has another task now.	Diese Person hat jetzt eine andere Aufgabe.
+label	{1} is held up and gives up the errand ({2})	{1} kommt nicht weiter und gibt den Auftrag auf ({2})
+label	{1} cannot come just now	{1} kann gerade nicht kommen
+label	{1} need not stay there any longer	{1} muss nicht länger dort bleiben
+label	{1} is back	{1} ist zurück
+label	{1} wants to travel to {2}, and stay there until you call for them.	{1} möchte nach {2} reisen und dort bleiben, bis Ihr ruft.
+label	{1} wants to travel to {2}, then come back and tell you.	{1} möchte nach {2} reisen und dann zurückkehren, um Euch Bericht zu erstatten.
+label	{1} has an errand of their own and does not come along with {2}	{1} hat etwas Eigenes zu erledigen und kommt nicht mit {2} mit
+label	Coming along: {1}.	Mit dabei: {1}.
+label	No more than three can come along on one trip.	Mehr als drei können auf einer Reise nicht mitkommen.
+label	No more companions fit this trip under the current task limit.	Mehr Begleiter passen bei der jetzigen Aufgabengrenze nicht auf diese Reise.
+label	Only the first sixteen names were checked for this trip.	Für diese Reise wurden nur die ersten sechzehn Namen geprüft.
+label	{1} cannot join this trip.	{1} kann bei dieser Reise nicht mitkommen.
+label	No way to '{1}' was found.	Es wurde kein Weg zu '{1}' gefunden.
+label	Which place is meant by '{1}'? {2}	Welcher Ort ist mit '{1}' gemeint? {2}
+label	{1} does not come along.	{1} kommt nicht mit.
+label	{1} has not got back to you in all this time, and gives the trip up.	{1} ist in all der Zeit nicht zu Euch zurückgekommen und bricht die Reise ab.
+label	{1} has not got to {2} in all this time, and gives the trip up.	{1} hat das Ziel ({2}) in all der Zeit nicht erreicht und bricht die Reise ab.
+label	{1} is already on the way there.	{1} ist schon auf dem Weg dorthin.
+label	{1} is busy with something else and does not come along.	{1} ist anderweitig beschäftigt und kommt nicht mit.
+label	{1} is not here to come along.	{1} ist nicht hier und kann nicht mitkommen.
+label	{1} is not on that trip any more, or cannot be sent elsewhere right now.	{1} ist nicht mehr auf dieser Reise oder kann gerade nicht woandershin geschickt werden.
+label	{1} keeps going to {2}.	{1} geht weiterhin nach {2}.
+label	{1} stays: the second stop could not be arranged.	{1} bleibt hier: Der zweite Halt ließ sich nicht einrichten.
+label	{1} stays: there is no room in the calendar for the second stop.	{1} bleibt hier: Im Terminplan ist kein Platz für den zweiten Halt.
+label	Still coming to {1}: {2}.	Es kommen trotzdem nach {1}: {2}.
+label	{1} went to invite people to {2}	{1} ist aufgebrochen, um Leute nach {2} einzuladen
+label	Check the offer, the messenger and the meeting time. Nobody has been invited.	Prüfe das Angebot, den Boten und die Uhrzeit des Treffens. Niemand wurde eingeladen.
+label	No invitation was sent. Check the messenger's availability and the settings for follower deliveries.	Keine Einladung verschickt. Prüfe, ob der Bote verfügbar ist und ob Begleiter Nachrichten überbringen dürfen.
+label	A day has passed. Those who could not set out are free of the order.	Ein Tag ist vergangen. Für alle, die nicht aufbrechen konnten, ist der Auftrag aufgehoben.
+label	{1} could not join the departure list.	{1} konnte nicht in die Abreiseliste aufgenommen werden.
+label	{1} could not set out with the others.	{1} konnte nicht mit den anderen aufbrechen.
+label	{1} waiting to set out. Review departures under Tasks.	Warten auf den Aufbruch: {1}. Prüfe die Abreisen unter „Aufgaben“.
+label	No new trade delegation. Check the offer and the messenger.	Keine neue Handelsabordnung entsandt. Prüft das Angebot und den Boten.
+label	{1} could not return to report. No trade was signed.	{1} konnte nicht zum Bericht zurückkehren. Es wurde kein Handelsabkommen unterzeichnet.
+label	{1} brought this reply from {2}: {3}	{1} überbrachte diese Antwort von {2}: {3}
+label	{1} returned without terms from {2}. No agreement was made.	{1} kehrte ohne Bedingungen von {2} zurück. Es kam zu keiner Einigung.
+label	{1} asks {2} for more time to pay the {3} septims. {4} grants a short reprieve without changing the debt.	{1} bittet {2} um mehr Zeit, die {3} Gold zu bezahlen. {4} gewährt einen kurzen Aufschub, an der Schuld ändert sich nichts.
+label	{1} disputes the reason for the debt in the note. {2} stands by the claim of {3} septims. No money is paid.	{1} bestreitet den Grund der Schuld, wie er auf dem Zettel steht. {2} beharrt auf der Forderung von {3} Gold. Es wird nichts bezahlt.
+label	{1} offers a temporary truce. {2} agrees to leave the matter alone until they speak again.	{1} bietet einen vorläufigen Frieden an. {2} willigt ein, die Sache bis zum nächsten Gespräch ruhen zu lassen.
+label	{1} demands the same restraint in return. {2} offers to consider it without making a promise.	{1} verlangt im Gegenzug dieselbe Zurückhaltung. {2} will darüber nachdenken, verspricht aber nichts.
+label	{1} apologizes to {2} for the harsh words. They agree to hear each other out in private. The original wrong is unresolved.	{1} entschuldigt sich bei {2} für die harten Worte. Beide wollen einander unter vier Augen anhören. Das ursprüngliche Unrecht bleibt ungeklärt.
+label	{1} asks {2} what might make things right without admitting fault. {3} asks for an honest account before anything else.	{1} fragt {2}, wie sich die Sache wiedergutmachen ließe, ohne eine Schuld einzugestehen. {3} verlangt vor allem anderen einen ehrlichen Bericht.
+label	{1} tries to drive up the price. {2} refuses to go beyond the original {3} septims. The offer remains open.	{1} versucht, den Preis in die Höhe zu treiben. {2} geht nicht über die ursprünglichen {3} Gold hinaus. Das Angebot bleibt offen.
+label	{1} and {2} check their understanding of the written offer of {3} septims. They agree on its meaning, without signing or paying.	{1} und {2} gleichen ab, wie sie das schriftliche Angebot über {3} Gold verstehen. Sie sind sich über den Sinn einig, ohne zu unterschreiben oder zu bezahlen.
+label	{1} and {2} agree to use a discreet nod before handing over the letter. They keep its contents to themselves.	{1} und {2} vereinbaren ein unauffälliges Nicken als Zeichen, bevor der Brief übergeben wird. Über den Inhalt bewahren sie Stillschweigen.
+label	{1} asks to wait for a safer moment to carry the letter on. {2} agrees. Neither speaks of the contents.	{1} bittet darum, mit dem Weitertragen des Briefes auf einen sichereren Moment zu warten. {2} ist einverstanden. Über den Inhalt spricht niemand.
+label	{1} makes it clear to {2} that an evening together would imply no further obligation. They leave the invitation open.	{1} macht {2} klar, dass ein gemeinsamer Abend zu nichts weiter verpflichten würde. Die Einladung lassen sie offen.
+label	{1} advises {2} to ask in person, just once, and leave the choice entirely to {3}. {4} agrees.	{1} rät {2}, nur ein einziges Mal persönlich zu fragen und die Entscheidung ganz {3} zu überlassen. {4} ist einverstanden.
+label	{1} examines the {2} that {3} has brought and considers whether it will suit. {4} keeps it for now.	{1} begutachtet, was {3} mitgebracht hat ({2}), und überlegt, ob es taugt. Vorerst behält {4} es noch.
+label	{1} and {2} go back over what is known, separating what was seen from what was guessed. They discover no culprit or new evidence.	{1} und {2} gehen noch einmal durch, was bekannt ist, und trennen das Gesehene vom Vermuteten. Sie finden weder einen Schuldigen noch neue Hinweise.
+label	{1} urges {2} to keep the loss quiet and ask {3} in private. They agree not to name any suspect.	{1} drängt {2}, über den Verlust zu schweigen und {3} unter vier Augen zu fragen. Sie vereinbaren, niemanden als verdächtig zu nennen.
+label	{1} made {2} with their own materials.	{1} hat etwas aus eigenem Material angefertigt: {2}.
+label	What it is about: {1}	Worum es geht: {1}
+label	{1} asks whether {2} could use {3}, and {4} is willing to consider it.	{1} fragt, ob {2} etwas damit anfangen könnte ({3}), und {4} will es sich überlegen.
+label	{1} asks {2} to make {3} for {4}, and {5} agrees to try.	{1} bittet {2}, etwas für {4} anzufertigen ({3}), und {5} will es versuchen.
+label	{1} asks {2} to make {3} for {4}, and {5} declines.	{1} bittet {2}, etwas für {4} anzufertigen ({3}), und {5} lehnt ab.
+label	{1} gets {2} from {3}, and it is in the pack of {4} now.	{1} bekommt von {3}, was besprochen war ({2}), und {4} trägt es nun bei sich.
+label	{1} tells {2} that they have come by {3} meanwhile, and that nothing is owed.	{1} sagt {2}, dass sich das Gewünschte inzwischen gefunden hat ({3}) und nichts mehr offen ist.
+label	{1} hands {2} to {3}, and {4} takes it.	{1} überreicht {3} ein Geschenk ({2}), und {4} nimmt es an.
+label	{1} tells {2} they could not arrange {3}.	{1} sagt {2}, dass daraus nichts geworden ist ({3}).
+label	{1} offers {2} to {3}, who declines.	{1} bietet {3} etwas an ({2}), doch {3} lehnt ab.
+label	{1} offers {2} to {3}.	{1} bietet {3} etwas an: {2}.
+label	{1} to supply {2} with {3} crates of {4} per day at {5} septims each ({6} per day) for {7} days	{1} liefert {2} für {7} Tage täglich {3} Kisten {4} zu je {5} Septimen ({6} pro Tag)
+label	{1} to supply {2} with {3} crate of {4} per day at {5} septims each ({6} per day) for {7} days	{1} liefert {2} für {7} Tage täglich {3} Kiste {4} zu je {5} Septimen ({6} pro Tag)
+label	Would you consider these terms? {1}. Please send your best terms back. Nothing is signed.	Zieht Ihr diese Bedingungen in Betracht? {1}. Schickt bitte Eure besten Bedingungen zurück. Unterzeichnet ist nichts.
+label	I can accept those terms. {1}. We still need your signature.	Diese Bedingungen kann ich annehmen. {1}. Eure Unterschrift steht noch aus.
+label	My counteroffer is this. {1}. We still need your signature.	Hier ist mein Gegenangebot. {1}. Eure Unterschrift steht noch aus.
+label	Trade draft ready for review in IntelEngine > Politics.	Ein Handelsentwurf liegt zur Prüfung bereit: IntelEngine > Politik.
+label	{1} brought this reply from {2}: {3} Review the unsigned terms in Politics.	{1} überbrachte diese Antwort von {2}: {3} Prüft die nicht unterzeichneten Bedingungen unter "Politik".
+label	{1} brought this reply from {2}: {3} Those terms are no longer confirmed.	{1} überbrachte diese Antwort von {2}: {3} Diese Bedingungen sind nicht mehr bestätigt.
+label	grain	Getreide
+label	timber	Bauholz
+label	iron ore	Eisenerz
+label	salt	Salz
+label	cloth	Stoff
+label	medicinal herbs	Heilkräuter
+label	leather	Leder
+label	An open objective in {1} points to this person. Sending them away could delay the quest.	Ein offenes Ziel in {1} weist auf diese Person. Sie fortzuschicken könnte die Quest verzögern.
+label	Open objectives in {1} point to this person. Sending them away could delay your progress.	Mehrere offene Ziele in {1} weisen auf diese Person hin. Sie fortzuschicken könnte Euren Fortschritt verzögern.
+label	Cannot confirm which quest needs this person.	Es ließ sich nicht feststellen, welche Quest diese Person braucht.
+label	Quest objective	Questziel
+label	Send anyway	Trotzdem schicken
+label	The quest or task changed. Check the Director before sending this person again.	Die Quest oder die Aufgabe hat sich geändert. Seht unter „Director“ nach, bevor Ihr diese Person erneut schickt.
+label	{1} cannot be sent now. {2}	{1} kann jetzt nicht geschickt werden. {2}
+label	{1} cannot leave their carriage or ferry.	{1} kann die Kutsche oder Fähre nicht verlassen.
+label	{1} cannot be sent now. This person is unavailable.	{1} kann jetzt nicht geschickt werden. Diese Person ist nicht verfügbar.
+label	{1} cannot be sent now. They are held where they are, or cannot move.	{1} kann jetzt nicht geschickt werden. Diese Person wird festgehalten oder kann sich nicht bewegen.
+label	{1} cannot be sent now. A wedding needs them right now.	{1} kann jetzt nicht geschickt werden. Sie wird gerade bei einer Hochzeit gebraucht.
+label	{1} cannot be sent now. They are in a quest scene.	{1} kann jetzt nicht geschickt werden. Eine Questszene ist im Gange.
+label	{1} cannot be sent now. A quest is directing their movements.	{1} kann jetzt nicht geschickt werden. Eine Quest lenkt gerade ihre Schritte.
+label	{1} cannot be sent now. An IntelEngine task or story needs them.	{1} kann jetzt nicht geschickt werden. Eine Aufgabe oder Geschichte von IntelEngine braucht sie.
+label	{1} cannot be sent now. Several open objectives need them.	{1} kann jetzt nicht geschickt werden. Mehrere offene Ziele brauchen sie.
+label	{1} cannot be sent now. No single quest objective could be confirmed.	{1} kann jetzt nicht geschickt werden. Es ließ sich kein einzelnes Questziel feststellen.

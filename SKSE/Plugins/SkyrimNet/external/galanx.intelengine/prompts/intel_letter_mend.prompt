@@ -1,0 +1,27 @@
+{# IntelEngine: the sentences of a letter that did not hold, sent back once (LetterPenBridge::Mend). Context: everything intel_letter had, and letter (n,
+   text: every sentence of it), faults (n, why). Read by LetterPen::Mended: the sentence with that number gets the new words; one that is not in the
+   answer, or comes back empty, is left out. #}
+[ system ]
+You mend a few sentences of a private letter and leave the rest as it is. Answer with ONLY one raw JSON object.
+
+[ user ]
+{{ writer }} writes to {{ reader }}. What {{ writer }} has to go by:
+{{ bio }}
+{% if length(memories) > 0 %}{{ memories }}{% endif %}{% if length(tie) > 0 %}{{ tie }}
+{% endif %}{% if length(lately) > 0 %}{{ lately }}{% endif %}{% if length(about) > 0 %}{{ about }}
+{% endif %}{% if length(why) > 0 %}{{ why }}
+{% endif %}The letter in its shortest form: "{{ brief }}"
+{% if length(venue) > 0 %}It arranges one meeting: {{ venue }}{% if length(when) > 0 %}, {{ when }}{% endif %}.
+{% endif %}
+The letter as it stands:
+{% for s in letter %}{{ s.n }}. {{ s.text }}
+{% endfor %}
+Only return the following numbered corrections. Keep their exact numbers, even when a number is beyond the end of the letter. In that case add a sentence at that new number.
+{% for f in faults %}{{ f.n }}: {{ f.why }}
+{% endfor %}
+Write only those numbered sentences anew, so that it holds and still fits between its neighbours, in the voice of {{ writer }}. For a missing sentence use the exact relevant words from the shortest form, keeping the reason, place or time requested. Copy the same words into "from". For other faults the sentences often hold once they say what {{ writer }} thinks, feels or would like to know of the matter, and tell no news. Only for an existing sentence that can safely be omitted, give it "" as its text. The others stay untouched and are not repeated.
+"n": its number. "text": the new words. "is": "event", where any part of it says that somebody did, saw, said, had or was something, or that something has happened or is so; "thought", where all of it is only what {{ writer }} feels, thinks, hopes, wishes or asks; "call", where it bids {{ reader }} do something; "promise", where it says what anybody is going to do. "from": for an event the words above that say this very thing, copied exactly as they stand; for a call or a promise the words of the shortest form that say it; for a thought that says what the shortest form says, those words; for any other thought "".
+{% if length(faults) > 0 %}Use these numbers and no others:{% for f in faults %} {{ f.n }}{% endfor %}.
+Answer exactly like {"mend":[{"n":{{ faults.0.n }},"text":"...","is":"thought","from":""}]}{% endif %}
+{% if length(text_language) > 0 %}Write every "text" in {{ text_language }}. "from" stays in the words that stand above.
+{% endif %}
