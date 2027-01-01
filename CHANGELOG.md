@@ -1,25 +1,24 @@
 # Changelog
 
-## 4.4.0 — A Change of Plans
+## 4.4.0 — Riders & Envoys
 
 One messenger. Five invitations. Three guests say yes, one refuses, and the last is nowhere to be found. Who do you save a seat for?
 
 ### New in 4.4
-- Send one messenger to invite up to ten people. Each decides for themselves.
-- Travelers can ride their own nearby horses on long outdoor trips.
-- Negotiate guild trade terms, send a delegate or turn off deadlines for accepted quests.
+- Send one messenger to invite up to ten guests. Each can accept or decline.
+- Travelers can ride their own nearby horses on longer outdoor trips.
+- Lead a faction? Negotiate trade terms or send a companion to bring back an offer.
+- Switch off deadlines for accepted quests and play at your own pace.
 
 ### Improvements
-- **Travel** — Send companions together, set their pace and choose what they do on arrival. Travelers recognize more place names and try alternate routes when stuck.
-- **Errands** — More reliable pickups, deliveries and return trips, even across doors and city gates.
-- **Stories** — People can change plans after a setback. Letters draw on shared memories, and the Director gives emotional scenes room to breathe.
-- **Rumors** — Improved information flow between holds. People give more weight to firsthand accounts and can act on corrections.
+- **Travel** — Better place recognition, group orders and arrival choices. Travelers can retry blocked routes, including on fetch and delivery trips.
+- **Stories** — People can change plans after a setback. Letters feel more personal, and the Director gives emotional scenes room to breathe.
+- **Rumors** — Improved information flow between holds. Witnesses and corrections carry more weight.
 
 ### Bug fixes
-- Fixed unresponsive Cancel and Change Pace controls, stalled exits and escorts turning back at doors.
+- Fixed ignored Cancel and Change Pace clicks, stalled exits and escorts turning back at doors.
 - Fixed duplicate gossip, false reports of meetings and returning visitors acting like first-time guests.
-- Fixed quest markers pointing to living targets when you needed to examine remains.
-- Fixed victories showing as draws and guild deals going ahead without your approval.
+- Fixed quest markers pointing to living targets instead of remains, victories showing as draws and trade deals skipping your approval.
 
 ## 4.3.2
 

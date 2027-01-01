@@ -1,4 +1,4 @@
-# IntelEngine 4.4.0 — A Change of Plans
+# IntelEngine 4.4.0 — Riders & Envoys
 
 ![IntelEngine 4.4 — a whispered story, a sealed letter and a rider on the road](https://raw.githubusercontent.com/galanx/IntelEngine-GamePlugin/v4.4.0/fomod/IE-cover.png)
 
@@ -16,7 +16,7 @@ Back up your save, matching SKSE co-save, playthrough data and settings. Install
 
 **News and personal stories.** The local gossip settings still apply. In **Settings → Living world**, set the worldwide and per-town limits for personal stories and choose whether new ones start far away. Lowering a limit lets existing stories finish. **Changes of plan** allows one to four attempts to find another way after setbacks. The default is three. A person can still give up earlier if there is no believable alternative. Look under **World** for the steps you learned about. Open spoilers to see more.
 
-**Guild negotiations.** If you lead an eligible guild, speak directly to the other representative in English. Try “We will supply three crates of iron at nine septims each for seven days.” Give a clear direction, quantity, article, unit price and number of days. Open **Politics** to confirm talks or review an existing offer. Choose **Negotiate terms** and **Use these terms** to load a draft. Compare any counteroffer and check who supplies whom. **Reverse trade** switches the buyer and seller. Only a signature commits the custom terms. You can always use the dashboard controls for an open offer.
+**Faction diplomacy.** If you lead an eligible faction such as the Companions or the Thieves Guild, speak directly to the other representative in English. Try “We will supply three crates of iron at nine septims each for seven days.” Give a clear direction, quantity, article, unit price and number of days. Open **Politics** to confirm talks or review an existing offer. Choose **Negotiate terms** and **Use these terms** to load a draft. Compare any counteroffer and check who supplies whom. **Reverse trade** switches the buyer and seller. Only a signature commits the custom terms. You can always use the dashboard controls for an open offer.
 
 If the other leader is away, choose **Send a delegate** under **Negotiate terms** and choose an available companion. Check **Tasks** to follow their journey. They can wait up to twelve game hours through sleep or a scene, subject to the offer's expiry. They can return without a deal. An answer in transit travels with the save. After delivery, a suggested draft lasts up to twelve game hours in that session. A reload clears the draft. Review the open offer again before signing.
 
