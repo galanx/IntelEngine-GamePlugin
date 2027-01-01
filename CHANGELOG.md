@@ -1,15 +1,25 @@
 # Changelog
 
-## 4.4.0 — Word Travels
+## 4.4.0 — A Change of Plans
 
-You walk into an inn two holds away. The people at the next table are telling your story. Then a friend turns to you and asks, **“Is it true?”**
+One messenger. Five invitations. Three guests say yes, one refuses, and the last is nowhere to be found. Who do you save a seat for?
 
-- **News crosses holds.** Overhear a rumor, trace its source and watch a correction spread.
-- **Friends change plans** after a setback and write letters about memories you share.
-- **Send a party ahead** or invite several guests through one messenger. Each guest decides for themselves.
-- **Negotiate trade and truces**, or switch off deadlines for accepted quests.
+### New in 4.4
+- Send one messenger to invite up to ten people. Each decides for themselves.
+- Travelers can ride their own nearby horses on long outdoor trips.
+- Negotiate guild trade terms, send a delegate or turn off deadlines for accepted quests.
 
-Plus horseback travel for eligible riders, smoother errands, clearer quest clues and fewer duplicate rumors.
+### Improvements
+- **Travel** — Send companions together, set their pace and choose what they do on arrival. Travelers recognize more place names and try alternate routes when stuck.
+- **Errands** — More reliable pickups, deliveries and return trips, even across doors and city gates.
+- **Stories** — People can change plans after a setback. Letters draw on shared memories, and the Director gives emotional scenes room to breathe.
+- **Rumors** — Improved information flow between holds. People give more weight to firsthand accounts and can act on corrections.
+
+### Bug fixes
+- Fixed unresponsive Cancel and Change Pace controls, stalled exits and escorts turning back at doors.
+- Fixed duplicate gossip, false reports of meetings and returning visitors acting like first-time guests.
+- Fixed quest markers pointing to living targets when you needed to examine remains.
+- Fixed victories showing as draws and guild deals going ahead without your approval.
 
 ## 4.3.2
 

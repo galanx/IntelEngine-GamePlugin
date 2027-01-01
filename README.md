@@ -1,12 +1,16 @@
-# IntelEngine 4.4 — Word Travels
+# IntelEngine 4.4.0 — A Change of Plans
 
 ![IntelEngine 4.4 — a whispered story, a sealed letter and a rider on the road](https://raw.githubusercontent.com/galanx/IntelEngine-GamePlugin/v4.4.0/fomod/IE-cover.png)
 
-You walk into an inn two holds away. The people at the next table are telling your story. Then a friend turns to you and asks, **“Is it true?”**
+One messenger. Five invitations. Three guests say yes, one refuses, and the last is nowhere to be found. Who do you save a seat for?
 
 **[Download the full 4.4.0 installer](https://github.com/galanx/IntelEngine-GamePlugin/releases/download/v4.4.0/IntelEngine-v4.4.0.zip)** · [What's new](CHANGELOG.md) · [FAQ](FAQ.md)
 
 Install the full ZIP with Mod Organizer 2 or Vortex. The GitHub source archives omit required installer files.
+
+### Updating to 4.4
+
+Back up your save, matching SKSE co-save, playthrough data and settings. Install the full ZIP in MO2 or Vortex, keep one IntelEngine copy active and recheck your disabled actions. Select Magelight UI and optional Phantasm only if missing.
 
 ### Playing 4.4
 
