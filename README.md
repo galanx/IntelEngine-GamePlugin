@@ -1,14 +1,18 @@
-# IntelEngine 4.4.0 — Riders & Envoys
+# IntelEngine — Living NPCs & Dynamic Quests
 
 ![IntelEngine 4.4 — a whispered story, a sealed letter and a rider on the road](https://raw.githubusercontent.com/galanx/IntelEngine-GamePlugin/v4.4.0/fomod/IE-cover.png)
 
 One messenger. Five invitations. Three guests say yes, one refuses, and the last is nowhere to be found. Who do you save a seat for?
 
-**[Download the full 4.4.0 installer](https://github.com/galanx/IntelEngine-GamePlugin/releases/download/v4.4.0/IntelEngine-v4.4.0.zip)** · [What's new](CHANGELOG.md) · [FAQ](FAQ.md)
+**[Download the full 4.4.1 installer](https://github.com/galanx/IntelEngine-GamePlugin/releases/download/v4.4.1/IntelEngine-v4.4.1.zip)** · [What's new](CHANGELOG.md) · [FAQ](FAQ.md)
 
 Install the full ZIP with Mod Organizer 2 or Vortex. The GitHub source archives omit required installer files.
 
-### Updating to 4.4
+### Brawls in 4.4.1
+
+If an opponent demands a fight, say no in conversation or choose **Decline fight**. Use **Not now** if you want more time. Starting the fight requires choosing it in the window. A refused challenge gives you no win or loss. If the quest allows it, try persuading the opponent to share the clue. If an older quest is already asking you to fight, speak to the opponent again. Where the story can safely return to the conversation, it will. Some stories only have a fight route. You can leave that step open and reconsider later.
+
+### Updating to 4.4.1
 
 Back up your save, matching SKSE co-save, playthrough data and settings. Install the full ZIP in MO2 or Vortex, keep one IntelEngine copy active and recheck your disabled actions. Select Magelight UI and optional Phantasm only if missing.
 
@@ -25,7 +29,7 @@ If the other leader is away, choose **Send a delegate** under **Negotiate terms*
 ### NPC Autonomy, Faction Politics & Player-Driven Task Framework for SkyrimNet
 
 > [!IMPORTANT]
-> **IntelEngine 4.4.0** requires **SkyrimNet 1.3.1 or newer**. Install Magelight UI for the dashboard and choices. Phantasm adds optional character previews. Both are included. [Check which copies to install](#choosing-the-ui-components).
+> **IntelEngine 4.4.1** requires **SkyrimNet 1.3.1 or newer**. Install Magelight UI for the dashboard and choices. Phantasm adds optional character previews. Both are included. [Check which copies to install](#choosing-the-ui-components).
 >
 > **Ready for SkyrimNet 1.5.** IntelEngine uses Actions V2 when available and supports classic actions on earlier SkyrimNet versions.
 >

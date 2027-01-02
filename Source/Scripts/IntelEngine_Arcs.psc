@@ -1849,31 +1849,41 @@ Function OfferFight(Int id)
 EndFunction
 
 Function OfferFightNow(Int id, Int node)
-    {A feud to settle with fists: the rival has just talked with the player, who may start the fight now. It is the
-    game's own brawl (no weapons, no deaths, the guards look on).}
+    {The native ticket is tied to this exact step and expires on a reload or a new choice.
+    The other person's challenge is never the player's agreement.}
+    Int ticket = IntelEngine.ArcField(id, "fightticket")
     Actor rival = IntelEngine.ArcForm(id, "who") as Actor
     Actor player = Game.GetPlayer()
-    If rival == None
+    If ticket <= 0 || rival == None
         Return
     EndIf
     Quests().WaitForSilence(rival, 15.0)
-    ; Already fighting: the game's brawl, or one of SeverActions (their own model may accept a challenge in talk,
-    ; as Hulda did twice): no second fight is offered on top of it.
-    Quest brawl = Game.GetFormFromFile(BRAWL_QUEST, "Skyrim.esm") as Quest
-    If (brawl != None && brawl.IsRunning()) || rival.IsInCombat() || player.IsInCombat() || StorageUtil.GetFormValue(rival, "SeverBrawl_Opponent") != None
-        IntelEngine.ArcAnswer(id, -1)
+    If !StillAsked(id, node) || ticket != IntelEngine.ArcField(id, "fightticket")
         Return
     EndIf
-    String fightAnswer = Core().ShowChoice(rival.GetDisplayName(), "Story", IntelEngine.ArcText(id, "fight"), "Put up your fists", "Not now", "", 0.0, rival)
-    If !StillAsked(id, node)
+    If rival.IsDead() || !rival.Is3DLoaded() || rival.GetParentCell() != player.GetParentCell() || rival.GetDistance(player) >= 1500.0 || Fighting(rival) || Fighting(player)
+        IntelEngine.ArcAnswer(id, -ticket - 1)
         Return
     EndIf
-    If fightAnswer != "Put up your fists"
-        IntelEngine.ArcAnswer(id, -1)
+    Bool alreadyThere = IntelEngine.ArcField(id, "kind") == KIND_BRAWL
+    String fightAnswer = Core().ShowChoice(rival.GetDisplayName(), "Story", IntelEngine.ArcText(id, "fight"), "Put up your fists", "Decline fight", "Not now", 0.0, rival)
+    If !StillAsked(id, node) || ticket != IntelEngine.ArcField(id, "fightticket") || IntelEngine.ArcForm(id, "who") != rival
         Return
     EndIf
-    IntelEngine.ArcAnswer(id, -1)
-    BeginFight(id, rival)
+    If fightAnswer == "Decline fight"
+        If IntelEngine.ArcAnswer(id, -ticket - 2) && alreadyThere
+            WatchOne(id) ; remove the obsolete fight marker when there is a discussion to return to
+        EndIf
+    ElseIf fightAnswer != "Put up your fists" || rival.IsDead() || !rival.Is3DLoaded() || rival.GetParentCell() != player.GetParentCell() || rival.GetDistance(player) >= 1500.0 || Fighting(rival) || Fighting(player)
+        ; No choice, moved away or already in a fight. Never start a second one.
+        IntelEngine.ArcAnswer(id, -ticket - 1)
+    ElseIf IntelEngine.ArcAnswer(id, -ticket)
+        If alreadyThere
+            BeginFight(id, rival)
+        Else
+            WatchOne(id) ; advance the accepted talk first. Only Settle may then begin the actual brawl.
+        EndIf
+    EndIf
 EndFunction
 
 Bool Function Fighting(Actor who)
@@ -2237,6 +2247,9 @@ Function WatchOne(Int id)
     ; Everything but the signals: the step done (bits 0-4), the ending, the effect.
     Int change = Math.LogicalAnd(r, 16777215 - SIGNAL_VISIT - SIGNAL_LINGER - SIGNAL_GANG - SIGNAL_AMBUSH - SIGNAL_PLACE)
     Int skipped = Math.LogicalAnd(Math.RightShift(r, 27), 15)
+    If skipped > 0 && IntelEngine.ArcField(id, "kind" + (skipped - 1)) == KIND_BRAWL
+        StorageUtil.UnsetFloatValue(self, "Intel_ArcFightFrom" + id)
+    EndIf
     If skipped > 0 && jq != None
         ; A node left by a shortcut (found before the witness was asked): its objective goes, it never happened.
         Int gone = IntelEngine.ArcField(id, "objective" + (skipped - 1))
@@ -2246,7 +2259,7 @@ Function WatchOne(Int id)
     EndIf
     If change != 0 || skipped > 0
         Settle(id, change, jq)
-    ElseIf Math.LogicalAnd(r, SIGNAL_CHOOSE) != 0 && IntelEngine.ArcField(id, "kind") == KIND_BRAWL
+    ElseIf Math.LogicalAnd(r, SIGNAL_CHOOSE) != 0 && IntelEngine.ArcField(id, "fightticket") > 0
         OfferFight(id)
     ElseIf Math.LogicalAnd(r, SIGNAL_CHOOSE) != 0
         OfferChoice(id, jq)
@@ -2286,11 +2299,11 @@ Function Settle(Int id, Int r, Quest jq)
     If IntelEngine.ArcField(id, "tale") == 1
         IntelEngine.ArcApplyTitles()   ; the story so far, with the line of this step
     EndIf
-    If ending == 0 && done >= 0 && IntelEngine.ArcField(id, "kind") == KIND_BRAWL && IntelEngine.ArcField(id, "kind" + done) == KIND_CHOOSE
+    If ending == 0 && done >= 0 && IntelEngine.ArcField(id, "kind") == KIND_BRAWL && (IntelEngine.ArcField(id, "kind" + done) == KIND_CHOOSE || IntelEngine.ArcField(id, "fightchosen") == 1)
         ; Fists chosen with the rival in the room: the fight between the player and the rival begins now, owned by
         ; the story. Left to talk, the rival's own model accepted a brawl with the asker instead, the player's punches
         ; fell into someone else's fight, and the inn and the guard turned on the player (2026-11-18).
-        ; Only after a decision of the player's: a step of another kind that leads to a brawl is no choice of fists.
+        ; Only after a decision or an explicitly accepted challenge. Other steps never imply consent.
         ; A man handed a letter over when asked for it (the end of a "find"), and a second later he was at the
         ; player's throat, unasked and before the letter was read (c0dis, 2026-12-13). There the rival's window
         ; asks first, on talk had since the step began (OfferFightNow; ArcBridge's Arcs::FightOfferable).

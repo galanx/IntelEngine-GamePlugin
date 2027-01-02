@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.4.1 — Your choice to fight
+
+- An NPC demanding a fistfight no longer commits you to it. You can refuse in conversation, choose **Decline fight**, or choose **Not now** to decide later.
+- If a save already has a fight objective, speak to your opponent. Declining can reopen the discussion when the quest has a safe alternative. You still need to convince your opponent to share the clue.
+- You can change your mind later. Starting a quest brawl requires an explicit choice.
+
 ## 4.4.0 — Riders & Envoys
 
 One messenger. Five invitations. Three guests say yes, one refuses, and the last is nowhere to be found. Who do you save a seat for?
